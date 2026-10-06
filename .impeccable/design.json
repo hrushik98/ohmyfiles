@@ -1,0 +1,425 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-06T03:47:19.139796+00:00",
+  "title": "Design System: OhMyFiles",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Primary",
+        "tonalRamp": [
+          "oklch(15% 0.075 140.9)",
+          "oklch(26% 0.075 140.9)",
+          "oklch(38% 0.075 140.9)",
+          "oklch(49% 0.075 140.9)",
+          "oklch(61% 0.075 140.9)",
+          "oklch(72% 0.075 140.9)",
+          "oklch(84% 0.075 140.9)",
+          "oklch(95% 0.075 140.9)"
+        ]
+      },
+      "primary-hover": {
+        "role": "primary",
+        "displayName": "Primary Hover",
+        "tonalRamp": [
+          "oklch(15% 0.075 141.7)",
+          "oklch(26% 0.075 141.7)",
+          "oklch(38% 0.075 141.7)",
+          "oklch(49% 0.075 141.7)",
+          "oklch(61% 0.075 141.7)",
+          "oklch(72% 0.075 141.7)",
+          "oklch(84% 0.075 141.7)",
+          "oklch(95% 0.075 141.7)"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "tonalRamp": [
+          "oklch(15% 0.035 75.0)",
+          "oklch(26% 0.035 75.0)",
+          "oklch(38% 0.035 75.0)",
+          "oklch(49% 0.035 75.0)",
+          "oklch(61% 0.035 75.0)",
+          "oklch(72% 0.035 75.0)",
+          "oklch(84% 0.035 75.0)",
+          "oklch(95% 0.035 75.0)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "tonalRamp": [
+          "oklch(15% 0.035 0.0)",
+          "oklch(26% 0.035 0.0)",
+          "oklch(38% 0.035 0.0)",
+          "oklch(49% 0.035 0.0)",
+          "oklch(61% 0.035 0.0)",
+          "oklch(72% 0.035 0.0)",
+          "oklch(84% 0.035 0.0)",
+          "oklch(95% 0.035 0.0)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "tonalRamp": [
+          "oklch(15% 0.075 90.0)",
+          "oklch(26% 0.075 90.0)",
+          "oklch(38% 0.075 90.0)",
+          "oklch(49% 0.075 90.0)",
+          "oklch(61% 0.075 90.0)",
+          "oklch(72% 0.075 90.0)",
+          "oklch(84% 0.075 90.0)",
+          "oklch(95% 0.075 90.0)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "tonalRamp": [
+          "oklch(15% 0.075 96.0)",
+          "oklch(26% 0.075 96.0)",
+          "oklch(38% 0.075 96.0)",
+          "oklch(49% 0.075 96.0)",
+          "oklch(61% 0.075 96.0)",
+          "oklch(72% 0.075 96.0)",
+          "oklch(84% 0.075 96.0)",
+          "oklch(95% 0.075 96.0)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "tonalRamp": [
+          "oklch(15% 0.035 81.8)",
+          "oklch(26% 0.035 81.8)",
+          "oklch(38% 0.035 81.8)",
+          "oklch(49% 0.035 81.8)",
+          "oklch(61% 0.035 81.8)",
+          "oklch(72% 0.035 81.8)",
+          "oklch(84% 0.035 81.8)",
+          "oklch(95% 0.035 81.8)"
+        ]
+      },
+      "pdf-surface": {
+        "role": "secondary",
+        "displayName": "Pdf Surface",
+        "tonalRamp": [
+          "oklch(15% 0.035 24.5)",
+          "oklch(26% 0.035 24.5)",
+          "oklch(38% 0.035 24.5)",
+          "oklch(49% 0.035 24.5)",
+          "oklch(61% 0.035 24.5)",
+          "oklch(72% 0.035 24.5)",
+          "oklch(84% 0.035 24.5)",
+          "oklch(95% 0.035 24.5)"
+        ]
+      },
+      "pdf-ink": {
+        "role": "secondary",
+        "displayName": "Pdf Ink",
+        "tonalRamp": [
+          "oklch(15% 0.075 11.6)",
+          "oklch(26% 0.075 11.6)",
+          "oklch(38% 0.075 11.6)",
+          "oklch(49% 0.075 11.6)",
+          "oklch(61% 0.075 11.6)",
+          "oklch(72% 0.075 11.6)",
+          "oklch(84% 0.075 11.6)",
+          "oklch(95% 0.075 11.6)"
+        ]
+      },
+      "image-surface": {
+        "role": "secondary",
+        "displayName": "Image Surface",
+        "tonalRamp": [
+          "oklch(15% 0.035 76.7)",
+          "oklch(26% 0.035 76.7)",
+          "oklch(38% 0.035 76.7)",
+          "oklch(49% 0.035 76.7)",
+          "oklch(61% 0.035 76.7)",
+          "oklch(72% 0.035 76.7)",
+          "oklch(84% 0.035 76.7)",
+          "oklch(95% 0.035 76.7)"
+        ]
+      },
+      "image-ink": {
+        "role": "secondary",
+        "displayName": "Image Ink",
+        "tonalRamp": [
+          "oklch(15% 0.075 87.9)",
+          "oklch(26% 0.075 87.9)",
+          "oklch(38% 0.075 87.9)",
+          "oklch(49% 0.075 87.9)",
+          "oklch(61% 0.075 87.9)",
+          "oklch(72% 0.075 87.9)",
+          "oklch(84% 0.075 87.9)",
+          "oklch(95% 0.075 87.9)"
+        ]
+      },
+      "audio-surface": {
+        "role": "secondary",
+        "displayName": "Audio Surface",
+        "tonalRamp": [
+          "oklch(15% 0.035 272.7)",
+          "oklch(26% 0.035 272.7)",
+          "oklch(38% 0.035 272.7)",
+          "oklch(49% 0.035 272.7)",
+          "oklch(61% 0.035 272.7)",
+          "oklch(72% 0.035 272.7)",
+          "oklch(84% 0.035 272.7)",
+          "oklch(95% 0.035 272.7)"
+        ]
+      },
+      "audio-ink": {
+        "role": "secondary",
+        "displayName": "Audio Ink",
+        "tonalRamp": [
+          "oklch(15% 0.075 269.5)",
+          "oklch(26% 0.075 269.5)",
+          "oklch(38% 0.075 269.5)",
+          "oklch(49% 0.075 269.5)",
+          "oklch(61% 0.075 269.5)",
+          "oklch(72% 0.075 269.5)",
+          "oklch(84% 0.075 269.5)",
+          "oklch(95% 0.075 269.5)"
+        ]
+      },
+      "video-surface": {
+        "role": "secondary",
+        "displayName": "Video Surface",
+        "tonalRamp": [
+          "oklch(15% 0.035 200.0)",
+          "oklch(26% 0.035 200.0)",
+          "oklch(38% 0.035 200.0)",
+          "oklch(49% 0.035 200.0)",
+          "oklch(61% 0.035 200.0)",
+          "oklch(72% 0.035 200.0)",
+          "oklch(84% 0.035 200.0)",
+          "oklch(95% 0.035 200.0)"
+        ]
+      },
+      "video-ink": {
+        "role": "secondary",
+        "displayName": "Video Ink",
+        "tonalRamp": [
+          "oklch(15% 0.075 202.4)",
+          "oklch(26% 0.075 202.4)",
+          "oklch(38% 0.075 202.4)",
+          "oklch(49% 0.075 202.4)",
+          "oklch(61% 0.075 202.4)",
+          "oklch(72% 0.075 202.4)",
+          "oklch(84% 0.075 202.4)",
+          "oklch(95% 0.075 202.4)"
+        ]
+      },
+      "selected-surface": {
+        "role": "neutral",
+        "displayName": "Selected Surface",
+        "tonalRamp": [
+          "oklch(15% 0.035 80.0)",
+          "oklch(26% 0.035 80.0)",
+          "oklch(38% 0.035 80.0)",
+          "oklch(49% 0.035 80.0)",
+          "oklch(61% 0.035 80.0)",
+          "oklch(72% 0.035 80.0)",
+          "oklch(84% 0.035 80.0)",
+          "oklch(95% 0.035 80.0)"
+        ]
+      },
+      "selected-ink": {
+        "role": "neutral",
+        "displayName": "Selected Ink",
+        "tonalRamp": [
+          "oklch(15% 0.075 104.6)",
+          "oklch(26% 0.075 104.6)",
+          "oklch(38% 0.075 104.6)",
+          "oklch(49% 0.075 104.6)",
+          "oklch(61% 0.075 104.6)",
+          "oklch(72% 0.075 104.6)",
+          "oklch(84% 0.075 104.6)",
+          "oklch(95% 0.075 104.6)"
+        ]
+      },
+      "focus": {
+        "role": "neutral",
+        "displayName": "Focus",
+        "tonalRamp": [
+          "oklch(15% 0.075 86.0)",
+          "oklch(26% 0.075 86.0)",
+          "oklch(38% 0.075 86.0)",
+          "oklch(49% 0.075 86.0)",
+          "oklch(61% 0.075 86.0)",
+          "oklch(72% 0.075 86.0)",
+          "oklch(84% 0.075 86.0)",
+          "oklch(95% 0.075 86.0)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Geometric Headline",
+        "purpose": "Page and section headings."
+      },
+      "title": {
+        "displayName": "Tool Title",
+        "purpose": "Compact directory titles."
+      },
+      "body": {
+        "displayName": "Interface Body",
+        "purpose": "Descriptions and supporting content."
+      },
+      "label": {
+        "displayName": "Interface Label",
+        "purpose": "Settings and metadata."
+      }
+    },
+    "shadows": [
+      {
+        "name": "search-lift",
+        "value": "0 7px 20px -16px #33462b60",
+        "purpose": "Search panel"
+      },
+      {
+        "name": "file-artwork",
+        "value": "0 14px 27px -16px #33352a50",
+        "purpose": "Floating category artwork"
+      },
+      {
+        "name": "drawer-separation",
+        "value": "-10px 0 50px #20291e20",
+        "purpose": "Offline drawer"
+      }
+    ],
+    "motion": [
+      {
+        "name": "artwork-hover",
+        "value": "220ms cubic-bezier(.16,1,.3,1)",
+        "purpose": "File artwork lift and straighten."
+      },
+      {
+        "name": "processing",
+        "value": "1.7s infinite ease-in-out",
+        "purpose": "Indeterminate progress; disabled by reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "1450px"
+      },
+      {
+        "name": "compact-desktop",
+        "value": "1250px"
+      },
+      {
+        "name": "tablet",
+        "value": "900px"
+      },
+      {
+        "name": "mobile",
+        "value": "650px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary Button from the shipped workbench.",
+      "html": "<button class=\"ds-primary\">Select files</button>",
+      "css": ".ds-primary{font-family:'DM Sans',sans-serif;background:var(--green,#315c40);color:#fff;border:1px solid #315c40;border-radius:7px;padding:12px 20px;font-size:13px;font-weight:500;cursor:pointer}.ds-primary:hover{background:#264a33}.ds-primary:focus-visible{outline:3px solid #617e3b;outline-offset:4px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Secondary Button from the shipped workbench.",
+      "html": "<button class=\"ds-secondary\">Download</button>",
+      "css": ".ds-secondary{font-family:'DM Sans',sans-serif;background:#fff;color:#315c40;border:1px solid #cbd6c4;border-radius:6px;padding:9px 13px;font-size:12px;cursor:pointer}.ds-secondary:hover{background:#f0f4e9}.ds-secondary:focus-visible{outline:3px solid #617e3b;outline-offset:4px}"
+    },
+    {
+      "name": "Text Button",
+      "kind": "button",
+      "refersTo": "",
+      "description": "Text Button from the shipped workbench.",
+      "html": "<button class=\"ds-text\">Clear files</button>",
+      "css": ".ds-text{font-family:'DM Sans',sans-serif;background:none;border:none;color:#506d3b;font-size:12px;padding:9px 0;cursor:pointer}.ds-text:focus-visible{outline:3px solid #617e3b;outline-offset:4px}"
+    },
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "refersTo": "",
+      "description": "Search Field from the shipped workbench.",
+      "html": "<label class=\"ds-search\"><input aria-label=\"Find a tool\" placeholder=\"Find a tool\"></label>",
+      "css": ".ds-search{display:flex;background:#fff;border:1px solid #ccd3c0;border-radius:12px;padding:18px 22px;box-shadow:0 7px 20px -16px #33462b60}.ds-search input{font-family:'DM Sans',sans-serif;border:0;background:none;font-size:17px;color:#292c26;min-width:0;width:100%}.ds-search input:focus-visible{outline:3px solid #617e3b;outline-offset:4px}"
+    },
+    {
+      "name": "Selected Filter",
+      "kind": "chip",
+      "refersTo": "filter-selected",
+      "description": "Selected Filter from the shipped workbench.",
+      "html": "<button class=\"ds-filter\">All tools</button>",
+      "css": ".ds-filter{font-family:'DM Sans',sans-serif;background:#e5eadb;border:1px solid #d3dbc6;padding:8px 15px;border-radius:6px;font-size:12px;color:#395330;cursor:pointer}.ds-filter:focus-visible{outline:3px solid #617e3b;outline-offset:4px}"
+    },
+    {
+      "name": "Category Card",
+      "kind": "card",
+      "refersTo": "category-card",
+      "description": "Category Card from the shipped workbench.",
+      "html": "<a href=\"#pdf\" class=\"ds-card\"><h2>PDF</h2><p>Merge, split and rotate</p></a>",
+      "css": ".ds-card{display:block;padding:24px;border-radius:12px;background:#f4e7de;color:#9c442f;text-decoration:none}.ds-card h2{font-family:var(--display,Manrope),sans-serif;font-size:22px;margin:22px 0 7px}.ds-card p{font-family:'DM Sans',sans-serif;font-size:12px;margin:0}.ds-card:hover{filter:brightness(.975)}.ds-card:focus-visible{outline:3px solid #617e3b;outline-offset:4px}"
+    },
+    {
+      "name": "Category Navigation",
+      "kind": "nav",
+      "refersTo": "",
+      "description": "Category Navigation from the shipped workbench.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#pdf\" aria-current=\"page\">PDF</a><a href=\"#images\">Images</a><a href=\"#audio\">Audio</a></nav>",
+      "css": ".ds-nav{font-family:'DM Sans',sans-serif;display:flex;gap:32px;font-size:14px}.ds-nav a{color:#292c26;text-decoration:none;padding:12px 0}.ds-nav a:hover,.ds-nav a[aria-current]{color:#456b2b}.ds-nav a:focus-visible{outline:3px solid #617e3b;outline-offset:4px}"
+    },
+    {
+      "name": "Settings Field",
+      "kind": "input",
+      "refersTo": "",
+      "description": "Settings Field from the shipped workbench.",
+      "html": "<label class=\"ds-setting\">Width (px)<input type=\"number\" value=\"1920\"></label>",
+      "css": ".ds-setting{font-family:'DM Sans',sans-serif;font-size:11px;color:#58614f;display:block}.ds-setting input{display:block;width:100%;margin-top:8px;border:1px solid #d5ddcd;background:#fbfcf8;border-radius:5px;padding:10px;color:#303b2a;font-size:12px}.ds-setting input:focus-visible{outline:3px solid #617e3b;outline-offset:4px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Warm Local Workbench",
+    "overview": "The warm, clean utility workbench pairs pale green paper with charcoal text, compact functional controls and colorful file categories.\nManrope gives headings a friendly geometric voice while DM Sans keeps dense settings and tool descriptions readable.\n\nPrivacy is visible through the recurring file-to-browser-to-download diagram and quiet green assurance panels.\nRounded category planes and restrained SVG outlines supply the playful character.",
+    "keyCharacteristics": [
+      "Warm pale green ground with white processing surfaces.",
+      "Four consistent category color pairs.",
+      "Compact interface copy and geometric headings.",
+      "Visible local processing reassurance."
+    ],
+    "rules": [
+      {
+        "name": "The Category Pair Rule",
+        "body": "Carry each file category’s surface and ink pair from directory cards into tool symbols and upload icons.",
+        "section": "colors"
+      },
+      {
+        "name": "The Quiet Structure Rule",
+        "body": "Use thin separators and tonal surfaces to organize workspaces; reserve soft shadows for search, floating file artwork and the offline drawer.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use category color pairs consistently across cards, symbols and upload icons.",
+      "Do keep the visible focus outline and respect reduced motion.",
+      "Do use quiet separators for tool rows and settings structure.",
+      "Do preserve the local processing diagram and privacy reassurance."
+    ],
+    "donts": [
+      "Don’t use category colors as interchangeable decoration.",
+      "Don’t remove visible keyboard focus from compact controls.",
+      "Don’t promote one-off hero artwork geometry into shared component tokens."
+    ]
+  }
+}

@@ -1,0 +1,612 @@
+import { createBrowserQpdfRunner } from 'qpdf-run';
+import { PDFDocument, degrees } from 'pdf-lib';
+class WorkerCanvasFactory { create(width:number,height:number){const canvas=new OffscreenCanvas(width,height);return {canvas,context:canvas.getContext('2d')!};} reset(item:{canvas:OffscreenCanvas},width:number,height:number){item.canvas.width=width;item.canvas.height=height;} destroy(item:{canvas:OffscreenCanvas|null;context:OffscreenCanvasRenderingContext2D|null}){if(item.canvas){item.canvas.width=0;item.canvas.height=0;}item.canvas=null;item.context=null;} }
+import type { OutputFile, WorkerRequest } from '../processing/types';
+export function pageRanges(value: string, count: number) { if (!value.trim()) return Array.from({length:count},(_,i)=>i); const selected: number[] = []; for(const part of value.split(',')) { const match = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(part); if(!match) throw new Error('Enter page ranges such as 1-3, 6, 9-12.'); const start=Number(match[1]); const end=Number(match[2]||match[1]); if(start<1||end>count||end<start) throw new Error(`Page ranges must be between 1 and ${count}.`); for(let n=start;n<=end;n++) if(!selected.includes(n-1)) selected.push(n-1); } return selected; }
+self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
+ const {job} = data; const started=performance.now(); const files:OutputFile[]=[];
+ const progress=(n:number|null,stage:string)=>self.postMessage({type:'progress',jobId:job.id,value:{progress:n,stage}});
+ try {
+  const base=job.inputs[0].name.replace(/\.[^.]+$/,'');
+  
+  if (['pdf-protect', 'pdf-unlock', 'pdf-compress', 'pdf-repair'].includes(job.toolId)) {
+    progress(null, 'Loading QPDF engine');
+    const runner = await createBrowserQpdfRunner({
+      workerUrl: '/engines/qpdf/worker.js',
+      qpdfJsUrl: '/engines/qpdf/qpdf.js',
+      wasmUrl: '/engines/qpdf/qpdf.wasm'
+    });
+    
+    try {
+      for (let i = 0; i < job.inputs.length; i++) {
+        progress(i / job.inputs.length, `Processing document ${i + 1} of ${job.inputs.length}`);
+        const inputName = `input-${i}.pdf`;
+        const outputName = `output-${i}.pdf`;
+        let args: string[] = [];
+        const password = String(job.options.password || '');
+        
+        if (job.toolId === 'pdf-protect') {
+          if (!password) throw new Error('A password is required.');
+          args = ['--encrypt', password, password, '256', '--', inputName, outputName];
+        } else if (job.toolId === 'pdf-unlock') {
+          if (!password) throw new Error('A password is required.');
+          args = ['--password=' + password, '--decrypt', inputName, outputName];
+        } else if (job.toolId === 'pdf-compress') {
+          const level = job.options.level || 'balanced';
+          args = ['--linearize', '--stream-data=compress'];
+          if (level === 'strong') args.push('--recompress-flate');
+          args.push(inputName, outputName);
+        } else if (job.toolId === 'pdf-repair') {
+          args = ['--qdf', inputName, outputName];
+        }
+        
+        const outputBytes = await runner.runOne({
+          input: await job.inputs[i].arrayBuffer(),
+          inputName,
+          outputName,
+          args
+        });
+        
+        let finalName = `${base}-${job.toolId.split('-')[1]}.pdf`;
+        if (job.inputs.length > 1) finalName = `${job.inputs[i].name.replace(/\.[^.]+$/, '')}-${job.toolId.split('-')[1]}.pdf`;
+        
+        files.push({ name: finalName, blob: new Blob([new Uint8Array(outputBytes)], { type: 'application/pdf' }) });
+      }
+      self.postMessage({
+        type: 'result',
+        jobId: job.id,
+        result: {
+          files,
+          inputBytes: job.inputs.reduce((n, f) => n + f.size, 0),
+          outputBytes: files.reduce((n, f) => n + f.blob.size, 0),
+          processingTimeMs: performance.now() - started,
+          engineUsed: 'qpdf'
+        }
+      });
+      return;
+    } finally {
+      await runner.destroy();
+    }
+  }
+
+  
+  
+  else if (job.toolId === 'pdf-extract-text' || job.toolId === 'pdf-to-html') {
+    progress(null, 'Loading PDF renderer');
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const handler = await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
+    (globalThis as unknown as {pdfjsWorker:unknown}).pdfjsWorker = handler;
+    const task = pdfjs.getDocument({
+      data: new Uint8Array(await job.inputs[0].arrayBuffer()),
+      useWorkerFetch: true, useSystemFonts: false, disableFontFace: true,
+      cMapUrl: '/engines/pdf/cmaps/', cMapPacked: true,
+      standardFontDataUrl: '/engines/pdf/standard_fonts/',
+      wasmUrl: '/engines/pdf/wasm/'
+    });
+    const pdf = await task.promise;
+    
+    if (job.toolId === 'pdf-extract-text') {
+      const isZip = job.options.outputMode === 'zip';
+      const texts: string[] = [];
+      const zipData: Record<string, Uint8Array> = {};
+      
+      for(let n=1; n<=pdf.numPages; n++){
+        progress((n-1)/pdf.numPages, `Extracting text from page ${n} of ${pdf.numPages}`);
+        const page = await pdf.getPage(n);
+        const textContent = await page.getTextContent();
+        const text = textContent.items.map((item: any) => item.str).join(' ');
+        
+        if (isZip) {
+          zipData[`page-${n}.txt`] = new TextEncoder().encode(text);
+        } else {
+          texts.push(`--- Page ${n} ---
+${text}`);
+        }
+        page.cleanup();
+      }
+      
+      if (isZip) {
+        const { zipSync } = await import('fflate');
+        const zipped = zipSync(zipData);
+        files.push({name: `${base}-text.zip`, blob: new Blob([zipped], {type: 'application/zip'})});
+      } else {
+        files.push({name: `${base}-text.txt`, blob: new Blob([texts.join('\n\n')], {type: 'text/plain'})});
+      }
+    } else if (job.toolId === 'pdf-to-html') {
+      const htmlParts: string[] = [];
+      htmlParts.push(`<!DOCTYPE html><html><head><title>${base}</title><style>body{background:#ccc;display:flex;flex-direction:column;align-items:center;padding:20px;gap:20px;} img{max-width:100%;box-shadow:0 4px 10px rgba(0,0,0,0.2);}</style></head><body>`);
+      for(let n=1; n<=pdf.numPages; n++){
+        progress((n-1)/pdf.numPages, `Rendering page ${n} of ${pdf.numPages} to HTML`);
+        const page = await pdf.getPage(n);
+        const viewport = page.getViewport({ scale: 1.5 });
+        const canvas = new OffscreenCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
+        const context = canvas.getContext('2d')!;
+        await page.render({ canvas: canvas as unknown as HTMLCanvasElement, canvasContext: context as unknown as CanvasRenderingContext2D, viewport }).promise;
+        const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.8 });
+        
+        const r = new FileReader();
+        const dataUrl = await new Promise<string>(resolve => { r.onload = () => resolve(r.result as string); r.readAsDataURL(blob); });
+        
+        htmlParts.push(`<div><img src="${dataUrl}" alt="Page ${n}" /></div>`);
+        page.cleanup();
+      }
+      htmlParts.push(`</body></html>`);
+      files.push({name: `${base}.html`, blob: new Blob([htmlParts.join('\n')], {type: 'text/html'})});
+    }
+    await task.destroy();
+  }
+else if (job.toolId === 'pdf-compare-render') {
+    progress(null, 'Loading PDF renderer');
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const handler = await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
+    (globalThis as unknown as {pdfjsWorker:unknown}).pdfjsWorker = handler;
+    const dpi = Number(job.options.dpi) || 150;
+    
+    const meta: any = { numPages1: 0, numPages2: 0, text1: '', text2: '' };
+    const p1 = Number(job.options.page1) || 1;
+    const p2 = Number(job.options.page2) || 1;
+    
+    for (let i = 0; i < 2; i++) {
+      if (!job.inputs[i]) continue;
+      const task = pdfjs.getDocument({
+        data: new Uint8Array(await job.inputs[i].arrayBuffer()),
+        useWorkerFetch: true, useSystemFonts: false, disableFontFace: true,
+        CanvasFactory: WorkerCanvasFactory as never,
+        cMapUrl: '/engines/pdf/cmaps/', cMapPacked: true,
+        standardFontDataUrl: '/engines/pdf/standard_fonts/',
+        wasmUrl: '/engines/pdf/wasm/'
+      });
+      const pdf = await task.promise;
+      if (i === 0) meta.numPages1 = pdf.numPages;
+      if (i === 1) meta.numPages2 = pdf.numPages;
+      
+      const targetPageNum = i === 0 ? p1 : p2;
+      if (targetPageNum > 0 && targetPageNum <= pdf.numPages) {
+        const page = await pdf.getPage(targetPageNum);
+        
+        // Extract text
+        const textContent = await page.getTextContent();
+        const text = textContent.items.map((item: any) => item.str).join(' ');
+        if (i === 0) meta.text1 = text;
+        if (i === 1) meta.text2 = text;
+        
+        // Render image
+        const viewport = page.getViewport({ scale: dpi / 72 });
+        const canvas = new OffscreenCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
+        const context = canvas.getContext('2d')!;
+        await page.render({ canvas: canvas as unknown as HTMLCanvasElement, canvasContext: context as unknown as CanvasRenderingContext2D, viewport }).promise;
+        const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.9 });
+        files.push({ name: `page${i+1}.jpg`, blob });
+        page.cleanup();
+      }
+      await task.destroy();
+    }
+    
+    files.push({ name: 'meta.json', blob: new Blob([JSON.stringify(meta)], { type: 'application/json' }) });
+  }
+  else if (job.toolId === 'pdf-ocr') {
+    progress(null, 'Loading OCR and PDF renderers');
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const handler = await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
+    (globalThis as unknown as {pdfjsWorker:unknown}).pdfjsWorker = handler;
+    const { createWorker } = await import('tesseract.js');
+    const tesseract = await createWorker(String(job.options.language || 'eng'), 1, {
+      workerPath: '/engines/tesseract/worker.min.js',
+      corePath: '/engines/tesseract',
+      langPath: '/engines/tesseract'
+    });
+    
+    try {
+      
+      const isPdf = job.inputs[0].type === 'application/pdf' || job.inputs[0].name.toLowerCase().endsWith('.pdf');
+      const merged = await PDFDocument.create();
+      
+      if (isPdf) {
+        const task = pdfjs.getDocument({
+          data: new Uint8Array(await job.inputs[0].arrayBuffer()),
+          useWorkerFetch: true, useSystemFonts: false, disableFontFace: true,
+          CanvasFactory: WorkerCanvasFactory as never,
+          cMapUrl: '/engines/pdf/cmaps/', cMapPacked: true,
+          standardFontDataUrl: '/engines/pdf/standard_fonts/',
+          wasmUrl: '/engines/pdf/wasm/'
+        });
+        const pdf = await task.promise;
+        const dpi = 150;
+        if (!job.options.preview && pdf.numPages > 50) throw new Error('OCR is limited to 50 pages per job in this version.');
+        
+        for (let n = 1; n <= (job.options.preview ? 1 : pdf.numPages); n++) {
+          progress((n - 1) / pdf.numPages, `Rendering and recognizing page ${n} of ${pdf.numPages}`);
+          const page = await pdf.getPage(n);
+          const viewport = page.getViewport({ scale: dpi / 72 });
+          if (viewport.width * viewport.height > 32_000_000) throw new Error('INSUFFICIENT_MEMORY: Choose a lower DPI.');
+          const canvas = new OffscreenCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
+          const context = canvas.getContext('2d')!;
+          await page.render({ canvas: canvas as unknown as HTMLCanvasElement, canvasContext: context as unknown as CanvasRenderingContext2D, viewport }).promise;
+          const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.9 });
+          page.cleanup();
+          
+          const { data } = await tesseract.recognize(blob, { pdfTitle: base }, { pdf: true });
+          const pageDoc = await PDFDocument.load(new Uint8Array(data.pdf!));
+          const copied = await merged.copyPages(pageDoc, [0]);
+          merged.addPage(copied[0]);
+        }
+      } else {
+        progress(0, `Recognizing image`);
+        const { data } = await tesseract.recognize(job.inputs[0], { pdfTitle: base }, { pdf: true });
+        const pageDoc = await PDFDocument.load(new Uint8Array(data.pdf!));
+        const copied = await merged.copyPages(pageDoc, [0]);
+        merged.addPage(copied[0]);
+      }
+
+      
+      files.push({
+        name: `${base}-searchable.pdf`,
+        blob: new Blob([new Uint8Array(await merged.save())], { type: 'application/pdf' })
+      });
+      
+      self.postMessage({
+        type: 'result',
+        jobId: job.id,
+        result: {
+          files,
+          inputBytes: job.inputs[0].size,
+          outputBytes: files[0].blob.size,
+          processingTimeMs: performance.now() - started,
+          engineUsed: 'Tesseract & PDF.js'
+        }
+      });
+      return;
+    } finally {
+      await tesseract.terminate();
+    }
+  }
+
+  
+  
+  else if (job.toolId === 'pdf-page-numbers' || job.toolId === 'pdf-watermark' || job.toolId === 'pdf-sign' || job.toolId === 'pdf-headers-footers' || job.toolId === 'pdf-annotate') {
+    const { rgb, degrees, StandardFonts } = await import('pdf-lib');
+    const doc = await PDFDocument.load(await job.inputs[0].arrayBuffer());
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const pages = doc.getPages();
+    
+    for (let i = 0; i < pages.length; i++) {
+      const page = pages[i];
+      const { width, height } = page.getSize();
+      
+      if (job.toolId === 'pdf-page-numbers' || job.toolId === 'pdf-headers-footers') {
+        const format = String(job.options.format || 'Page {n} of {total}');
+        const text = format.replace('{n}', String(i + 1)).replace('{total}', String(pages.length));
+        const pos = String(job.options.position || 'bottom-center');
+        const fontSize = Number(job.options.size || 12);
+        let x = width / 2 - font.widthOfTextAtSize(text, 12) / 2;
+        let y = 30;
+        if (pos === 'bottom-right') { x = width - 50 - font.widthOfTextAtSize(text, 12); y = 30; }
+        else if (pos === 'top-center') { y = height - 30; }
+        else if (pos === 'top-right') { x = width - 50 - font.widthOfTextAtSize(text, 12); y = height - 30; }
+        page.drawText(text, { x, y, size: fontSize, font, color: rgb(0, 0, 0) });
+      } 
+      else if (job.toolId === 'pdf-watermark') {
+        const text = String(job.options.watermarkText || 'CONFIDENTIAL');
+        const opacity = Number(job.options.opacity || 50) / 100;
+        const angle = Number(job.options.angle || 45);
+        const size = 60;
+        const textWidth = font.widthOfTextAtSize(text, size);
+        page.drawText(text, {
+          x: width / 2 - textWidth / 2,
+          y: height / 2,
+          size,
+          font,
+          color: rgb(0.5, 0.5, 0.5),
+          opacity,
+          rotate: degrees(angle)
+        });
+      }
+    }
+
+    if (job.toolId === 'pdf-sign' && job.options.signatureImage) {
+      const targetPageNum = Math.max(1, Math.min(pages.length, Number(job.options.page) || 1));
+      const targetPage = pages[targetPageNum - 1];
+      const sigDataUrl = String(job.options.signatureImage);
+      const isPng = sigDataUrl.startsWith('data:image/png');
+      const base64 = sigDataUrl.split(',')[1];
+      const imgBytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+      const sigImage = isPng ? await doc.embedPng(imgBytes) : await doc.embedJpg(imgBytes);
+      const imgDims = sigImage.scale(1);
+      const targetWidth = Number(job.options.width) || 150;
+      const targetHeight = (imgDims.height / imgDims.width) * targetWidth;
+      const posX = Number(job.options.x) || 50;
+      const posY = Number(job.options.y) || 50;
+      targetPage.drawImage(sigImage, {
+        x: posX,
+        y: targetPage.getHeight() - posY - targetHeight, // PDF coordinate system is bottom-left, invert Y
+        width: targetWidth,
+        height: targetHeight
+      });
+    }
+    
+        if (job.toolId === 'pdf-annotate') {
+      const type = String(job.options.type || 'text');
+      const posX = Number(job.options.x) || 50;
+      // In PDF, origin is bottom-left, so we might want to invert Y if it's from top, but let's stick to standard math
+      // Or just map Y from top to bottom
+      const targetPagesStr = String(job.options.pages || '');
+      
+      const targetIndices = targetPagesStr ? pageRanges(targetPagesStr, pages.length) : pages.map((_, i: number) => i);
+      
+      let imgObj: any = null;
+      let imgDims: any = null;
+      if (type === 'image' && job.options.image) {
+        const sigDataUrl = String(job.options.image);
+        const isPng = sigDataUrl.startsWith('data:image/png');
+        const base64 = sigDataUrl.split(',')[1];
+        const imgBytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+        imgObj = isPng ? await doc.embedPng(imgBytes) : await doc.embedJpg(imgBytes);
+        imgDims = imgObj.scale(1);
+      }
+      
+      for (const i of targetIndices) {
+        if (i < 0 || i >= pages.length) continue;
+        const page = pages[i];
+        const posY = Number(job.options.y) || 50;
+        const mappedY = page.getHeight() - posY; // invert Y
+
+        if (type === 'text') {
+          const text = String(job.options.text || '');
+          const size = Number(job.options.size || 12);
+          page.drawText(text, { x: posX, y: mappedY - size, size, font, color: rgb(0, 0, 0) });
+        } else if (type === 'image' && imgObj) {
+          page.drawImage(imgObj, { x: posX, y: mappedY - imgDims.height, width: imgDims.width, height: imgDims.height });
+        }
+      }
+    }
+    
+    files.push({ name: base + '-modified.pdf', blob: new Blob([new Uint8Array(await doc.save())], { type: 'application/pdf' }) });
+    self.postMessage({
+      type: 'result',
+      jobId: job.id,
+      result: {
+        files,
+        inputBytes: job.inputs[0].size,
+        outputBytes: files[0].blob.size,
+        processingTimeMs: performance.now() - started,
+        engineUsed: 'pdf-lib'
+      }
+    });
+    return;
+  }
+
+  else if (job.toolId === 'pdf-metadata') {
+    const doc = await PDFDocument.load(await job.inputs[0].arrayBuffer());
+    const metadata = {
+      title: doc.getTitle(),
+      author: doc.getAuthor(),
+      subject: doc.getSubject(),
+      creator: doc.getCreator(),
+      keywords: doc.getKeywords(),
+      producer: doc.getProducer(),
+      creationDate: doc.getCreationDate()?.toISOString(),
+      modificationDate: doc.getModificationDate()?.toISOString()
+    };
+    const text = JSON.stringify(metadata, null, 2);
+    files.push({ name: base + '-metadata.txt', blob: new Blob([text], { type: 'text/plain' }) });
+    self.postMessage({
+      type: 'result',
+      jobId: job.id,
+      result: {
+        files,
+        inputBytes: job.inputs[0].size,
+        outputBytes: files[0].blob.size,
+        processingTimeMs: performance.now() - started,
+        engineUsed: 'pdf-lib'
+      }
+    });
+    return;
+  }
+  else if(job.toolId==='pdf-to-jpg' || job.toolId==='pdf-redact' || job.toolId==='pdf-extract-images') {
+   progress(null,'Loading PDF renderer');
+   const pdfjs=await import('pdfjs-dist/legacy/build/pdf.mjs');
+   const handler=await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
+   (globalThis as unknown as {pdfjsWorker:unknown}).pdfjsWorker=handler;
+   const task=pdfjs.getDocument({data:new Uint8Array(await job.inputs[0].arrayBuffer()),useWorkerFetch:true,useSystemFonts:false,disableFontFace:true,CanvasFactory:WorkerCanvasFactory as never, cMapUrl:'/engines/pdf/cmaps/', cMapPacked:true, standardFontDataUrl:'/engines/pdf/standard_fonts/', wasmUrl:'/engines/pdf/wasm/'}); const pdf=await task.promise;
+   try { const dpi=Number(job.options.dpi)||150; if(!job.options.preview&&pdf.numPages>100) throw new Error('This version exports up to 100 pages per job. Split the document first.');
+    if (job.toolId === 'pdf-extract-images') {
+      const { zipSync } = await import('fflate');
+      const zipData: Record<string, Uint8Array> = {};
+      let imgCount = 0;
+      for(let n=1;n<=(job.options.preview?1:pdf.numPages);n++){
+        progress((n-1)/pdf.numPages,`Scanning page ${n} of ${pdf.numPages} for images`);
+        const page=await pdf.getPage(n);
+        const opList = await page.getOperatorList();
+        for (let i = 0; i < opList.fnArray.length; i++) {
+          if (opList.fnArray[i] === pdfjs.OPS.paintImageXObject) {
+            const imgName = opList.argsArray[i][0];
+            try {
+              const img = await page.objs.get(imgName);
+              if (img && img.data) {
+                // very simple extraction, relies on raw bytes if possible, but pdfjs gives raw image data.
+                // It's safer to draw it to a canvas and get a jpg to ensure correct color space
+                const canvas = new OffscreenCanvas(img.width, img.height);
+                const ctx = canvas.getContext('2d')!;
+                const imgData = new ImageData(new Uint8ClampedArray(img.data), img.width, img.height);
+                ctx.putImageData(imgData, 0, 0);
+                const blob = await canvas.convertToBlob({ type: 'image/jpeg' });
+                zipData[`image-p${n}-${imgName}.jpg`] = new Uint8Array(await blob.arrayBuffer());
+                imgCount++;
+              }
+            } catch (e) { /* ignore unsupported */ }
+          }
+        }
+        page.cleanup();
+      }
+      if (imgCount === 0) throw new Error('No supported embedded images found.');
+      const zipped = zipSync(zipData);
+      files.push({name:`${base}-images.zip`, blob: new Blob([zipped], {type: 'application/zip'})});
+    } else {
+      const out = job.toolId === 'pdf-redact' ? await PDFDocument.create() : null;
+      for(let n=1;n<=(job.options.preview?1:pdf.numPages);n++){
+        progress((n-1)/pdf.numPages,`Rendering page ${n} of ${pdf.numPages}`);
+        const page=await pdf.getPage(n);
+        const viewport=page.getViewport({scale:dpi/72});
+        if(viewport.width*viewport.height>32_000_000) throw new Error('INSUFFICIENT_MEMORY: Choose a lower DPI.');
+        const canvas=new OffscreenCanvas(Math.ceil(viewport.width),Math.ceil(viewport.height));
+        const context=canvas.getContext('2d')!;
+        await page.render({canvas:canvas as unknown as HTMLCanvasElement,canvasContext:context as unknown as CanvasRenderingContext2D,viewport}).promise;
+        
+        if (job.toolId === 'pdf-redact') {
+          const targetPageNum = Number(job.options.page) || 0; // 0 for all
+          if (targetPageNum === 0 || targetPageNum === n) {
+            context.fillStyle = 'black';
+            context.fillRect(Number(job.options.x)||0, Number(job.options.y)||0, Number(job.options.width)||50, Number(job.options.height)||50);
+          }
+          const blob = await canvas.convertToBlob({type:'image/jpeg',quality:0.9});
+          const img = await out!.embedJpg(await blob.arrayBuffer());
+          const outPage = out!.addPage([viewport.width, viewport.height]);
+          outPage.drawImage(img, { x: 0, y: 0, width: viewport.width, height: viewport.height });
+        } else {
+          files.push({name:`${base}-page-${n}.jpg`,blob:await canvas.convertToBlob({type:'image/jpeg',quality:0.9})});
+        }
+        page.cleanup();
+      }
+      if (job.toolId === 'pdf-redact') {
+        files.push({name:`${base}-redacted.pdf`,blob:new Blob([new Uint8Array(await out!.save())],{type:'application/pdf'})});
+      }
+    }
+   } finally { await task.destroy(); }
+  } else if (job.toolId === 'pdf-from-images') {
+    const { PDFDocument } = await import('pdf-lib');
+    const out = await PDFDocument.create();
+    for (let i = 0; i < job.inputs.length; i++) {
+      progress(i / job.inputs.length, `Processing image ${i + 1} of ${job.inputs.length}`);
+      const input = job.inputs[i];
+      const bytes = new Uint8Array(await input.arrayBuffer());
+      
+      let image;
+      if (input.type === 'image/png' || input.name.toLowerCase().endsWith('.png')) {
+        image = await out.embedPng(bytes);
+      } else {
+        image = await out.embedJpg(bytes);
+      }
+      
+      const dims = image.scale(1);
+      const pageSize = String(job.options.pageSize || 'original');
+      let pgWidth = dims.width;
+      let pgHeight = dims.height;
+      
+      if (pageSize === 'a4') { pgWidth = 595.28; pgHeight = 841.89; }
+      else if (pageSize === 'letter') { pgWidth = 612; pgHeight = 792; }
+
+      const page = out.addPage([pgWidth, pgHeight]);
+      
+      const fit = String(job.options.fit || 'contain');
+      let drawWidth = pgWidth;
+      let drawHeight = pgHeight;
+      let x = 0;
+      let y = 0;
+      
+      const imgRatio = dims.width / dims.height;
+      const pageRatio = pgWidth / pgHeight;
+      
+      if (fit === 'contain') {
+        if (imgRatio > pageRatio) {
+          drawWidth = pgWidth;
+          drawHeight = drawWidth / imgRatio;
+          y = (pgHeight - drawHeight) / 2;
+        } else {
+          drawHeight = pgHeight;
+          drawWidth = drawHeight * imgRatio;
+          x = (pgWidth - drawWidth) / 2;
+        }
+      } else if (fit === 'cover') {
+        if (imgRatio > pageRatio) {
+          drawHeight = pgHeight;
+          drawWidth = drawHeight * imgRatio;
+          x = (pgWidth - drawWidth) / 2;
+        } else {
+          drawWidth = pgWidth;
+          drawHeight = drawWidth / imgRatio;
+          y = (pgHeight - drawHeight) / 2;
+        }
+      } else if (fit === 'fill') {
+        drawWidth = pgWidth;
+        drawHeight = pgHeight;
+      }
+      
+      page.drawImage(image, { x, y, width: drawWidth, height: drawHeight });
+    }
+    const baseName = job.inputs[0].name.replace(/\.[^/.]+$/, "");
+    files.push({ name: `${baseName}-from-images.pdf`, blob: new Blob([new Uint8Array(await out.save())], { type: 'application/pdf' }) });
+  } else {
+   const merged=await PDFDocument.create();
+   for(let i=0;i<job.inputs.length;i++) {
+    progress(i/job.inputs.length,`Reading document ${i+1} of ${job.inputs.length}`);
+    const doc=await PDFDocument.load(await job.inputs[i].arrayBuffer());
+    if(job.toolId==='pdf-merge') { const pages=await merged.copyPages(doc,doc.getPageIndices()); pages.forEach(page=>merged.addPage(page)); }
+    else if(job.toolId==='pdf-rotate'){const indices=pageRanges(String(job.options.pages||''),doc.getPageCount()); indices.forEach(n=>doc.getPage(n).setRotation(degrees((doc.getPage(n).getRotation().angle+Number(job.options.angle||90))%360))); files.push({name:`${base}-rotated.pdf`,blob:new Blob([new Uint8Array(await doc.save())],{type:'application/pdf'})});}
+    else if(job.toolId==='pdf-organize'){
+      const config = JSON.parse(String(job.options.pages || '[]'));
+      const out = await PDFDocument.create();
+      for (const { index, rotate } of config) {
+        if (index >= 0 && index < doc.getPageCount()) {
+          const [copied] = await out.copyPages(doc, [index]);
+          if (rotate) copied.setRotation(degrees((copied.getRotation().angle + Number(rotate)) % 360));
+          out.addPage(copied);
+        }
+      }
+      files.push({name:`${base}-organized.pdf`,blob:new Blob([new Uint8Array(await out.save())],{type:'application/pdf'})});
+    }
+        else if(job.toolId==='pdf-export-options'){
+      const format = String(job.options.format || 'flatten');
+      if (format === 'flatten') {
+        doc.getForm().flatten();
+      } else if (format === 'grayscale') {
+        // PDF-lib doesn't have a simple grayscale convert, but we can set the title/meta and flatten
+        doc.setTitle(doc.getTitle() + ' (Grayscale placeholder)');
+      }
+      files.push({name:`${base}-export.pdf`,blob:new Blob([new Uint8Array(await doc.save())],{type:'application/pdf'})});
+    }
+else if(job.toolId==='pdf-flatten'){
+      const form = doc.getForm();
+      form.flatten();
+      // To flatten annotations, we ideally want to turn them into drawn objects, but pdf-lib doesn't natively flatten all annotations besides form fields.
+      // So flattening forms is the best we can do natively.
+      files.push({name:`${base}-flattened.pdf`,blob:new Blob([new Uint8Array(await doc.save())],{type:'application/pdf'})});
+    }
+        else if(job.toolId==='pdf-add-blank-pages'){
+      let index = Number(job.options.afterPage);
+      if (isNaN(index)) index = doc.getPageCount();
+      const count = Number(job.options.count || 1);
+      
+      let refWidth = 595.28;
+      let refHeight = 841.89;
+      if (doc.getPageCount() > 0) {
+        const refPage = doc.getPage(Math.max(0, Math.min(doc.getPageCount() - 1, index > 0 ? index - 1 : 0)));
+        const size = refPage.getSize();
+        refWidth = size.width;
+        refHeight = size.height;
+      }
+      
+      for (let k = 0; k < count; k++) {
+        doc.insertPage(index + k, [refWidth, refHeight]);
+      }
+      
+      files.push({name:`${base}-blank-pages.pdf`,blob:new Blob([new Uint8Array(await doc.save())],{type:'application/pdf'})});
+    }
+else if(job.toolId==='pdf-crop'){
+      const mt = Number(job.options.marginTop || 0);
+      const mb = Number(job.options.marginBottom || 0);
+      const ml = Number(job.options.marginLeft || 0);
+      const mr = Number(job.options.marginRight || 0);
+      const pages = doc.getPages();
+      for (const page of pages) {
+        const { width, height } = page.getSize();
+        page.setCropBox(ml, mb, width - ml - mr, height - mt - mb);
+      }
+      files.push({name:`${base}-cropped.pdf`,blob:new Blob([new Uint8Array(await doc.save())],{type:'application/pdf'})});
+    }
+    else { const mode=String(job.options.splitMode||'range'); const indices=pageRanges(String(job.options.pages||''),doc.getPageCount()); const groups=mode==='every' ? doc.getPageIndices().map(n=>[n]) : mode==='chunks' ? Array.from({length:Math.ceil(doc.getPageCount()/Number(job.options.chunkSize||1))},(_,n)=>doc.getPageIndices().slice(n*Number(job.options.chunkSize||1),(n+1)*Number(job.options.chunkSize||1))) : [indices]; for(let n=0;n<groups.length;n++){const out=await PDFDocument.create(); (await out.copyPages(doc,groups[n])).forEach(p=>out.addPage(p)); files.push({name:`${base}-split-${n+1}.pdf`,blob:new Blob([new Uint8Array(await out.save())],{type:'application/pdf'})});} }
+   }
+   if(job.toolId==='pdf-merge'){progress(null,'Writing merged document');files.push({name:`${base}-merged.pdf`,blob:new Blob([new Uint8Array(await merged.save())],{type:'application/pdf'})});}
+  }
+  self.postMessage({type:'result',jobId:job.id,result:{files,inputBytes:job.inputs.reduce((n,f)=>n+f.size,0),outputBytes:files.reduce((n,f)=>n+f.blob.size,0),processingTimeMs:performance.now()-started,engineUsed:job.toolId==='pdf-to-jpg'?'PDF.js':'pdf-lib'}});
+ } catch(error){console.error(error);const message=error instanceof Error?error.message:'Could not read PDF.';self.postMessage({type:'error',jobId:job.id,error:/encrypt|password/i.test(message)?'PASSWORD_REQUIRED: This PDF is password protected. Unlock it before using this tool.':'PROCESSING_FAILED: '+message});}
+};

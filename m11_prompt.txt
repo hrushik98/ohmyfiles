@@ -1,0 +1,2238 @@
+<USER_REQUEST>
+and once done, implement these milestones too: # OhMyFiles: Implement the Remaining Product Milestones
+
+You are continuing development of OhMyFiles after milestones 1 through 9.
+
+Implement milestones 10 through 17 in the sequence below.
+Complete the remaining original product capabilities, strengthen the shared platform, and prepare a dependable public release.
+
+This is an implementation task.
+Produce working software, verified outputs, automated tests, documentation and reviewable changes.
+Do not stop at a proposal, roadmap, interface mockup or collection of placeholder routes.
+
+Keep the application runnable throughout.
+Work in cohesive stages.
+Complete each milestone’s verification before expanding into the next one.
+
+***
+
+# 1\. Repository and Deployment Context
+
+## Repository
+
+`/Users/hrushik/Desktop/ohmyfiles.com`
+
+## Domain
+
+`ohmyfiles.com`
+
+## Cloud Run Application
+
+`https://ohmyfiles-501745773744.asia-south1.run.app`
+
+## Cloud Run Service
+
+- Service: `ohmyfiles`
+- Region: `asia-south1`
+- Project: `project-72f87275-3a95-4d6c-a4f`
+
+Verify current configuration before deployment.
+Do not assume historical build IDs, revision names or traffic assignments remain current.
+
+Cloud Run serves the static application and processing assets.
+It must not process user files.
+
+***
+
+# 2\. Product Definition
+
+OhMyFiles is a privacy-first, offline-capable file utility suite.
+
+Users should be able to manipulate PDFs, images, audio, video and other supported files directly inside their browsers.
+
+The product should behave like a lightweight desktop application delivered through a website.
+
+The central promise is:
+
+> Your files never leave your device.
+
+Prioritize:
+
+1. Privacy
+2. Reliability
+3. Speed
+4. Simplicity
+5. Compatibility
+
+Prefer quality, simplicity, robustness, scalability and long-term maintainability when making technical decisions.
+Do not give development cost disproportionate weight.
+
+***
+
+# 3\. Expected Earlier Milestones
+
+Earlier work was intended to establish:
+
+- Shared registry-driven tools
+- Local processing workers
+- Replaceable engine adapters
+- File-signature and container validation
+- Real progress and cancellation
+- Downloads and Save As
+- OPFS scratch storage
+- Offline packs
+- Installable PWA behavior
+- Static SEO pages
+- Privacy tests
+- PDF manipulation, password tools, compression and OCR
+- Image processing and batch operations
+- Audio processing and waveform controls
+- Video processing
+- Local transcription
+- Local background removal
+- Metadata tools
+- Privacy inspector
+- Browser and device compatibility work
+- Advanced PDF tools
+- Processing recipes
+- Local projects and history
+- Folder batches
+- Document, archive, text/data and developer categories
+- A lightweight media timeline editor
+
+These are expected prerequisites, not verified facts.
+
+Inspect the actual implementation.
+
+A registry entry, route, button, README statement or screenshot does not prove that processing works.
+
+For every feature below:
+
+1. Determine whether it already exists.
+2. Verify its actual behavior.
+3. Extend or harden the existing implementation where appropriate.
+4. Implement it only when absent.
+5. Avoid parallel architectures and duplicate tools.
+
+Fix prerequisite defects that block the remaining work.
+Do not rebuild working infrastructure merely because you would have designed it differently.
+
+***
+
+# 4\. Initial Inspection and Baseline
+
+Before editing, read:
+
+- Applicable `AGENTS.md`
+- `PRODUCT.md`
+- `DESIGN.md`
+- `README.md`
+- `DEPENDENCIES.md`
+- `.impeccable/direction.md`, if present
+- Existing milestone implementation records
+- Registry and category definitions
+- Processing types and controller
+- Engine registry and adapters
+- Worker implementations
+- Capability and codec detection
+- OPFS, IndexedDB and cleanup helpers
+- Service worker and offline pack generation
+- Project and recipe schemas
+- Download and preview systems
+- Tests and fixtures
+- CI configuration
+- Static HTML generation
+- Deployment configuration
+
+Inspect Git status.
+Preserve other contributors’ changes.
+Use an isolated branch or worktree when appropriate.
+
+Create an implementation inventory:
+
+| Capability | Implemented | Output verified | Browser coverage | Offline coverage | Automated tests | Limitations |
+|---|---|---|---|---|---|---|
+
+Use actual evidence.
+
+Run the existing checks.
+Record baseline failures.
+Reproduce user-facing bugs through the real browser workflow before fixing them.
+
+Do not manually modify generated build outputs.
+Do not manually edit `CHANGELOG.md`.
+Do not add an agent name as a commit co-author.
+Do not use em dashes.
+When substantially editing long Markdown files, place each complete sentence on its own physical line.
+
+***
+
+# 5\. Non-Negotiable Privacy Rules
+
+There must be no server API for processing user files.
+
+Never transmit:
+
+- File bytes
+- Filenames
+- Extracted text
+- PDF contents
+- Metadata
+- EXIF
+- Thumbnails
+- Audio
+- Video
+- Subtitles
+- Transcripts
+- OCR results
+- Embeddings derived from files
+- Project contents
+- Local history
+- Processing recipes containing file-derived information
+
+Do not introduce:
+
+- Accounts
+- Authentication requirements
+- Cloud processing
+- Remote AI inference
+- Third-party file-processing APIs
+- Automatic file uploads
+- Real-user processing telemetry
+- Error reports containing file-derived information
+
+Self-host:
+
+- JavaScript
+- Workers
+- WASM
+- Fonts
+- Icons
+- Codecs
+- OCR language data
+- Transcription models
+- Image models
+- Other processing assets
+
+Downloading engines and models is allowed.
+Uploading user content is not.
+
+Every processing page must prominently display:
+
+> Private by design  
+> Your files are processed entirely on your device and are never uploaded.
+
+Treat selected files as untrusted.
+
+Do not execute user HTML, SVG, scripts, document macros or extracted archive contents.
+Do not allow remote references inside files to silently trigger network requests.
+
+Local persistence must be transparent and clearable.
+Do not silently retain original files indefinitely.
+
+***
+
+# 6\. Shared Engineering Requirements
+
+Keep the shared registry, controller and engine architecture.
+
+A new tool should primarily add:
+
+- Tool definition
+- Settings UI
+- Engine operation
+- Fixtures
+- Tests
+- Documentation
+
+Keep library-specific objects inside engine adapters.
+
+React components should receive generic job state, progress, metadata and local output references.
+
+Heavy parsing, decoding, encoding, transformations and model execution must happen in workers.
+
+Use:
+
+- Streaming where supported
+- OPFS for large scratch data
+- IndexedDB for structured local state
+- Transferable objects where safe
+- Bounded concurrency
+- Storage checks
+- Honest memory limits
+
+Do not copy large files into multiple full-size ArrayBuffers unnecessarily.
+
+Each job requires:
+
+- Stable ID
+- Input validation
+- Capability validation
+- Settings validation
+- Explicit state
+- Real progress or an indeterminate state
+- Cancellation
+- Useful errors
+- Resource cleanup
+- Output validation
+
+Cancellation must stop actual work.
+Terminating the visual progress interface is insufficient.
+
+Dispose of:
+
+- Workers
+- Blob URLs
+- ImageBitmap
+- VideoFrame
+- AudioData
+- Decoder and encoder instances
+- Model sessions
+- Temporary OPFS files
+- Unneeded preview caches
+
+Support resumption only where the engine and checkpoint format genuinely allow it.
+
+***
+
+# 7\. Milestone 10: Complete the PDF Toolkit
+
+## Objective
+
+Complete the remaining everyday PDF capabilities from the original product vision.
+
+Preserve the distinction between page manipulation, annotation, text extraction and arbitrary existing-text editing.
+
+Do not advertise “edit any text inside PDF” unless it works accurately across supported fonts and layouts.
+
+## 7\.1 Images to PDF
+
+Support:
+
+- JPG
+- PNG
+- WebP
+- Other image inputs already supported by the image engine
+
+Options:
+
+- Reordering
+- Page orientation
+- Page size
+- Margins
+- Fit
+- Fill
+- Background color
+- Image quality where applicable
+
+Page sizes:
+
+- Original image dimensions
+- A4
+- Letter
+- Legal
+- Custom
+
+Define how image pixels map to physical page dimensions.
+Handle EXIF orientation consistently.
+Preserve transparency where PDF encoding supports it.
+
+Make the preview match the output.
+Do not silently crop images in fit mode.
+
+Verify:
+
+- Page count
+- Page dimensions
+- Image order
+- Orientation
+- Margins
+- Fit/fill behavior
+
+Reuse existing image and PDF adapters.
+
+## 7\.2 Extract PDF Text
+
+Support text-based PDFs.
+
+Outputs:
+
+- TXT
+- Copy to clipboard
+- Optional per-page text files
+- ZIP for per-page outputs
+
+Options:
+
+- Selected pages
+- All pages
+- Page separators
+- Reading-order strategy where supported
+
+Explain limitations involving:
+
+- Scanned pages
+- Unusual font encodings
+- Multi-column layouts
+- Tables
+- Hidden text
+- Existing OCR layers
+
+Do not silently invoke OCR when users requested normal text extraction.
+Offer OCR as an explicit local alternative.
+
+## 7\.3 PDF to HTML
+
+Implement a clearly defined export mode.
+
+Possible modes:
+
+- Semantic text-oriented HTML
+- Page-oriented visual HTML
+
+Explain which mode is provided and what fidelity it preserves.
+
+Do not promise editable, perfectly faithful HTML for arbitrary PDFs.
+
+Export self-contained local assets where feasible.
+Do not include remote fonts or image references.
+
+Treat extracted links and text as untrusted.
+Escape content appropriately.
+Do not export executable PDF JavaScript into HTML.
+
+Verify:
+
+- Text preservation
+- Page separation
+- Unicode
+- Images where supported
+- Safe links
+- Offline viewing
+- Absence of external references
+
+## 7\.4 Add Text and Images to PDF
+
+Provide accurate annotation-style tools.
+
+Support:
+
+- Text boxes
+- Image placement
+- Font selection from self-hosted fonts
+- Font size
+- Color
+- Opacity where supported
+- Position
+- Rotation
+- Page selection
+
+Provide visual placement and numeric alternatives.
+Support undo and redo before export.
+
+Ensure coordinates remain correct for:
+
+- Rotated pages
+- Mixed page sizes
+- Crop boxes
+- Zoomed previews
+
+Name these tools accurately:
+
+- Add text to PDF
+- Add image to PDF
+- Annotate PDF
+
+Do not imply arbitrary replacement of existing document text.
+
+## 7\.5 Add Blank Pages
+
+Support:
+
+- Insert before or after a selected page
+- Insert at beginning or end
+- Multiple blank pages
+- Size matching a neighboring page
+- Standard page sizes
+- Custom dimensions
+- Orientation
+
+Verify the resulting page count and order.
+
+## 7\.6 Headers and Footers
+
+Support:
+
+- Text
+- Page-number templates
+- Position
+- Margins
+- Font
+- Font size
+- Color
+- Page ranges
+- Different first-page behavior where practical
+
+Handle mixed-size and rotated pages.
+Provide a preview.
+
+Avoid duplicate implementations of page numbering.
+Reuse the existing page-number and placement logic.
+
+## 7\.7 PDF Export Options
+
+Where supported, provide explicit controls for:
+
+- Metadata preservation or stripping
+- Annotation preservation
+- Form preservation
+- Output optimization
+- Existing signature warnings
+
+Do not silently invalidate a cryptographic signature without warning when detection is available.
+
+Do not claim comprehensive sanitization based on clearing a small metadata subset.
+
+## Milestone 10 Acceptance
+
+- Every new operation has a registry entry and static SEO page.
+- Coordinate placement matches previews.
+- Outputs reopen with expected pages and content.
+- Text extraction limitations are documented.
+- HTML exports do not execute imported content or load remote assets.
+- Images to PDF handles orientation, sizing and transparency correctly.
+- Tools remain local, cancellable and offline-capable.
+
+***
+
+# 8\. Milestone 11: Complete the Image Toolkit
+
+## Objective
+
+Add the remaining original image utilities with predictable visual output, safe handling and useful batch integration.
+
+## 8\.1 Blur and Pixelate Regions
+
+Support:
+
+- Rectangle regions
+- Multiple regions
+- Region resizing and movement
+- Blur strength
+- Pixelation block size
+- Preview
+- Numeric region controls
+
+Use image-space coordinates.
+Ensure preview and export apply the same regions.
+
+Explain that visual obscuring is not a universal guarantee that identifying information cannot be inferred.
+
+Do not advertise these operations as equivalent to removing underlying data from layered source formats.
+
+Export a flattened raster result.
+
+## 8\.2 Borders and Rounded Corners
+
+Support:
+
+- Border width
+- Border color
+- Inside/outside placement where supported
+- Corner radius
+- Transparent corners
+- Background color for non-transparent outputs
+
+Show resulting dimensions before processing.
+Avoid unexpectedly changing the image dimensions.
+
+Verify exact output dimensions and alpha behavior.
+
+## 8\.3 Image Collage
+
+Support:
+
+- Multiple images
+- Reordering
+- Grid layouts
+- Custom rows and columns
+- Gap
+- Padding
+- Background color
+- Fit/fill
+- Output dimensions
+- Output format
+
+Generate a low-resolution preview.
+Render final output in a worker.
+
+Enforce output pixel limits.
+Do not allocate enormous canvases without checking dimensions first.
+
+## 8\.4 Sprite Sheets
+
+Support:
+
+- Ordered frames or images
+- Rows and columns
+- Cell dimensions
+- Padding
+- Gaps
+- Transparent background
+- Optional metadata export
+
+Metadata formats may include a simple JSON frame map.
+Define the coordinate schema clearly.
+
+Preserve deterministic ordering.
+Handle duplicate filenames.
+
+Verify frame coordinates against the exported sheet.
+
+## 8\.5 GIF Frame Extraction
+
+Support:
+
+- Frame thumbnails
+- Frame selection
+- All-frame export within safe limits
+- PNG or WebP outputs
+- ZIP output
+- Frame timing metadata
+
+Handle:
+
+- Disposal methods
+- Partial-frame updates
+- Transparency
+- Loop information
+- Variable frame delays
+
+Distinguish fully composited frames from raw partial-frame data.
+The user-facing default should produce the visible frames users expect.
+
+Avoid decoding all frames into full-resolution memory simultaneously.
+
+## 8\.6 Create GIF
+
+Support:
+
+- Ordered image frames
+- Frame duration
+- Loop count
+- Output dimensions
+- Palette/quality controls where supported
+
+Estimate output size when possible.
+Warn when a modern video format would be substantially more efficient.
+
+Do not disguise a static image as a functioning animated GIF.
+
+Verify frame count, timing and loop behavior.
+
+## 8\.7 Color Picker
+
+Support:
+
+- Picking from a local image
+- Zoom for precise sampling
+- RGB
+- HEX
+- Alpha where applicable
+- Clipboard copy
+
+Define whether sampling occurs from decoded pixels or a color-managed display representation.
+Do not promise exact print-color values.
+
+Keep the source local.
+Provide keyboard alternatives where practical.
+
+## 8\.8 Palette Extraction
+
+Support:
+
+- Number of colors
+- Preview swatches
+- HEX/RGB output
+- JSON or text export
+- Optional palette image
+
+Explain the extraction method.
+Handle transparency consistently.
+Avoid presenting approximate palettes as exact unique-color inventories.
+
+Perform large-image sampling in a worker.
+
+## 8\.9 EXIF Editor
+
+Support editing only metadata fields the engine can safely preserve and rewrite.
+
+Possible fields:
+
+- Artist
+- Copyright
+- Description
+- Date/time
+- Camera information where appropriate
+- GPS removal
+- Orientation handling
+
+Show original and resulting metadata.
+
+Do not silently falsify or normalize fields unrelated to the selected operation.
+Do not rotate pixels and leave contradictory orientation metadata.
+
+Provide a clear “remove all supported metadata” operation.
+Document unsupported metadata containers.
+
+Verify by independently parsing the exported file.
+
+## 8\.10 SVG Rasterizer
+
+Never insert arbitrary user SVG directly into the application DOM.
+
+Use a safe local rendering strategy.
+
+Reject or disable:
+
+- Scripts
+- Event handlers
+- External references
+- Remote fonts
+- Remote images
+- Dangerous embedded HTML
+- Unsupported entities or resource mechanisms
+
+Support:
+
+- Output dimensions
+- PNG
+- JPG
+- WebP
+- Background color
+- Transparency
+
+Test malicious and malformed SVG fixtures.
+Verify that rendering generates no external requests.
+
+## 8\.11 Remaining Format Converters
+
+Complete or harden:
+
+- HEIC/HEIF
+- TIFF
+- AVIF
+- Other formats already promised by the registry
+
+Handle:
+
+- Multipage TIFF
+- Orientation
+- Color profiles
+- Bit depth
+- Transparency
+- Unsupported browser encoders
+
+Do not add RAW camera or JXL claims without suitable local engines and fixture coverage.
+
+## Milestone 11 Acceptance
+
+- Animated image timing is validated.
+- Region edits match preview coordinates.
+- Large compositions enforce pixel and memory limits.
+- SVG inputs cannot execute content or load remote resources.
+- Metadata edits are independently verified.
+- Batch recipes can reuse supported new image operations.
+- All claimed format support has real fixtures.
+
+***
+
+# 9\. Milestone 12: Complete the Audio and Video Utility Catalog
+
+## Objective
+
+Finish useful standalone media operations while reusing the timeline editor, media engines and connected workspace.
+
+Avoid rebuilding transformations already implemented in earlier milestones.
+
+## 9\.1 Audio Pitch Changes
+
+Support pitch adjustment independently from speed where the local engine permits it.
+
+Controls:
+
+- Semitone change
+- Optional fine adjustment
+- Output format
+- Quality settings where meaningful
+
+Explain supported ranges and artifacts.
+Do not label a speed change as pitch-preserving unless it actually preserves pitch.
+
+Verify frequency changes using synthetic tone fixtures.
+Verify output duration.
+
+## 9\.2 Silence Detection and Removal
+
+Support:
+
+- Silence threshold
+- Minimum silence duration
+- Padding around retained audio
+- Detection preview
+- Remove silence
+- Export detected ranges
+
+Use a documented amplitude or loudness criterion.
+Do not confuse silence detection with speech recognition.
+
+Provide a preview of proposed cuts before destructive export.
+Maintain a mapping between source and resulting timestamps where useful.
+
+## 9\.3 Audio Noise Reduction
+
+Use a documented local DSP or local model implementation.
+
+Support:
+
+- Strength where meaningful
+- Preview
+- Original/result comparison
+- Output settings
+
+Explain that aggressive reduction can affect speech or music.
+Do not claim studio-quality restoration without evidence.
+
+Test synthetic noise mixtures and real approved fixtures.
+Keep model downloads explicit if a model is required.
+
+## 9\.4 Audio Reverse
+
+Reverse decoded samples correctly.
+Handle all supported channels.
+
+Verify:
+
+- Duration
+- Channel count
+- Sample ordering
+- Boundary behavior
+
+Keep processing worker-based.
+
+## 9\.5 Audio Splitter and Ringtone Maker
+
+Support:
+
+- Manual split points
+- Equal-duration segments
+- Selected ranges
+- Per-segment naming
+- ZIP export
+- Ringtone-oriented duration presets
+
+Do not make platform-specific compatibility promises without testing the output format and container.
+
+Reuse waveform controls and trim operations.
+
+## 9\.6 BPM Estimation
+
+Provide an estimate with clear limitations.
+
+Handle:
+
+- Short clips
+- Speech
+- Ambient audio
+- Irregular rhythm
+- Half-time/double-time ambiguity
+
+Do not show a fabricated precise number when confidence is poor.
+Allow “no reliable estimate.”
+
+Test known-tempo synthetic fixtures.
+
+## 9\.7 Waveform Image Generator
+
+Support:
+
+- Output dimensions
+- Colors
+- Background
+- Transparency
+- Channel display mode
+- Time labels
+- Selected ranges
+
+Generate actual waveform data.
+Do not use decorative random bars.
+
+Verify output dimensions and correspondence with fixture amplitude changes.
+
+## 9\.8 Voice Recorder
+
+Use browser capture APIs only after an explicit user action.
+
+Support:
+
+- Start
+- Pause/resume where supported
+- Stop
+- Playback
+- Save
+- Clear recording
+- Device selection where practical
+
+Handle permission denial and device removal.
+
+The deployment currently may deny microphone access through Permissions-Policy.
+Update policy only as needed for this explicitly local recording feature.
+Retain unrelated restrictions.
+
+Stop media tracks when recording ends or the interface is disposed.
+
+Never upload recordings.
+
+## 9\.9 Video Merge
+
+Support:
+
+- Multiple clips
+- Reordering
+- Compatible stream-copy mode where reliable
+- Re-encoding mode
+- Resolution policy
+- Frame-rate policy
+- Audio handling
+- Transition to timeline editing when richer edits are needed
+
+Validate codec and container compatibility before choosing fast merge.
+
+Do not concatenate file bytes and call the result a valid merged video.
+
+Verify playback across clip boundaries.
+
+## 9\.10 Video Loop and Reverse
+
+Loop:
+
+- Repeat count
+- Target duration
+- Audio handling
+- Output format
+
+Reverse:
+
+- Video
+- Audio behavior
+- Selected range
+- Resource limits
+
+Reverse processing can be expensive.
+Use bounded segments and explicit limits.
+Do not decode a long video entirely into RAM.
+
+Verify frame order and audio synchronization.
+
+## 9\.11 Picture-in-Picture
+
+Support:
+
+- Main video
+- Overlay video
+- Position
+- Size
+- Start time
+- Duration
+- Audio selection or mixing
+- Preview
+
+Reuse timeline composition and export logic.
+Do not implement a second overlay engine.
+
+## 9\.12 Frames to Video
+
+Support:
+
+- Ordered image sequence
+- Frame rate
+- Per-frame duration where supported
+- Output dimensions
+- Fit/fill
+- Background color
+- Optional audio
+
+Provide deterministic ordering and naming.
+Verify output duration and frame order.
+
+## 9\.13 Subtitle Extraction
+
+Extract embedded subtitle tracks where supported.
+
+Show:
+
+- Track language
+- Codec/type
+- Text versus image-based subtitles
+- Available export formats
+
+Do not promise text extraction from image-based subtitles without OCR.
+
+Keep extraction distinct from burning or embedding subtitles.
+
+## 9\.14 Video Metadata
+
+View and strip supported metadata.
+
+Possible fields:
+
+- Duration
+- Dimensions
+- Frame-rate information
+- Rotation
+- Video codec
+- Audio codec
+- Stream count
+- Container
+- Creation tags
+- Location tags where present
+
+Prefer remuxing for metadata stripping.
+
+Verify exported streams remain intact.
+Explain metadata that the engine cannot remove.
+
+## 9\.15 Screen and Webcam Recording
+
+Use explicit user actions and browser permission prompts.
+
+Support:
+
+- Start
+- Stop
+- Recording status
+- Preview
+- Save
+- Clear
+- Optional microphone audio where supported
+
+For screen capture, let the browser provide source selection.
+
+Handle:
+
+- Permission denial
+- User ending sharing
+- Device removal
+- Track interruption
+- Unsupported output codecs
+
+Stop every capture track on completion, cancellation and disposal.
+
+Do not persist recordings without a clear user action.
+Never upload recordings.
+
+## Milestone 12 Acceptance
+
+- Standalone tools reuse existing media operations.
+- Capture starts only through explicit interaction.
+- Capture tracks are reliably stopped.
+- Audio/video synchronization is verified.
+- Reverse and merge outputs reopen successfully.
+- Subtitle extraction states its actual track support.
+- Metadata stripping preserves media streams.
+- Offline processing works after engines are cached, subject to capture API availability.
+
+***
+
+# 10\. Milestone 13: Deepen Documents, Archives, Text/Data and Developer Tools
+
+## Objective
+
+Complete the most useful extensions of the newer categories without introducing shallow format claims or unsafe file execution.
+
+## 10\.1 Document Utilities
+
+Improve existing document support for:
+
+- DOCX text extraction
+- Metadata inspection
+- Metadata stripping
+- Markdown conversion
+- Plain text conversion
+- Local document previews
+- Printing/export workflows
+
+For office-format rendering or conversion, verify:
+
+- Fonts
+- Tables
+- Lists
+- Images
+- Headers/footers
+- Page breaks
+- Footnotes where supported
+- Unicode
+- Mixed orientation
+
+Distinguish extraction from layout-preserving conversion.
+
+Do not promise exact Office fidelity without actual evidence.
+
+Do not execute macros or embedded objects.
+Do not load remote document resources.
+
+## 10\.2 Spreadsheet File Utilities
+
+Add a bounded spreadsheet-oriented toolset where suitable local parsers exist.
+
+Possible tools:
+
+- Workbook inspection
+- Sheet selection
+- XLSX to CSV
+- CSV to XLSX
+- Sheet extraction
+- Merge compatible tabular data
+- Remove supported workbook metadata
+
+Make preservation limits explicit.
+
+Distinguish:
+
+- Values
+- Formulas
+- Cached formula results
+- Formatting
+- Charts
+- Macros
+- External workbook links
+
+Do not claim formula recalculation unless a local calculation engine performs it.
+Do not silently execute spreadsheet formulas or external references.
+
+Protect CSV exports against formula injection through an explicit safe-export mode.
+Do not silently alter user data.
+
+## 10\.3 Archive Format Expansion
+
+Evaluate additional formats such as:
+
+- TAR
+- GZIP
+- 7z
+- RAR extraction where licensing and local engine support permit
+
+Add support only after checking:
+
+- License
+- Engine size
+- Browser compatibility
+- Memory behavior
+- Password support
+- Streaming
+- Security boundaries
+
+For every archive format, enforce:
+
+- Entry count limits
+- Extracted-size limits
+- Compression-ratio limits
+- Path normalization
+- Traversal rejection
+- Safe handling of symlinks
+- Duplicate-name handling
+
+Inspect before extracting.
+Never execute extracted files.
+
+## 10\.4 Large Text and Data Processing
+
+Improve:
+
+- Streaming CSV/TSV processing
+- Encoding detection with uncertainty disclosure
+- Large-file text search
+- Structured-data conversion
+- Data filtering
+- Column transformations
+- Duplicate detection
+- Diffing
+
+Avoid loading huge files into the UI thread.
+
+Preserve:
+
+- Quoting
+- Embedded newlines
+- Unicode
+- Missing values
+- Numeric-looking strings
+- Leading zeros
+- Date-like strings
+
+Do not infer and rewrite data types silently.
+
+## 10\.5 Safe Developer Tools
+
+Extend:
+
+- Cryptographic hashes
+- Binary comparison
+- Hex inspection
+- MIME/signature inspection
+- Base64 processing
+- Structured file inspection
+- Safe format validation
+
+Use paged or virtualized views for large files.
+
+Do not execute user-provided code.
+Do not add a general code runner as an incidental developer utility.
+
+Clearly distinguish hashes, checksums and encodings.
+
+## Milestone 13 Acceptance
+
+- Format support is backed by real fixtures.
+- Archives resist traversal and decompression abuse.
+- Spreadsheet semantics are explained accurately.
+- Text/data tools preserve values and encoding.
+- Large-file views remain interactive.
+- No document, archive or developer utility executes imported content.
+- Privacy and offline tests cover each new engine family.
+
+***
+
+# 11\. Milestone 14: Advanced Local AI Utilities
+
+## Objective
+
+Add carefully bounded local AI features while preserving the privacy promise and making model costs visible.
+
+Do not add remote inference fallbacks.
+
+## 11\.1 Shared Model Manager
+
+Create or strengthen a model-management layer.
+
+Track:
+
+- Model ID
+- Version
+- License
+- Asset list
+- Download size
+- Downloaded size
+- Integrity information
+- Runtime requirements
+- Supported tasks
+- Cached status
+- Estimated memory requirements
+- Last-used information stored locally
+
+Provide:
+
+- Explicit download
+- Cancel download
+- Retry
+- Delete model
+- Storage usage
+- Offline availability
+- Model version updates
+
+Do not download all models on first visit.
+
+Verify model integrity using a versioned manifest.
+Do not execute arbitrary remote model packages or scripts.
+
+## 11\.2 Image Upscaling
+
+Support:
+
+- Explicit model selection
+- Scale factor
+- Preview
+- Output format
+- Tiled processing where needed
+- Cancellation
+- Resource estimates
+
+Handle tile seams carefully.
+Preserve transparency where the model and pipeline support it.
+
+Explain that generated detail may be inferred.
+Do not claim recovery of information that was absent from the source.
+
+Compare outputs using approved fixtures and visual review.
+
+## 11\.3 Local Object Removal
+
+Support:
+
+- Mask painting
+- Mask erasing
+- Brush size
+- Preview
+- Undo/redo for mask edits
+- Local inference
+- Output export
+
+Provide keyboard and numeric alternatives where practical.
+
+Explain that results are generated reconstructions.
+
+Use bounded image sizes or tiled processing.
+Do not silently resize inputs without showing the resulting dimensions.
+
+## 11\.4 Background Removal Improvements
+
+Improve the existing feature where appropriate.
+
+Support:
+
+- Foreground preview
+- Transparent background
+- Solid background
+- Edge refinement if genuinely implemented
+- Batch processing within safe limits
+
+Test:
+
+- Fine hair
+- Semi-transparent edges
+- Low contrast
+- Multiple subjects
+- Small objects
+- Large images
+
+Do not describe every output as perfect.
+Preserve user control over the original and result.
+
+## 11\.5 Transcription Improvements
+
+Improve the existing local transcription pipeline.
+
+Support where the model permits:
+
+- Language selection
+- Automatic language detection with uncertainty
+- Timestamped segments
+- TXT
+- SRT
+- WebVTT
+- Long-audio chunking
+- Cancellation
+- Progress
+- Model selection
+
+Explain quality limitations for:
+
+- Background noise
+- Overlapping speakers
+- Accents
+- Music
+- Code-switching
+- Low-quality recordings
+
+Do not invent speaker diarization when only transcription exists.
+
+Do not add translation or summarization claims unless a local model actually performs them.
+
+## 11\.6 Local Document Intelligence
+
+Only add a bounded feature set after the model manager is stable.
+
+Possible features:
+
+- Local document search
+- Local semantic search
+- Locally generated summaries
+- Local classification
+
+Use locally extracted content and locally executed models.
+
+For generated summaries:
+
+- Show that the output is generated
+- Preserve references to source passages where feasible
+- Explain uncertainty
+- Do not guarantee factual correctness
+
+Do not make these features necessary for ordinary file tools.
+
+Keep model downloads optional.
+Do not introduce a cloud API fallback.
+
+## Milestone 14 Acceptance
+
+- Every model download is explicit.
+- Size and storage impact are visible.
+- Models are self-hosted and versioned.
+- Offline execution is verified.
+- Cancellation releases model resources.
+- No file-derived content is transmitted.
+- Generated outputs are described honestly.
+- AI utilities remain optional and isolated behind adapters.
+
+***
+
+# 12\. Milestone 15: Distribution, Localization and Inclusive Workflows
+
+## Objective
+
+Make the mature application usable across supported devices, languages and accessibility needs.
+
+## 12\.1 PWA Installation and Updates
+
+Improve:
+
+- Installation guidance
+- Install eligibility detection where available
+- Installed-app behavior
+- Update availability
+- Safe update activation
+- Offline recovery
+- Storage management
+
+Do not promise installation support on browsers that do not provide it.
+
+Avoid interrupting active jobs during updates.
+Allow users to finish work before switching application versions where possible.
+
+## 12\.2 File Handling Integration
+
+Where supported, evaluate:
+
+- Opening files through installed-app file handlers
+- Receiving files through a share target
+- Dragging files into the installed application
+- Launching the appropriate tool from file type
+
+Provide normal file-picker fallbacks.
+
+Validate all incoming files through the same pipeline.
+Do not let launch integrations bypass signature validation.
+
+## 12\.3 Localization Foundation
+
+Centralize interface copy.
+Avoid embedding user-visible strings throughout engine code.
+
+Support:
+
+- Locale-aware number formatting
+- Locale-aware dates where shown
+- Translatable errors
+- Pluralization
+- Long translated labels
+- Right-to-left layout readiness where appropriate
+- Localized static SEO pages if introduced
+
+Preserve technical filenames and formats accurately.
+
+Do not send copy or user content to translation APIs.
+
+## 12\.4 Initial Language Expansion
+
+Prepare English and Telugu support as the initial localization target.
+
+Use a reviewed translation source or clearly identify untranslated copy.
+Do not present unreviewed machine translations as polished human-reviewed localization.
+
+Verify:
+
+- Fonts
+- Line breaking
+- Tool names
+- Error messages
+- Mobile layouts
+- Form controls
+- Search aliases
+- Static page generation
+
+Self-host required fonts.
+Keep language assets cacheable.
+
+## 12\.5 Accessibility Reverification
+
+Audit the expanded application.
+
+Cover:
+
+- Keyboard-only operation
+- Screen-reader navigation
+- Processing announcements
+- Dialog behavior
+- Timeline controls
+- Crop controls
+- Signature drawing alternatives
+- Waveform controls
+- Metadata tables
+- Large data views
+- Reduced motion
+- High zoom
+- Contrast
+- Touch targets
+
+Complex visual editors need accessible alternatives.
+Do not assume that an ARIA label alone makes a canvas editor usable.
+
+## 12\.6 Device-Specific Workflow Quality
+
+Verify:
+
+- Small-screen layouts
+- Touch interactions
+- On-screen keyboards
+- Orientation changes
+- Backgrounding
+- Permission interruptions
+- Downloads on mobile
+- Save As fallbacks
+- Storage eviction
+- Thermal and resource warnings
+
+Distinguish actual device evidence from emulation.
+
+## Milestone 15 Acceptance
+
+- Installation and update behavior is accurate.
+- File integrations use shared validation.
+- Localization does not break layouts or search.
+- Telugu font assets are self-hosted.
+- Complex editors have keyboard alternatives.
+- Mobile workflows are verified through processing and download.
+- Offline language assets work.
+
+***
+
+# 13\. Milestone 16: Security, Resource Abuse Resistance and Release Qualification
+
+## Objective
+
+Requalify the complete expanded product before declaring it release-ready.
+
+Earlier security and compatibility checks must be repeated because the application now has more parsers, codecs, models and editors.
+
+## 13\.1 Threat Model
+
+Document threats involving:
+
+- Malformed files
+- Parser vulnerabilities
+- Decompression bombs
+- Image decoding bombs
+- Huge dimensions
+- Excessive page counts
+- Excessive frame counts
+- Archive traversal
+- Malicious SVG
+- Embedded document scripts
+- External references
+- Unsafe project manifests
+- Unsafe recipe imports
+- Resource exhaustion
+- Cross-tab interference
+- Stale cache assets
+- Supply-chain changes
+
+Tie each threat to a mitigation and a test where feasible.
+
+Do not add generic claims such as “100% secure.”
+
+## 13\.2 Content Security Policy
+
+Review the CSP against the actual application.
+
+Allow only capabilities needed by supported local tools.
+
+Keep:
+
+- Self-hosted executable assets
+- Restricted network destinations
+- Restricted worker sources
+- No arbitrary object embedding
+- No arbitrary frame embedding
+- Safe base URI
+- Restricted form submission
+
+Document any required exception.
+Do not add broad allowances to make a dependency convenient.
+
+## 13\.3 Processing Asset Integrity
+
+Strengthen engine and model manifests.
+
+Track:
+
+- Version
+- Asset paths
+- Expected sizes
+- Integrity hashes where appropriate
+- Compatibility with application versions
+
+Ensure cached assets cannot create mixed-version engine startup.
+
+Do not overwrite shared static engine URLs without a compatible cache strategy.
+
+## 13\.4 Fuzz and Adversarial Fixtures
+
+Add bounded fuzzing or mutation tests for parsers where practical.
+
+Include fixtures with:
+
+- Truncated containers
+- Invalid lengths
+- Extreme dimensions
+- Repeated nested structures
+- Excessive metadata
+- Invalid Unicode
+- Invalid timestamps
+- Contradictory stream declarations
+- Malformed archive paths
+- Unsupported encryption
+- Invalid project schemas
+
+A worker crash must return the application to a safe state.
+It must not leave endless progress or permanently broken controls.
+
+## 13\.5 Resource Cleanup Qualification
+
+Test repeated sessions.
+
+Verify that the application does not continually accumulate:
+
+- Workers
+- Blob URLs
+- Frames
+- Audio buffers
+- Model sessions
+- OPFS scratch files
+- Preview caches
+- Stale project references
+
+Test:
+
+- Success
+- Failure
+- Cancellation
+- Reset
+- Navigation
+- Reload
+- Multiple tabs
+- Browser interruption
+
+Use measurable evidence where available.
+Do not invent memory-leak conclusions from a single successful run.
+
+## 13\.6 Dependency Review
+
+Review the actual installed dependency tree.
+
+Check:
+
+- Licenses
+- Redistribution obligations
+- Known vulnerabilities
+- Unused dependencies
+- Unmaintained dependencies
+- Duplicate heavy runtimes
+- Unexpected install scripts
+- Engine/model source provenance
+
+Preserve required notices.
+
+Document accepted limitations.
+Do not suppress security failures without an explanation.
+
+## 13\.7 Full Browser Qualification
+
+Run the tool capability matrix against the finished catalog.
+
+Cover supported browser/engine combinations.
+
+Validate:
+
+- Processing
+- Output reopening
+- Previews
+- Downloads
+- Save As
+- Cancellation
+- Error recovery
+- Offline startup
+- Offline navigation
+- Model loading
+- Project persistence
+
+Record unsupported combinations explicitly.
+
+## 13\.8 Performance and Bundle Budgets
+
+Establish budgets for:
+
+- Initial application load
+- Category engine load
+- Model downloads
+- Preview generation
+- UI responsiveness
+- Processing memory
+- Scratch storage
+- Cancellation latency
+
+Keep large engines out of the initial application bundle.
+
+Use internal benchmark fixtures.
+Do not add real-user file-processing telemetry.
+
+## Milestone 16 Acceptance
+
+- The expanded threat model has concrete mitigations.
+- Privacy tests observe all relevant execution contexts.
+- Asset versions and cache compatibility are verified.
+- Adversarial inputs fail safely.
+- Resource cleanup is tested across lifecycle events.
+- Dependencies and licenses are reviewed.
+- Browser support claims match actual results.
+- Release-blocking failures are resolved.
+
+***
+
+# 14\. Milestone 17: Public Release, Documentation and Sustainable Maintenance
+
+## Objective
+
+Finish the product as a maintainable public application with honest documentation and a repeatable release process.
+
+This milestone closes the initial product roadmap.
+Ongoing maintenance continues afterward.
+
+## 14\.1 Tool Catalog Audit
+
+Audit every visible tool.
+
+Confirm:
+
+- It works
+- Its registry definition is accurate
+- Accepted formats match actual support
+- Output formats match actual support
+- Offline requirements are accurate
+- Resource limits are visible where needed
+- Related tools exist
+- Search aliases are useful
+- Static pages are generated
+- No placeholder tools appear as completed
+
+Remove or clearly separate unavailable functionality from the active tool catalog.
+
+Do not inflate tool count using duplicate routes that perform the same operation without meaningful differences.
+
+## 14\.2 User Documentation
+
+Provide concise help for:
+
+- Local processing
+- Offline packs
+- Model downloads
+- Browser limitations
+- Large files
+- Storage management
+- Cancellation
+- Local history
+- Projects
+- Recipes
+- Folder processing
+- Export formats
+- Recording permissions
+- Privacy inspector
+
+Keep implementation jargon out of ordinary workflows unless it helps users make a decision.
+
+Explain difficult distinctions:
+
+- Crop versus redaction
+- Visual signature versus cryptographic signature
+- Stream copy versus transcode
+- Text extraction versus OCR
+- Embedded images versus rendered pages
+- Subtitle burning versus subtitle embedding
+- Metadata stripping scope
+- Generated AI detail versus recovered source detail
+
+## 14\.3 Privacy Documentation
+
+Publish an accurate privacy explanation.
+
+Cover:
+
+- Files are processed locally
+- Engines and models are downloaded
+- Local storage may retain opted-in projects or history
+- Browser storage can be cleared or evicted
+- Capture permissions are controlled by the browser
+- No file-derived processing telemetry is collected
+- Ordinary static hosting requests still occur when online
+
+Do not imply that visiting an online website produces no network activity.
+Explain the difference between asset delivery and file processing accurately.
+
+## 14\.4 SEO Qualification
+
+Verify every indexable tool page contains:
+
+- Unique title
+- Meta description
+- Canonical URL
+- H1
+- Useful description
+- Instructions
+- Privacy explanation
+- Supported formats
+- FAQ
+- Related tools
+
+Verify:
+
+- Sitemap
+- Robots policy
+- Canonical consistency
+- Category pages
+- Internal links
+- Structured data where appropriate
+- Localized pages if implemented
+- No unsupported tools in the sitemap
+
+Avoid thin pages created solely for keyword variations.
+
+Do not add fabricated testimonials, usage numbers, customer logos or performance claims.
+
+## 14\.5 Feedback and Bug Reporting
+
+Provide an explicit feedback mechanism.
+
+Do not automatically attach:
+
+- User files
+- Filenames
+- Metadata
+- Extracted content
+- Project contents
+- Browser-local history
+
+Offer a locally previewable diagnostic summary.
+Let users inspect and choose what to share.
+
+Use synthetic fixtures for reproduction whenever possible.
+
+Do not send messages to external services or people unless the user explicitly authorizes that action.
+
+## 14\.6 Release Pipeline
+
+Create or harden a repeatable release process.
+
+Required checks:
+
+- Type checking
+- Relevant linting
+- Unit/integration tests
+- Browser E2E tests
+- Privacy tests
+- Offline tests
+- Static page generation
+- Dependency checks
+- Engine/model manifest generation
+- License notice checks
+- Container/static hosting validation
+
+Use milestone-specific or release-specific artifacts.
+Keep release inputs traceable.
+
+Do not deploy an unverified local build merely because the container builds.
+
+## 14\.7 Cloud Run Deployment
+
+Deploy the verified release to the existing OhMyFiles service.
+
+Keep the container a static asset server.
+
+Preserve:
+
+- Public access without authentication
+- Correct static routes
+- Correct MIME types
+- CSP
+- Cross-origin isolation where required
+- Single-thread compatibility fallback
+- Safe service worker caching
+- Rejection of file-processing upload requests
+
+Verify:
+
+- Ready revision
+- Traffic assignment
+- Direct service URL
+- Static HTML
+- Worker assets
+- WASM assets
+- Model assets
+- Browser processing
+- Downloads
+- Offline behavior
+- Privacy tests
+
+Do not modify unrelated cloud services.
+Do not rotate credentials.
+Do not change domain DNS unless separately instructed.
+
+Provide the direct Cloud Run URL in the final report.
+
+## 14\.8 Rollback and Recovery
+
+Document:
+
+- How to identify the current revision
+- How to roll back traffic
+- How application and engine versions interact
+- How to recover from a broken offline update
+- How to clear local caches safely
+- How to preserve user-owned local projects where possible
+
+Do not automatically delete local projects during an application update.
+
+## 14\.9 Maintenance Plan
+
+Create a practical ongoing maintenance plan.
+
+Include:
+
+- Dependency review schedule
+- Browser compatibility rechecks
+- Codec support rechecks
+- Model/engine license review
+- Privacy regression tests
+- Resource cleanup regression tests
+- Accessibility regression checks
+- Fixture maintenance
+- Performance benchmark comparisons
+- Documentation updates
+
+Do not implement remote user tracking to support this plan.
+
+Maintenance should operate from test fixtures, explicitly submitted feedback and reproducible issues.
+
+## Milestone 17 Acceptance
+
+- Every active tool is audited.
+- Documentation matches shipped behavior.
+- Privacy explanations are technically accurate.
+- SEO pages are complete and consistent.
+- Feedback does not automatically attach sensitive information.
+- Releases are reproducible.
+- Deployment is verified through actual processing.
+- Rollback and offline recovery are documented.
+- The remaining limitations are explicit.
+
+***
+
+# 15\. Testing Standards Across All Remaining Milestones
+
+Every new processing tool needs automated tests.
+
+Use fixtures representing:
+
+- Small files
+- Files near supported limits
+- Empty files
+- Corrupted files
+- Unicode filenames
+- Unusual metadata
+- Password protection
+- Transparent images
+- Animated images
+- Multipage images
+- Mixed-size PDF pages
+- Rotated PDF pages
+- Scanned PDFs
+- Existing OCR layers
+- Multiple audio tracks
+- Different codecs
+- Variable frame rate
+- Malformed subtitles
+- Archive traversal
+- High compression ratios
+- Invalid encodings
+- Unsafe SVG
+- Malformed recipes
+- Malformed project manifests
+
+Reopen outputs.
+
+Verify properties appropriate to the operation:
+
+- Page count and order
+- Page size
+- Rotation
+- Text preservation
+- Redaction removal
+- Pixel dimensions
+- Crop region
+- Alpha behavior
+- Animation timing
+- Audio duration
+- Channel count
+- Frequency changes
+- Stream presence
+- Frame order
+- Subtitle timing
+- Archive paths
+- Data preservation
+- Project timing
+- Preview/export agreement
+
+Use deterministic golden checks where practical.
+Use documented tolerances for media encoders and approximate algorithms.
+
+Do not use byte equality when timestamps or encoder metadata make it inappropriate.
+
+Test:
+
+- Cancellation
+- Error recovery
+- Retry
+- Repeated jobs
+- Partial batch failures
+- Insufficient storage
+- Unsupported codecs
+- Missing models
+- Offline reloads
+- Cross-tab behavior
+- Cleanup
+
+Run relevant checks after final edits.
+
+***
+
+# 16\. Privacy Test Requirements
+
+Observe requests from:
+
+- Pages
+- Dedicated workers
+- Shared workers where used
+- Service workers
+- Engine initialization
+- Model initialization
+
+Use uniquely identifiable fixture content.
+
+Fail tests if processing transmits:
+
+- Fixture bytes
+- Filenames
+- Extracted text
+- Metadata
+- Thumbnails
+- Audio/video content
+- Project content
+- Any other file-derived information
+
+Check:
+
+- Request bodies
+- URL paths
+- Query parameters
+- Headers where applicable
+- Analytics/event channels
+- Remote references embedded in inputs
+
+Engine and model downloads must use known self-hosted asset paths.
+
+Keep privacy tests in CI.
+Do not weaken assertions to accommodate a dependency.
+
+***
+
+# 17\. Dependency and Model Policy
+
+Before adding a dependency or model, evaluate:
+
+- License
+- Redistribution obligations
+- Maintenance
+- Security history
+- Browser support
+- Download size
+- Runtime memory
+- Offline support
+- Streaming support
+- Cancellation support
+- Source provenance
+
+Verify APIs against installed source or authoritative documentation.
+
+Document choices in the repository’s dependency records.
+
+Pin versions.
+Self-host assets.
+Preserve notices.
+
+Do not expose vendor-specific objects throughout the application.
+Do not add a large framework for a trivial operation.
+
+***
+
+# 18\. Visual and Accessibility Requirements
+
+Preserve the established OhMyFiles identity:
+
+- Warm, clean utility workbench
+- Clear typography
+- Colorful file categories
+- Generous spacing
+- Restrained decoration
+- Prominent local privacy explanation
+- Fast access to search and actions
+
+Keep simple workflows short:
+
+Select file
+→ Choose settings
+→ Process
+→ Download
+
+Use richer interfaces only when the task needs them.
+
+Verify desktop and mobile screenshots.
+
+Inspect:
+
+- Initial state
+- Selected-file state
+- Processing
+- Completed output
+- Errors
+- Offline-unavailable state
+- Permission-denied state
+
+Fix material problems involving:
+
+- Overflow
+- Clipping
+- Alignment
+- Inconsistent controls
+- Weak contrast
+- Excessive empty space
+- Hidden actions
+- Misleading status
+- Poor touch targets
+- Missing keyboard alternatives
+- Broken focus management
+
+Do not treat a canvas label as complete accessibility.
+Provide usable alternative controls for visual editors.
+
+***
+
+# 19\. Existing Verification Commands
+
+Verify these commands against the current repository:
+
+```
+npm ci
+npm run typecheck
+npm run build
+npx playwright install chromium
+node tests/fixtures.mjs
+npm test
+```
+
+Fixture generation may require development-machine FFmpeg.
+
+Production processing must remain browser-local.
+Development fixture generation does not justify adding a production processing backend.
+
+If the deployed-test configuration still supports it:
+
+```
+BASE_URL=https://ohmyfiles-501745773744.asia-south1.run.app npm test
+```
+
+Extend browser coverage through the repository’s current test configuration.
+
+***
+
+# 20\. Definition of Done for Every Tool
+
+A tool is complete only when these work:
+
+- Registry definition
+- Input validation
+- File picker
+- Drag/drop where appropriate
+- Accessible settings
+- Capability checks
+- Worker execution
+- Processing
+- Real or indeterminate progress
+- Cancellation
+- Useful errors
+- Result preview
+- Download
+- Save As where supported
+- Resource cleanup
+- Mobile layout
+- Keyboard operation
+- Offline execution after caching
+- Privacy test
+- Automated output validation
+- Static SEO content
+- Related tools
+- Honest format and resource limitations
+
+A route is not a completed tool.
+A rendered page is not a verified workflow.
+A successful build is not proof of valid output.
+
+***
+
+# 21\. Delivery and Progress Reporting
+
+Implement the milestones in order.
+
+For each milestone, provide:
+
+1. Implemented tools and workflows.
+2. Shared infrastructure changes.
+3. Tests executed and results.
+4. Browser/device coverage.
+5. Offline evidence.
+6. Privacy evidence.
+7. Output-validation evidence.
+8. Internal performance measurements.
+9. Engine/model download sizes.
+10. License considerations.
+11. Known limitations.
+12. Remaining incomplete requirements.
+
+Keep commits cohesive.
+Do not combine unrelated changes into opaque commits.
+
+Preserve the shared architecture.
+Avoid accumulating duplicate controllers, caches, metadata parsers or media exporters.
+
+If a genuine external blocker requires user input, identify the exact blocker and continue independent authorized work.
+
+Do not substitute fake processing, misleading claims or placeholders for blocked functionality.
+
+Do not keep adding speculative milestones after milestone 17.
+Finish this roadmap, report the verified product state, and document ongoing maintenance separately.
+
+The final result should be a dependable local file workspace that supports the original product vision, remains usable offline after asset downloads, and preserves the promise that user files never leave their device.
+```
+  Worked for 2m 41s • 9:43 AM
+```
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-10-06T09:58:29+05:30.
+</ADDITIONAL_METADATA>

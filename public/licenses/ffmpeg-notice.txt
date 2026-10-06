@@ -1,0 +1,6 @@
+FFmpeg WASM core 0.12.10 and core-mt 0.12.10 are distributed unmodified.
+License: GPL-2.0-or-later.
+Corresponding source and build instructions: https://github.com/ffmpegwasm/ffmpeg.wasm-core
+Wrapper repository: https://github.com/ffmpegwasm/ffmpeg.wasm
+Upstream source: https://ffmpeg.org/download.html
+GPL license text: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html

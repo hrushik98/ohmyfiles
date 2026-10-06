@@ -1,0 +1,8 @@
+import {execFileSync} from 'node:child_process';
+import {PDFDocument} from 'pdf-lib';import {createCanvas} from '@napi-rs/canvas';import {mkdir,writeFile} from 'node:fs/promises';
+await mkdir('tests/fixtures',{recursive:true});
+for(const [name,count]of [['one',2],['two',3]]){const doc=await PDFDocument.create();for(let i=0;i<count;i++){const p=doc.addPage([300,200]);p.drawText(`PRIVATE_FIXTURE_${name}_${i}`,{x:30,y:100,size:12});}await writeFile(`tests/fixtures/${name}.pdf`,await doc.save());}
+const canvas=createCanvas(1920,1080);const ctx=canvas.getContext('2d');ctx.fillStyle='#a5c859';ctx.fillRect(0,0,960,1080);ctx.fillStyle='#7439a7';ctx.fillRect(960,0,960,1080);await writeFile('tests/fixtures/私密-image.png',canvas.toBuffer('image/png'));
+const rate=44100;const seconds=10;const samples=rate*seconds;const wav=Buffer.alloc(44+samples*2);wav.write('RIFF');wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(rate,24);wav.writeUInt32LE(rate*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(samples*2,40);for(let i=0;i<samples;i++)wav.writeInt16LE(Math.round(Math.sin(i/rate*440*Math.PI*2)*10000),44+i*2);await writeFile('tests/fixtures/private-audio.wav',wav);await writeFile('tests/fixtures/corrupted.pdf','NOT_A_PDF_PRIVATE');await writeFile('tests/fixtures/empty.pdf','');
+
+execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc=size=640x360:rate=24','-i','tests/fixtures/private-audio.wav','-t','2','-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac','-y','tests/fixtures/private-video.mp4']);

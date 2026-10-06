@@ -1,0 +1,63 @@
+{
+  "name": "OhMyFiles - Private file tools",
+  "short_name": "OhMyFiles",
+  "description": "Private file tools that work on your device, even offline.",
+  "id": "/",
+  "scope": "/",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f7f3",
+  "theme_color": "#f6f7f3",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": "/",
+      "accept": {
+        "application/pdf": [".pdf"]
+      }
+    },
+    {
+      "action": "/",
+      "accept": {
+        "image/*": [".jpg", ".jpeg", ".png", ".webp", ".avif", ".gif", ".bmp"]
+      }
+    },
+    {
+      "action": "/",
+      "accept": {
+        "audio/*": [".mp3", ".wav", ".ogg", ".flac", ".m4a", ".opus"]
+      }
+    },
+    {
+      "action": "/",
+      "accept": {
+        "video/*": [".mp4", ".webm", ".mkv", ".mov"]
+      }
+    },
+    {
+      "action": "/",
+      "accept": {
+        "text/plain": [".txt", ".md", ".log", ".csv"]
+      }
+    },
+    {
+      "action": "/",
+      "accept": {
+        "application/zip": [".zip"]
+      }
+    }
+  ]
+}

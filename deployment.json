@@ -1,0 +1,14 @@
+{
+  "url": "https://ohmyfiles-501745773744.asia-south1.run.app",
+  "region": "asia-south1",
+  "revision": "ohmyfiles-00003-df7",
+  "buildId": "dccc601b-fed5-402b-8812-f819753b30f8",
+  "serviceWorkerHash": "1ba87856a47b211135ebcde1237964e168a85fcc7727430399b6f1a5cb922214",
+  "verifiedAt": "2026-10-06T05:45:00.000Z",
+  "mobile": {
+    "width": 390,
+    "documentWidth": 390,
+    "searchY": 436.75
+  },
+  "pageErrors": []
+}

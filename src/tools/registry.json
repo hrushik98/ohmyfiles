@@ -1,0 +1,4184 @@
+[
+  {
+    "id": "pdf-merge",
+    "slug": "pdf/merge",
+    "category": "pdf",
+    "name": "Merge PDF",
+    "shortDescription": "Bring several PDFs together in the order you choose.",
+    "longDescription": "Combine PDF documents locally in your browser. Arrange files before merging and save one clean document.",
+    "acceptedMimeTypes": [
+      "application/pdf"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "supportsMultipleFiles": true,
+    "outputMimeTypes": [
+      "application/pdf"
+    ],
+    "outputExtensions": [
+      ".pdf"
+    ],
+    "engine": "pdf-lib",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "pdf-split",
+      "pdf-rotate",
+      "pdf-to-jpg"
+    ],
+    "formats": "PDF",
+    "instructions": [
+      "Select two or more PDF files.",
+      "Arrange them in the order you want.",
+      "Merge and save the new PDF to your device."
+    ],
+    "faqs": [
+      [
+        "Are my PDFs uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Can I choose the page order?",
+        "This first version arranges whole documents before merging."
+      ]
+    ]
+  },
+  {
+    "id": "pdf-split",
+    "slug": "pdf/split",
+    "category": "pdf",
+    "name": "Split PDF",
+    "shortDescription": "Save selected pages as a separate PDF.",
+    "longDescription": "Extract a page range from a PDF without sending the document to a server.",
+    "acceptedMimeTypes": [
+      "application/pdf"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/pdf"
+    ],
+    "outputExtensions": [
+      ".pdf"
+    ],
+    "engine": "pdf-lib",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "pdf-merge",
+      "pdf-rotate"
+    ],
+    "formats": "PDF",
+    "instructions": [
+      "Choose a PDF.",
+      "Enter pages or ranges, such as 1-3, 6, 9-12.",
+      "Create and save the extracted pages."
+    ],
+    "faqs": [
+      [
+        "Are the remaining pages included?",
+        "Only pages in the ranges you enter are saved."
+      ]
+    ]
+  },
+  {
+    "id": "pdf-rotate",
+    "slug": "pdf/rotate",
+    "category": "pdf",
+    "name": "Rotate PDF",
+    "shortDescription": "Turn PDF pages in 90 degree steps.",
+    "longDescription": "Rotate every page in a document or a chosen set of pages, directly on your device.",
+    "acceptedMimeTypes": [
+      "application/pdf"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/pdf"
+    ],
+    "outputExtensions": [
+      ".pdf"
+    ],
+    "engine": "pdf-lib",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "pdf-merge",
+      "pdf-split"
+    ],
+    "formats": "PDF",
+    "instructions": [
+      "Choose a PDF.",
+      "Choose the rotation and which pages to affect.",
+      "Save the rotated PDF."
+    ],
+    "faqs": [
+      [
+        "Can I rotate only some pages?",
+        "Yes. Enter selected page numbers or ranges before processing."
+      ]
+    ]
+  },
+  {
+    "id": "pdf-to-jpg",
+    "slug": "pdf/pdf-to-jpg",
+    "category": "pdf",
+    "name": "PDF to JPG",
+    "shortDescription": "Turn PDF pages into sharp JPG images.",
+    "longDescription": "Render a PDF into images in your browser. Each page becomes a local JPG file.",
+    "acceptedMimeTypes": [
+      "application/pdf"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "image/jpeg"
+    ],
+    "outputExtensions": [
+      ".jpg"
+    ],
+    "engine": "pdfjs",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "pdf-merge",
+      "image-compress",
+      "image-convert"
+    ],
+    "formats": "PDF to JPG",
+    "instructions": [
+      "Choose a PDF.",
+      "Select a render resolution.",
+      "Save the JPG pages to your device."
+    ],
+    "faqs": [
+      [
+        "How are pages rendered?",
+        "PDF pages are rendered locally. No document content is sent to a service."
+      ]
+    ]
+  },
+  {
+    "id": "image-compress",
+    "slug": "image/compress",
+    "category": "image",
+    "name": "Compress Image",
+    "shortDescription": "Make image files smaller while keeping them clear.",
+    "longDescription": "Reduce image dimensions and encoding quality on your device, then compare the result before saving.",
+    "acceptedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/avif",
+      "image/bmp",
+      "image/gif",
+      "image/heic",
+      "image/heif",
+      "image/tiff"
+    ],
+    "acceptedExtensions": [
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp",
+      ".avif",
+      ".bmp",
+      ".gif",
+      ".heic",
+      ".heif",
+      ".tiff",
+      ".tif"
+    ],
+    "supportsMultipleFiles": true,
+    "outputMimeTypes": [
+      "image/png"
+    ],
+    "outputExtensions": [
+      ".png"
+    ],
+    "engine": "image-codec",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "image-resize",
+      "image-convert",
+      "image-metadata"
+    ],
+    "formats": "Images",
+    "instructions": [
+      "Add one or more images.",
+      "Choose output format and quality.",
+      "Compare file sizes and download the result."
+    ],
+    "faqs": [
+      [
+        "Are images uploaded?",
+        "No. Compression happens locally in a browser worker."
+      ],
+      [
+        "Will every image get smaller?",
+        "Some formats or already-compressed images can grow. The result size is shown before download."
+      ]
+    ]
+  },
+  {
+    "id": "image-resize",
+    "slug": "image/resize",
+    "category": "image",
+    "name": "Resize Image",
+    "shortDescription": "Set a precise size or scale an image down.",
+    "longDescription": "Resize images in your browser while keeping their proportions when you want to.",
+    "acceptedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/avif",
+      "image/bmp",
+      "image/gif",
+      "image/heic",
+      "image/heif",
+      "image/tiff"
+    ],
+    "acceptedExtensions": [
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp",
+      ".avif",
+      ".bmp",
+      ".gif",
+      ".heic",
+      ".heif",
+      ".tiff",
+      ".tif"
+    ],
+    "supportsMultipleFiles": true,
+    "outputMimeTypes": [
+      "image/png"
+    ],
+    "outputExtensions": [
+      ".png"
+    ],
+    "engine": "image-codec",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "image-compress",
+      "image-convert"
+    ],
+    "formats": "Images",
+    "instructions": [
+      "Choose your image.",
+      "Set width and height, and keep proportions if needed.",
+      "Resize and save the new image."
+    ],
+    "faqs": [
+      [
+        "Can I enlarge an image?",
+        "Yes. Enlarging can soften image detail."
+      ]
+    ]
+  },
+  {
+    "id": "image-convert",
+    "slug": "image/convert",
+    "category": "image",
+    "name": "Image Converter",
+    "shortDescription": "Convert between JPG, PNG and WebP.",
+    "longDescription": "Change image formats locally. Transparency is preserved in PNG and WebP; JPG uses a white background.",
+    "acceptedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/avif",
+      "image/bmp",
+      "image/gif",
+      "image/heic",
+      "image/heif",
+      "image/tiff"
+    ],
+    "acceptedExtensions": [
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp",
+      ".avif",
+      ".bmp",
+      ".gif",
+      ".heic",
+      ".heif",
+      ".tiff",
+      ".tif"
+    ],
+    "supportsMultipleFiles": true,
+    "outputMimeTypes": [
+      "image/png"
+    ],
+    "outputExtensions": [
+      ".png"
+    ],
+    "engine": "image-codec",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "image-compress",
+      "image-resize"
+    ],
+    "formats": "Images",
+    "instructions": [
+      "Choose your images.",
+      "Select JPG, PNG or WebP.",
+      "Convert and download the new files."
+    ],
+    "faqs": [
+      [
+        "Does JPG support transparency?",
+        "No. Transparent areas use a white background when converting to JPG."
+      ]
+    ]
+  },
+  {
+    "id": "image-metadata",
+    "slug": "image/remove-metadata",
+    "category": "image",
+    "name": "Remove Image Metadata",
+    "shortDescription": "Create a clean copy without embedded image details.",
+    "longDescription": "Re-encode your image in the browser to remove embedded EXIF metadata such as camera settings and location tags.",
+    "acceptedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/avif",
+      "image/bmp",
+      "image/gif",
+      "image/heic",
+      "image/heif",
+      "image/tiff"
+    ],
+    "acceptedExtensions": [
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp",
+      ".avif",
+      ".bmp",
+      ".gif",
+      ".heic",
+      ".heif",
+      ".tiff",
+      ".tif"
+    ],
+    "supportsMultipleFiles": true,
+    "outputMimeTypes": [
+      "image/png"
+    ],
+    "outputExtensions": [
+      ".png"
+    ],
+    "engine": "image-codec",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "image-compress",
+      "image-resize"
+    ],
+    "formats": "Images",
+    "instructions": [
+      "Choose one or more images.",
+      "The clean copy is re-encoded without the original metadata.",
+      "Download the new files. Your originals are untouched."
+    ],
+    "faqs": [
+      [
+        "Does this edit my original image?",
+        "No. The cleaned image is a new download, and your original stays unchanged."
+      ]
+    ]
+  },
+  {
+    "id": "audio-convert",
+    "slug": "audio/convert",
+    "category": "audio",
+    "name": "Convert Audio",
+    "shortDescription": "Convert audio using a locally available browser codec.",
+    "longDescription": "Select an audio file and check this browser's available conversion options before you start.",
+    "acceptedMimeTypes": [
+      "audio/mpeg",
+      "audio/wav",
+      "audio/mp4",
+      "audio/flac",
+      "audio/ogg",
+      "audio/webm",
+      "audio/aac"
+    ],
+    "acceptedExtensions": [
+      ".mp3",
+      ".wav",
+      ".m4a",
+      ".aac",
+      ".flac",
+      ".ogg",
+      ".opus",
+      ".webm"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "audio/wav",
+      "audio/webm"
+    ],
+    "outputExtensions": [
+      ".wav",
+      ".webm"
+    ],
+    "engine": "webcodecs",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "audio-compress",
+      "audio-trim",
+      "video-extract-audio"
+    ],
+    "formats": "MP3, WAV, M4A, AAC, FLAC, OGG, Opus",
+    "instructions": [
+      "Choose an audio file.",
+      "Review browser codec support.",
+      "Convert when a compatible local engine is available."
+    ],
+    "faqs": [
+      [
+        "Will OhMyFiles upload my audio?",
+        "No. Audio is never sent to OhMyFiles or a third party."
+      ]
+    ]
+  },
+  {
+    "id": "audio-compress",
+    "slug": "audio/compress",
+    "category": "audio",
+    "name": "Compress Audio",
+    "shortDescription": "Reduce audio size with browser-supported codecs.",
+    "longDescription": "Check available local codecs and tune quality before creating a smaller audio file.",
+    "acceptedMimeTypes": [
+      "audio/mpeg",
+      "audio/wav",
+      "audio/mp4",
+      "audio/flac",
+      "audio/ogg",
+      "audio/webm",
+      "audio/aac"
+    ],
+    "acceptedExtensions": [
+      ".mp3",
+      ".wav",
+      ".m4a",
+      ".aac",
+      ".flac",
+      ".ogg",
+      ".opus",
+      ".webm"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "audio/webm",
+      "audio/wav"
+    ],
+    "outputExtensions": [
+      ".webm",
+      ".wav"
+    ],
+    "engine": "webcodecs",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "audio-convert",
+      "audio-trim"
+    ],
+    "formats": "MP3, WAV, M4A, AAC, FLAC, OGG, Opus",
+    "instructions": [
+      "Choose an audio file.",
+      "Pick a quality target supported by your browser.",
+      "Compare the output size before downloading."
+    ],
+    "faqs": [
+      [
+        "Will compression always reduce size?",
+        "The final size depends on the input and available output codec."
+      ]
+    ]
+  },
+  {
+    "id": "audio-trim",
+    "slug": "audio/trim",
+    "category": "audio",
+    "name": "Trim Audio",
+    "shortDescription": "Choose a section of an audio recording to save.",
+    "longDescription": "Select a time range and make a shorter local audio file when the browser exposes a supported encoder.",
+    "acceptedMimeTypes": [
+      "audio/mpeg",
+      "audio/wav",
+      "audio/mp4",
+      "audio/flac",
+      "audio/ogg",
+      "audio/webm",
+      "audio/aac"
+    ],
+    "acceptedExtensions": [
+      ".mp3",
+      ".wav",
+      ".m4a",
+      ".aac",
+      ".flac",
+      ".ogg",
+      ".opus",
+      ".webm"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "audio/wav",
+      "audio/webm"
+    ],
+    "outputExtensions": [
+      ".wav",
+      ".webm"
+    ],
+    "engine": "webcodecs",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "audio-convert",
+      "audio-compress"
+    ],
+    "formats": "MP3, WAV, M4A, AAC, FLAC, OGG, Opus",
+    "instructions": [
+      "Choose an audio file.",
+      "Set start and end times.",
+      "Save the selected audio section."
+    ],
+    "faqs": [
+      [
+        "Can I trim without re-encoding?",
+        "That depends on the source format and browser support."
+      ]
+    ]
+  },
+  {
+    "id": "video-compress",
+    "slug": "video/compress",
+    "category": "video",
+    "name": "Compress Video",
+    "shortDescription": "Make a smaller video while keeping control of its quality.",
+    "longDescription": "Check local codec and device support before preparing a video conversion. Large jobs are better suited to desktop browsers.",
+    "acceptedMimeTypes": [
+      "video/mp4",
+      "video/webm",
+      "video/quicktime",
+      "video/x-matroska",
+      "video/x-msvideo"
+    ],
+    "acceptedExtensions": [
+      ".mp4",
+      ".webm",
+      ".mov",
+      ".mkv",
+      ".avi",
+      ".m4v"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "video/mp4",
+      "video/webm"
+    ],
+    "outputExtensions": [
+      ".mp4",
+      ".webm"
+    ],
+    "engine": "webcodecs",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "video-extract-audio",
+      "audio-compress",
+      "image-compress"
+    ],
+    "formats": "MP4, WebM, MOV, MKV, AVI, M4V",
+    "instructions": [
+      "Choose a video.",
+      "Review codec support and estimated storage needs.",
+      "Start a local conversion when an encoder is available."
+    ],
+    "faqs": [
+      [
+        "Is video sent to a server?",
+        "No. File contents are never uploaded."
+      ],
+      [
+        "Can I process a long 4K video on a phone?",
+        "It may exceed mobile memory or take a long time. A desktop browser is recommended for large jobs."
+      ]
+    ]
+  },
+  {
+    "id": "video-extract-audio",
+    "slug": "audio/extract-audio",
+    "category": "audio",
+    "name": "Extract Audio From Video",
+    "shortDescription": "Keep the soundtrack. Leave the picture.",
+    "longDescription": "Extract the primary audio track from a video entirely on your device.",
+    "acceptedMimeTypes": [
+      "video/mp4",
+      "video/webm",
+      "video/quicktime"
+    ],
+    "acceptedExtensions": [
+      ".mp4",
+      ".webm",
+      ".mov",
+      ".mkv",
+      ".avi"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "audio/wav",
+      "audio/mpeg",
+      "audio/webm"
+    ],
+    "outputExtensions": [
+      ".wav",
+      ".mp3",
+      ".webm"
+    ],
+    "engine": "mediabunny",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "audio-convert",
+      "audio-trim",
+      "video-compress"
+    ],
+    "formats": "MP4, WebM, MOV, MKV, AVI",
+    "instructions": [
+      "Choose a video containing an audio track.",
+      "Choose an output audio format.",
+      "Extract and save the soundtrack."
+    ],
+    "faqs": [
+      [
+        "Does the video leave my device?",
+        "No. The audio is extracted inside a local worker."
+      ]
+    ]
+  },
+  {
+    "id": "pdf-protect",
+    "slug": "pdf/protect",
+    "category": "pdf",
+    "name": "Protect PDF",
+    "shortDescription": "Add a password to secure your document.",
+    "longDescription": "Encrypt your PDF with a password entirely in your browser. The file is never uploaded.",
+    "acceptedMimeTypes": [
+      "application/pdf"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/pdf"
+    ],
+    "outputExtensions": [
+      ".pdf"
+    ],
+    "engine": "qpdf",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "pdf-unlock",
+      "pdf-compress"
+    ],
+    "formats": "PDF",
+    "instructions": [
+      "Choose a PDF file.",
+      "Enter a strong password.",
+      "Save the protected document."
+    ],
+    "faqs": [
+      [
+        "Is my password safe?",
+        "Yes. The encryption happens locally and the password is never transmitted."
+      ]
+    ]
+  },
+  {
+    "id": "pdf-unlock",
+    "slug": "pdf/unlock",
+    "category": "pdf",
+    "name": "Unlock PDF",
+    "shortDescription": "Remove password protection from a PDF.",
+    "longDescription": "Decrypt a PDF locally in your browser. You must know the password to remove it.",
+    "acceptedMimeTypes": [
+      "application/pdf"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/pdf"
+    ],
+    "outputExtensions": [
+      ".pdf"
+    ],
+    "engine": "qpdf",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "pdf-protect",
+      "pdf-compress"
+    ],
+    "formats": "PDF",
+    "instructions": [
+      "Choose a protected PDF.",
+      "Enter the password to unlock it.",
+      "Save the unprotected document."
+    ],
+    "faqs": [
+      [
+        "Can you unlock it if I forgot the password?",
+        "No. The file is encrypted and requires the original password."
+      ]
+    ]
+  },
+  {
+    "id": "pdf-compress",
+    "slug": "pdf/compress",
+    "category": "pdf",
+    "name": "Compress PDF",
+    "shortDescription": "Reduce PDF file size by compressing structure and data.",
+    "longDescription": "Optimize PDF structure and compress streams locally. This may not reduce the size of documents that are already heavily compressed or mostly made of images.",
+    "acceptedMimeTypes": [
+      "application/pdf"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/pdf"
+    ],
+    "outputExtensions": [
+      ".pdf"
+    ],
+    "engine": "qpdf",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "pdf-protect",
+      "pdf-to-jpg"
+    ],
+    "formats": "PDF",
+    "instructions": [
+      "Choose a PDF.",
+      "Select a compression level.",
+      "Compare the sizes and download the optimized PDF."
+    ],
+    "faqs": [
+      [
+        "Why did my file get larger?",
+        "Some already-compressed PDFs may grow slightly during structural optimization. We will show you the exact size before you download."
+      ]
+    ]
+  },
+  {
+    "id": "pdf-ocr",
+    "slug": "pdf/ocr",
+    "category": "pdf",
+    "name": "OCR PDF",
+    "shortDescription": "Make text in images searchable.",
+    "longDescription": "Extract text from your document locally and create a searchable PDF. The language model is downloaded to your device once.",
+    "acceptedMimeTypes": [
+      "application/pdf",
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ],
+    "acceptedExtensions": [
+      ".pdf",
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/pdf"
+    ],
+    "outputExtensions": [
+      ".pdf"
+    ],
+    "engine": "tesseract",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "pdf-to-jpg"
+    ],
+    "formats": "PDF, JPG, PNG",
+    "instructions": [
+      "Choose an image or PDF.",
+      "Select the language.",
+      "Wait for local processing and save the searchable document."
+    ],
+    "faqs": [
+      [
+        "Is my document uploaded?",
+        "No. The OCR engine runs inside your browser."
+      ]
+    ]
+  },
+  {
+    "id": "image-batch",
+    "slug": "image/batch",
+    "category": "image",
+    "name": "Batch Processor",
+    "shortDescription": "Resize, convert and compress multiple images at once.",
+    "longDescription": "Apply a combination of resize, format conversion, metadata removal and compression to a batch of images locally in one step.",
+    "acceptedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/avif",
+      "image/bmp",
+      "image/gif",
+      "image/heic",
+      "image/heif",
+      "image/tiff"
+    ],
+    "acceptedExtensions": [
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp",
+      ".avif",
+      ".bmp",
+      ".gif",
+      ".heic",
+      ".heif",
+      ".tiff",
+      ".tif"
+    ],
+    "supportsMultipleFiles": true,
+    "outputMimeTypes": [
+      "image/png"
+    ],
+    "outputExtensions": [
+      ".png"
+    ],
+    "engine": "image-codec",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "image-compress",
+      "image-convert",
+      "image-resize"
+    ],
+    "formats": "Images",
+    "instructions": [
+      "Select multiple images.",
+      "Configure your batch processing settings.",
+      "Download individual files or save as a ZIP archive."
+    ],
+    "faqs": [
+      [
+        "Are failures retried?",
+        "You can retry any failed images directly from the results panel."
+      ]
+    ]
+  },
+  {
+    "id": "audio-merge",
+    "slug": "audio/merge",
+    "category": "audio",
+    "name": "Merge Audio",
+    "shortDescription": "Combine multiple tracks into one.",
+    "longDescription": "Merge several audio files together. Optionally apply a crossfade between tracks for a smooth transition.",
+    "acceptedMimeTypes": [
+      "audio/mpeg",
+      "audio/wav",
+      "audio/mp4",
+      "audio/flac",
+      "audio/ogg",
+      "audio/webm",
+      "audio/aac"
+    ],
+    "acceptedExtensions": [
+      ".mp3",
+      ".wav",
+      ".m4a",
+      ".aac",
+      ".flac",
+      ".ogg",
+      ".opus",
+      ".webm"
+    ],
+    "supportsMultipleFiles": true,
+    "outputMimeTypes": [
+      "audio/wav",
+      "audio/mpeg",
+      "audio/webm"
+    ],
+    "outputExtensions": [
+      ".wav",
+      ".mp3",
+      ".webm"
+    ],
+    "engine": "webcodecs",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "audio-trim",
+      "audio-convert"
+    ],
+    "formats": "MP3, WAV, M4A, AAC, FLAC, OGG, Opus",
+    "instructions": [
+      "Select multiple audio files.",
+      "Reorder them as needed.",
+      "Merge and save the combined track."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. The merging is performed locally."
+      ]
+    ]
+  },
+  {
+    "id": "audio-normalize",
+    "slug": "audio/normalize",
+    "category": "audio",
+    "name": "Normalize Audio",
+    "shortDescription": "Boost volume safely.",
+    "longDescription": "Apply peak normalization to your audio with clipping protection to make quiet tracks louder without distortion.",
+    "acceptedMimeTypes": [
+      "audio/mpeg",
+      "audio/wav",
+      "audio/mp4",
+      "audio/flac",
+      "audio/ogg",
+      "audio/webm",
+      "audio/aac"
+    ],
+    "acceptedExtensions": [
+      ".mp3",
+      ".wav",
+      ".m4a",
+      ".aac",
+      ".flac",
+      ".ogg",
+      ".opus",
+      ".webm"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "audio/wav",
+      "audio/mpeg",
+      "audio/webm"
+    ],
+    "outputExtensions": [
+      ".wav",
+      ".mp3",
+      ".webm"
+    ],
+    "engine": "webcodecs",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "audio-compress"
+    ],
+    "formats": "MP3, WAV, M4A, AAC, FLAC, OGG, Opus",
+    "instructions": [
+      "Select an audio file.",
+      "Choose the normalization level.",
+      "Save the normalized file."
+    ],
+    "faqs": [
+      [
+        "Will this cause distortion?",
+        "No, it uses clipping protection."
+      ]
+    ]
+  },
+  {
+    "id": "audio-speed",
+    "slug": "audio/speed",
+    "category": "audio",
+    "name": "Change Audio Speed",
+    "shortDescription": "Speed up or slow down playback.",
+    "longDescription": "Change the speed of an audio track. You can choose to preserve the original pitch or let it shift naturally.",
+    "acceptedMimeTypes": [
+      "audio/mpeg",
+      "audio/wav",
+      "audio/mp4",
+      "audio/flac",
+      "audio/ogg",
+      "audio/webm",
+      "audio/aac"
+    ],
+    "acceptedExtensions": [
+      ".mp3",
+      ".wav",
+      ".m4a",
+      ".aac",
+      ".flac",
+      ".ogg",
+      ".opus",
+      ".webm"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "audio/wav",
+      "audio/mpeg",
+      "audio/webm"
+    ],
+    "outputExtensions": [
+      ".wav",
+      ".mp3",
+      ".webm"
+    ],
+    "engine": "webcodecs",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "audio-trim",
+      "audio-convert"
+    ],
+    "formats": "MP3, WAV, M4A, AAC, FLAC, OGG, Opus",
+    "instructions": [
+      "Select an audio file.",
+      "Set the new speed.",
+      "Save the modified file."
+    ],
+    "faqs": [
+      [
+        "What is pitch preservation?",
+        "It keeps voices sounding normal instead of like chipmunks when sped up."
+      ]
+    ]
+  },
+  {
+    "id": "video-convert",
+    "slug": "video/convert",
+    "category": "video",
+    "name": "Convert Video",
+    "shortDescription": "Change video formats.",
+    "longDescription": "Convert videos to MP4 or WebM. Supports fast remuxing (copying streams without re-encoding) when the output container supports the input codecs.",
+    "acceptedMimeTypes": [
+      "video/mp4",
+      "video/webm",
+      "video/quicktime",
+      "video/x-matroska",
+      "video/x-msvideo"
+    ],
+    "acceptedExtensions": [
+      ".mp4",
+      ".webm",
+      ".mov",
+      ".mkv",
+      ".avi",
+      ".m4v"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "video/mp4",
+      "video/webm"
+    ],
+    "outputExtensions": [
+      ".mp4",
+      ".webm"
+    ],
+    "engine": "webcodecs",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "video-compress",
+      "video-trim"
+    ],
+    "formats": "MP4, WebM",
+    "instructions": [
+      "Select a video file.",
+      "Choose the output format and whether to attempt fast remuxing.",
+      "Save the converted video."
+    ],
+    "faqs": [
+      [
+        "What is remuxing?",
+        "It changes the file container (like MKV to MP4) without altering the video quality, making it much faster."
+      ]
+    ]
+  },
+  {
+    "id": "video-trim",
+    "slug": "video/trim",
+    "category": "video",
+    "name": "Trim Video",
+    "shortDescription": "Cut out the parts you want.",
+    "longDescription": "Select a start and end time to trim your video. Use fast mode to cut at keyframes without losing quality, or accurate mode for frame-perfect cuts.",
+    "acceptedMimeTypes": [
+      "video/mp4",
+      "video/webm",
+      "video/quicktime",
+      "video/x-matroska",
+      "video/x-msvideo"
+    ],
+    "acceptedExtensions": [
+      ".mp4",
+      ".webm",
+      ".mov",
+      ".mkv",
+      ".avi",
+      ".m4v"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "video/mp4",
+      "video/webm"
+    ],
+    "outputExtensions": [
+      ".mp4",
+      ".webm"
+    ],
+    "engine": "webcodecs",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "video-compress",
+      "video-convert"
+    ],
+    "formats": "MP4, WebM",
+    "instructions": [
+      "Select a video file.",
+      "Set the start and end times.",
+      "Choose fast or accurate mode, then trim."
+    ],
+    "faqs": [
+      [
+        "Why is fast mode not perfectly accurate?",
+        "It cuts at the nearest keyframe, which might be a few seconds off depending on the video."
+      ]
+    ]
+  },
+  {
+    "id": "video-mix-audio",
+    "slug": "video/mix-audio",
+    "category": "video",
+    "name": "Add Audio to Video",
+    "shortDescription": "Replace or mix audio tracks.",
+    "longDescription": "Add an audio track to a video. You can replace the original audio entirely or mix them together.",
+    "acceptedMimeTypes": [
+      "video/mp4",
+      "video/webm",
+      "video/quicktime",
+      "audio/mpeg",
+      "audio/wav",
+      "audio/mp4",
+      "audio/flac",
+      "audio/ogg",
+      "audio/webm",
+      "audio/aac"
+    ],
+    "acceptedExtensions": [
+      ".mp4",
+      ".webm",
+      ".mov",
+      ".mkv",
+      ".avi",
+      ".m4v",
+      ".mp3",
+      ".wav",
+      ".m4a",
+      ".aac",
+      ".flac",
+      ".ogg",
+      ".opus"
+    ],
+    "supportsMultipleFiles": true,
+    "outputMimeTypes": [
+      "video/mp4",
+      "video/webm"
+    ],
+    "outputExtensions": [
+      ".mp4",
+      ".webm"
+    ],
+    "engine": "webcodecs",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "video-convert",
+      "video-extract-audio"
+    ],
+    "formats": "MP4, WebM",
+    "instructions": [
+      "Select one video file and one audio file.",
+      "Choose to replace the video's audio or mix them.",
+      "Save the result."
+    ],
+    "faqs": [
+      [
+        "How do I ensure they sync?",
+        "The audio starts at the beginning of the video."
+      ]
+    ]
+  },
+  {
+    "id": "video-crop",
+    "slug": "video/crop",
+    "category": "video",
+    "name": "Crop Video",
+    "shortDescription": "Crop a video to a specific region.",
+    "longDescription": "Select a specific area of a video to keep and remove the rest.",
+    "acceptedMimeTypes": [
+      "video/mp4",
+      "video/webm",
+      "video/quicktime",
+      "video/x-matroska",
+      "video/x-msvideo"
+    ],
+    "acceptedExtensions": [
+      ".mp4",
+      ".webm",
+      ".mov",
+      ".mkv",
+      ".avi",
+      ".m4v"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "video/mp4",
+      "video/webm"
+    ],
+    "outputExtensions": [
+      ".mp4",
+      ".webm"
+    ],
+    "engine": "webcodecs",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "video-trim",
+      "video-convert"
+    ],
+    "formats": "MP4, WebM",
+    "instructions": [
+      "Select a video file.",
+      "Define the crop area (width, height, X, Y).",
+      "Save the cropped video."
+    ],
+    "faqs": [
+      [
+        "Does this affect quality?",
+        "The video will be re-encoded, which may affect quality depending on the output format."
+      ]
+    ]
+  },
+  {
+    "id": "image-remove-background",
+    "slug": "image/remove-background",
+    "category": "image",
+    "name": "Remove Background",
+    "shortDescription": "Automatically remove image backgrounds.",
+    "longDescription": "Remove the background of an image with a locally executed ONNX model. Review the result: fine hair, semi-transparent edges, low contrast, multiple subjects and small objects are all hard cases. Choose a transparent or solid background and optional edge softening. The cutout is an estimate, never a perfect mask.",
+    "acceptedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/avif"
+    ],
+    "acceptedExtensions": [
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp",
+      ".avif"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "image/png"
+    ],
+    "outputExtensions": [
+      ".png"
+    ],
+    "engine": "imgly",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "image-convert",
+      "image-compress",
+      "ai-upscale",
+      "ai-object-remove"
+    ],
+    "formats": "Images",
+    "instructions": [
+      "Select an image file.",
+      "Choose a transparent or solid background and edge softening.",
+      "Remove and save the foreground to your device."
+    ],
+    "faqs": [
+      [
+        "Is the cutout perfect?",
+        "No. Edges are estimated by the model - check hair, glass and shadows, and keep your original."
+      ],
+      [
+        "Is the model downloaded?",
+        "Yes, explicitly: about 50 MB the first time you use this tool, then cached for offline use. Your image never leaves the device."
+      ]
+    ]
+  },
+  {
+    "id": "audio-transcribe",
+    "slug": "audio/transcribe",
+    "category": "audio",
+    "name": "Transcribe Audio",
+    "shortDescription": "Convert speech to text.",
+    "longDescription": "Transcribe audio files locally in your browser using an AI model. Includes timestamps for subtitles. Privacy is guaranteed as audio never leaves your device.",
+    "acceptedMimeTypes": [
+      "audio/mpeg",
+      "audio/wav",
+      "audio/mp4",
+      "audio/flac",
+      "audio/ogg",
+      "audio/webm",
+      "audio/aac",
+      "video/mp4",
+      "video/webm",
+      "video/quicktime"
+    ],
+    "acceptedExtensions": [
+      ".mp3",
+      ".wav",
+      ".m4a",
+      ".aac",
+      ".flac",
+      ".ogg",
+      ".opus",
+      ".webm",
+      ".mp4",
+      ".mov",
+      ".mkv"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "text/plain"
+    ],
+    "outputExtensions": [
+      ".txt"
+    ],
+    "engine": "transformers",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "video-extract-audio"
+    ],
+    "formats": "MP3, WAV, MP4, WebM",
+    "instructions": [
+      "Select an audio file.",
+      "Choose a language or auto-detect (detection can be uncertain).",
+      "Transcribe locally and save TXT, SRT or WebVTT."
+    ],
+    "faqs": [
+      [
+        "What are the limits?",
+        "Background noise, overlapping speakers, accents, music, code-switching and low-quality recordings all reduce accuracy. There is no speaker diarization, translation or summarization - transcription only."
+      ],
+      [
+        "Is the model downloaded?",
+        "Yes, explicitly: about 150 MB the first time you use this tool, then cached for offline use. Your audio never leaves the device."
+      ]
+    ]
+  },
+  {
+    "id": "image-exif",
+    "slug": "image/exif",
+    "category": "image",
+    "name": "View Image EXIF",
+    "shortDescription": "View hidden EXIF and GPS data.",
+    "longDescription": "Inspect the hidden metadata in your images, including camera details, dates, and GPS coordinates.",
+    "acceptedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/avif"
+    ],
+    "acceptedExtensions": [
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp",
+      ".avif"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "image/png"
+    ],
+    "outputExtensions": [
+      ".png"
+    ],
+    "engine": "webcodecs",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "image-compress"
+    ],
+    "formats": "Images",
+    "instructions": [
+      "Select an image.",
+      "View the metadata.",
+      "Save as a text file if needed."
+    ],
+    "faqs": [
+      [
+        "Is this uploaded?",
+        "No, everything runs locally."
+      ]
+    ]
+  },
+  {
+    "id": "pdf-metadata",
+    "slug": "pdf/metadata",
+    "category": "pdf",
+    "name": "View PDF Metadata",
+    "shortDescription": "View or strip PDF metadata.",
+    "longDescription": "Inspect the author, creation date, and other metadata embedded in your PDF files.",
+    "acceptedMimeTypes": [
+      "application/pdf"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "text/plain"
+    ],
+    "outputExtensions": [
+      ".txt"
+    ],
+    "engine": "qpdf",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "pdf-compress"
+    ],
+    "formats": "PDF",
+    "instructions": [
+      "Select a PDF.",
+      "View its metadata."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Does viewing metadata change my PDF?",
+        "No. Inspection reads the document without modifying it."
+      ]
+    ]
+  },
+  {
+    "id": "media-metadata",
+    "slug": "media/metadata",
+    "category": "video",
+    "name": "View Media Metadata",
+    "shortDescription": "View audio and video metadata.",
+    "longDescription": "Inspect hidden metadata in audio and video files.",
+    "acceptedMimeTypes": [
+      "audio/*",
+      "video/*"
+    ],
+    "acceptedExtensions": [
+      ".mp4",
+      ".webm",
+      ".mkv",
+      ".avi",
+      ".mp3",
+      ".wav",
+      ".flac",
+      ".ogg",
+      ".m4a"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/octet-stream"
+    ],
+    "outputExtensions": [
+      ".txt"
+    ],
+    "engine": "ffmpeg",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "video-convert"
+    ],
+    "formats": "Media",
+    "instructions": [
+      "Select a media file.",
+      "View the metadata."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Does viewing metadata change my file?",
+        "No. Inspection only reads technical details."
+      ]
+    ]
+  },
+  {
+    "id": "pdf-organize",
+    "slug": "pdf/organize",
+    "category": "pdf",
+    "name": "Organize PDF",
+    "shortDescription": "Reorder, delete, and duplicate PDF pages.",
+    "longDescription": "Organize your PDF files visually. Reorder pages, remove unwanted ones, or duplicate them.",
+    "acceptedMimeTypes": [
+      "application/pdf"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/pdf"
+    ],
+    "outputExtensions": [
+      ".pdf"
+    ],
+    "engine": "qpdf",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "pdf-merge",
+      "pdf-split"
+    ],
+    "formats": "PDF",
+    "instructions": [
+      "Select a PDF.",
+      "Use the grid to reorganize pages.",
+      "Save the organized document."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Are my original pages preserved?",
+        "Yes. Organizing reorders pages in a new file; your original stays untouched."
+      ]
+    ]
+  },
+  {
+    "id": "pdf-page-numbers",
+    "slug": "pdf/page-numbers",
+    "category": "pdf",
+    "name": "Add Page Numbers",
+    "shortDescription": "Add page numbers to your PDF.",
+    "longDescription": "Add customizable page numbers to your document.",
+    "acceptedMimeTypes": [
+      "application/pdf"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/pdf"
+    ],
+    "outputExtensions": [
+      ".pdf"
+    ],
+    "engine": "qpdf",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "pdf-watermark"
+    ],
+    "formats": "PDF",
+    "instructions": [
+      "Select a PDF.",
+      "Choose the page number format and position.",
+      "Save."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Can I remove the numbers later?",
+        "Keep your original - numbers are burned into the exported copy."
+      ]
+    ]
+  },
+  {
+    "id": "pdf-watermark",
+    "slug": "pdf/watermark",
+    "category": "pdf",
+    "name": "Watermark PDF",
+    "shortDescription": "Add a text watermark to your PDF.",
+    "longDescription": "Add a custom text watermark to protect or identify your document.",
+    "acceptedMimeTypes": [
+      "application/pdf"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/pdf"
+    ],
+    "outputExtensions": [
+      ".pdf"
+    ],
+    "engine": "qpdf",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "pdf-protect"
+    ],
+    "formats": "PDF",
+    "instructions": [
+      "Select a PDF.",
+      "Type your watermark text.",
+      "Save."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Is a watermark removable?",
+        "Treat it as permanent in the exported copy. Keep your original."
+      ]
+    ]
+  },
+  {
+    "id": "image-crop",
+    "slug": "image/crop",
+    "category": "image",
+    "name": "Crop Image",
+    "shortDescription": "Crop, rotate and flip images.",
+    "longDescription": "Quickly crop, rotate, and flip your images entirely in the browser.",
+    "acceptedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ],
+    "acceptedExtensions": [
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "image/png"
+    ],
+    "outputExtensions": [
+      ".png"
+    ],
+    "engine": "webcodecs",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "image-resize"
+    ],
+    "formats": "Images",
+    "instructions": [
+      "Select an image.",
+      "Adjust the crop area.",
+      "Save."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Does cropping delete the cropped area?",
+        "The exported image contains only the kept area, but keep your original for full recovery."
+      ]
+    ]
+  },
+  {
+    "id": "video-rotate",
+    "slug": "video/rotate",
+    "category": "video",
+    "name": "Rotate Video",
+    "shortDescription": "Rotate, flip or mute videos.",
+    "longDescription": "Rotate a video, flip it horizontally or vertically, or remove its audio track.",
+    "acceptedMimeTypes": [
+      "video/mp4",
+      "video/webm"
+    ],
+    "acceptedExtensions": [
+      ".mp4",
+      ".webm"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "video/mp4",
+      "video/webm"
+    ],
+    "outputExtensions": [
+      ".mp4",
+      ".webm"
+    ],
+    "engine": "webcodecs",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "video-trim"
+    ],
+    "formats": "MP4, WebM",
+    "instructions": [
+      "Select a video.",
+      "Choose the rotation or mute option.",
+      "Save."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Is rotation lossless?",
+        "Rotation re-encodes the video, so minor quality change is possible. Your original is untouched."
+      ]
+    ]
+  },
+  {
+    "id": "video-thumbnails",
+    "slug": "video/thumbnails",
+    "category": "video",
+    "name": "Extract Frames",
+    "shortDescription": "Extract frames from a video.",
+    "longDescription": "Extract individual frames from a video at specific intervals.",
+    "acceptedMimeTypes": [
+      "video/mp4",
+      "video/webm"
+    ],
+    "acceptedExtensions": [
+      ".mp4",
+      ".webm"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "image/jpeg"
+    ],
+    "outputExtensions": [
+      ".jpg"
+    ],
+    "engine": "webcodecs",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "video-trim"
+    ],
+    "formats": "MP4, WebM",
+    "instructions": [
+      "Select a video.",
+      "Choose extraction frequency.",
+      "Save."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "What image format are the frames?",
+        "Frames are exported as still images you can save individually or as a ZIP."
+      ]
+    ]
+  },
+  {
+    "id": "audio-fade",
+    "slug": "audio/fade",
+    "category": "audio",
+    "name": "Fade Audio",
+    "shortDescription": "Apply fade-in and fade-out effects to audio.",
+    "longDescription": "Add professional fade-in and fade-out transitions to your audio files directly in the browser.",
+    "acceptedMimeTypes": [
+      "audio/mpeg",
+      "audio/wav",
+      "audio/mp4",
+      "audio/flac",
+      "audio/ogg",
+      "audio/webm",
+      "audio/aac"
+    ],
+    "acceptedExtensions": [
+      ".mp3",
+      ".wav",
+      ".m4a",
+      ".aac",
+      ".flac",
+      ".ogg",
+      ".opus",
+      ".webm"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "audio/wav",
+      "audio/mpeg",
+      "audio/webm"
+    ],
+    "outputExtensions": [
+      ".wav",
+      ".mp3",
+      ".webm"
+    ],
+    "engine": "webcodecs",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "audio-trim",
+      "audio-convert"
+    ],
+    "formats": "MP3, WAV, M4A, AAC, FLAC, OGG, Opus",
+    "instructions": [
+      "Choose an audio file.",
+      "Set fade duration.",
+      "Save the processed audio."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Does fading change the whole track?",
+        "Only the fade-in/out regions are altered; the rest is preserved."
+      ]
+    ]
+  },
+  {
+    "id": "pdf-sign",
+    "slug": "pdf/sign",
+    "category": "pdf",
+    "name": "Sign PDF",
+    "shortDescription": "Add your signature to a PDF document.",
+    "longDescription": "Sign PDF documents directly on your device. Your file and signature are never sent to a server.",
+    "acceptedMimeTypes": [
+      "application/pdf"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/pdf"
+    ],
+    "outputExtensions": [
+      ".pdf"
+    ],
+    "engine": "pdf-lib",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "pdf-watermark",
+      "pdf-organize"
+    ],
+    "formats": "PDF",
+    "instructions": [
+      "Select a PDF.",
+      "Draw or upload your signature.",
+      "Place the signature and save."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Is this a certified digital signature?",
+        "No. This places a visual signature mark - it is not a cryptographic or legally certified signature."
+      ]
+    ]
+  },
+  {
+    "id": "pdf-redact",
+    "slug": "pdf/redact",
+    "category": "pdf",
+    "name": "Redact PDF",
+    "shortDescription": "Permanently remove sensitive information.",
+    "longDescription": "Redact content permanently. This tool flattens your pages into images to guarantee that hidden text or overlapping objects cannot be recovered.",
+    "acceptedMimeTypes": [
+      "application/pdf"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/pdf"
+    ],
+    "outputExtensions": [
+      ".pdf"
+    ],
+    "engine": "pdfjs",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "pdf-protect",
+      "pdf-flatten"
+    ],
+    "formats": "PDF",
+    "instructions": [
+      "Select a PDF.",
+      "Choose the redaction resolution.",
+      "Save the permanently redacted document."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Is redaction reversible?",
+        "No. Redacted pages are rasterized so covered content cannot be recovered from the export."
+      ]
+    ]
+  },
+  {
+    "id": "pdf-compare",
+    "slug": "pdf/compare",
+    "category": "pdf",
+    "name": "Compare PDF",
+    "shortDescription": "Visually compare two PDF documents.",
+    "longDescription": "View two PDFs side-by-side or overlaid to spot differences directly in your browser.",
+    "acceptedMimeTypes": [
+      "application/pdf"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "supportsMultipleFiles": true,
+    "outputMimeTypes": [
+      "application/pdf"
+    ],
+    "outputExtensions": [
+      ".pdf"
+    ],
+    "engine": "pdfjs",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "pdf-merge"
+    ],
+    "formats": "PDF",
+    "instructions": [
+      "Select two PDFs to compare.",
+      "View the differences.",
+      "No download required."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Does comparison modify my PDFs?",
+        "No. Both documents are rendered locally for visual side-by-side review only."
+      ]
+    ]
+  },
+  {
+    "id": "pdf-repair",
+    "slug": "pdf/repair",
+    "category": "pdf",
+    "name": "Repair PDF",
+    "shortDescription": "Attempt to fix corrupted or broken PDF files.",
+    "longDescription": "Rebuild broken cross-reference tables and recover whatever content is possible from a damaged document.",
+    "acceptedMimeTypes": [
+      "application/pdf",
+      "application/octet-stream"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/pdf"
+    ],
+    "outputExtensions": [
+      ".pdf"
+    ],
+    "engine": "qpdf",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "pdf-compress"
+    ],
+    "formats": "PDF",
+    "instructions": [
+      "Select a broken PDF.",
+      "Wait for the engine to attempt recovery.",
+      "Save the repaired file."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Is repair guaranteed?",
+        "No. The tool rebuilds what structure it can; some files cannot be recovered."
+      ]
+    ]
+  },
+  {
+    "id": "pdf-flatten",
+    "slug": "pdf/flatten",
+    "category": "pdf",
+    "name": "Flatten PDF",
+    "shortDescription": "Burn forms and annotations into the page.",
+    "longDescription": "Convert interactive form fields and annotations into permanent, non-editable page content.",
+    "acceptedMimeTypes": [
+      "application/pdf"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/pdf"
+    ],
+    "outputExtensions": [
+      ".pdf"
+    ],
+    "engine": "pdf-lib",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "pdf-redact",
+      "pdf-protect"
+    ],
+    "formats": "PDF",
+    "instructions": [
+      "Select a PDF with forms or annotations.",
+      "Flatten the interactive elements.",
+      "Save the resulting document."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Can I edit fields after flattening?",
+        "No. Flattening permanently burns annotations and form fields into the page."
+      ]
+    ]
+  },
+  {
+    "id": "pdf-crop",
+    "slug": "pdf/crop",
+    "category": "pdf",
+    "name": "Crop PDF",
+    "shortDescription": "Change the visible page dimensions.",
+    "longDescription": "Adjust the crop margins of your PDF. Note that content outside the crop box is hidden, not permanently deleted.",
+    "acceptedMimeTypes": [
+      "application/pdf"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/pdf"
+    ],
+    "outputExtensions": [
+      ".pdf"
+    ],
+    "engine": "pdf-lib",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "pdf-split",
+      "pdf-rotate"
+    ],
+    "formats": "PDF",
+    "instructions": [
+      "Select a PDF.",
+      "Set your numeric margins.",
+      "Save the cropped document."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Does cropping erase data outside the box?",
+        "No. Cropping visually hides margins but data may remain - use Redact for sanitization."
+      ]
+    ]
+  },
+  {
+    "id": "pdf-extract-images",
+    "slug": "pdf/extract-images",
+    "category": "pdf",
+    "name": "Extract Images",
+    "shortDescription": "Save embedded images from a PDF.",
+    "longDescription": "Extract the underlying image files embedded in a PDF without rendering the entire page.",
+    "acceptedMimeTypes": [
+      "application/pdf"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/zip"
+    ],
+    "outputExtensions": [
+      ".zip"
+    ],
+    "engine": "pdfjs",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "pdf-to-jpg"
+    ],
+    "formats": "ZIP of JPG/PNG",
+    "instructions": [
+      "Select a PDF.",
+      "Extract embedded images.",
+      "Download the extracted files as a ZIP archive."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Are extracted images original quality?",
+        "Images are extracted as stored in the PDF, without re-encoding."
+      ]
+    ]
+  },
+  {
+    "id": "custom-recipe",
+    "slug": "workspace/recipe",
+    "category": "image",
+    "name": "Custom Recipe",
+    "shortDescription": "Chain multiple operations together.",
+    "longDescription": "Build a custom pipeline of operations and apply them to your files automatically.",
+    "acceptedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/avif"
+    ],
+    "acceptedExtensions": [
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp",
+      ".avif"
+    ],
+    "supportsMultipleFiles": true,
+    "outputMimeTypes": [
+      "image/webp"
+    ],
+    "outputExtensions": [
+      ".webp"
+    ],
+    "engine": "offscreen",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "image-batch",
+      "image-compress"
+    ],
+    "formats": "Images",
+    "instructions": [
+      "Select your files.",
+      "Add steps to your recipe.",
+      "Process all steps automatically."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "What does a recipe produce?",
+        "The combined result of your chosen image steps, saved to your device."
+      ]
+    ]
+  },
+  {
+    "id": "pdf-from-images",
+    "slug": "pdf/image-to-pdf",
+    "category": "pdf",
+    "name": "Image to PDF",
+    "shortDescription": "Convert images into a PDF document.",
+    "longDescription": "Combine multiple images into a single PDF with customizable page sizes, margins, and fitting options.",
+    "acceptedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/avif"
+    ],
+    "acceptedExtensions": [
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp",
+      ".avif"
+    ],
+    "supportsMultipleFiles": true,
+    "outputMimeTypes": [
+      "application/pdf"
+    ],
+    "outputExtensions": [
+      ".pdf"
+    ],
+    "engine": "pdf-lib",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "pdf-to-jpg"
+    ],
+    "formats": "PDF",
+    "instructions": [
+      "Select your images.",
+      "Arrange the order.",
+      "Choose page settings.",
+      "Download the PDF."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Does page order follow my files?",
+        "Yes. The order you select files determines the page order."
+      ]
+    ]
+  },
+  {
+    "id": "pdf-extract-text",
+    "slug": "pdf/extract-text",
+    "category": "pdf",
+    "name": "Extract PDF Text",
+    "shortDescription": "Extract text from PDF documents.",
+    "longDescription": "Extract selectable text from PDF documents into plain text files or directly to your clipboard.",
+    "acceptedMimeTypes": [
+      "application/pdf"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "supportsMultipleFiles": true,
+    "outputMimeTypes": [
+      "text/plain",
+      "application/zip"
+    ],
+    "outputExtensions": [
+      ".txt",
+      ".zip"
+    ],
+    "engine": "pdfjs",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "pdf-ocr"
+    ],
+    "formats": "TXT, ZIP",
+    "instructions": [
+      "Select a PDF.",
+      "Choose extraction mode.",
+      "Download the text."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Does this work on scanned pages?",
+        "No. Only embedded text is extracted - scanned images need OCR instead."
+      ]
+    ]
+  },
+  {
+    "id": "pdf-to-html",
+    "slug": "pdf/to-html",
+    "category": "pdf",
+    "name": "PDF to HTML",
+    "shortDescription": "Convert PDF to visual HTML.",
+    "longDescription": "Extract PDF pages into a visually faithful, offline HTML document with embedded images.",
+    "acceptedMimeTypes": [
+      "application/pdf"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "supportsMultipleFiles": true,
+    "outputMimeTypes": [
+      "text/html",
+      "application/zip"
+    ],
+    "outputExtensions": [
+      ".html",
+      ".zip"
+    ],
+    "engine": "pdfjs",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "pdf-extract-text"
+    ],
+    "formats": "HTML, ZIP",
+    "instructions": [
+      "Select a PDF.",
+      "Export to HTML."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Is the HTML exact?",
+        "It preserves visual layout with embedded page images, not editable text flow."
+      ]
+    ]
+  },
+  {
+    "id": "pdf-add-blank-pages",
+    "slug": "pdf/add-blank-pages",
+    "category": "pdf",
+    "name": "Add Blank Pages",
+    "shortDescription": "Insert blank pages into a PDF.",
+    "longDescription": "Insert blank pages of any size or match existing page sizes inside a PDF document.",
+    "acceptedMimeTypes": [
+      "application/pdf"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "supportsMultipleFiles": true,
+    "outputMimeTypes": [
+      "application/pdf"
+    ],
+    "outputExtensions": [
+      ".pdf"
+    ],
+    "engine": "pdf-lib",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "pdf-organize",
+      "pdf-merge"
+    ],
+    "formats": "PDF",
+    "instructions": [
+      "Select a PDF.",
+      "Choose where to insert blank pages.",
+      "Download the modified PDF."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Can I remove added pages?",
+        "Re-export from your original, which stays untouched."
+      ]
+    ]
+  },
+  {
+    "id": "pdf-annotate",
+    "slug": "pdf/add-text-images",
+    "category": "pdf",
+    "name": "Add Text/Images to PDF",
+    "shortDescription": "Insert custom text and images into your PDF.",
+    "longDescription": "Place custom text labels or image stamps anywhere on your PDF pages completely offline.",
+    "acceptedMimeTypes": [
+      "application/pdf"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "instructions": [
+      "Select your file.",
+      "Run Add Text/Images to PDF and save the result to your device."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Can I use this offline?",
+        "Download the relevant pack from Offline Status. The cached app and engines then run without an internet connection."
+      ]
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/pdf"
+    ],
+    "outputExtensions": [
+      ".pdf"
+    ],
+    "engine": "local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [],
+    "formats": "PDF"
+  },
+  {
+    "id": "pdf-headers-footers",
+    "slug": "pdf/headers-footers",
+    "category": "pdf",
+    "name": "Headers and Footers",
+    "shortDescription": "Add headers and footers to your PDF pages.",
+    "longDescription": "Apply consistent headers and footers across your entire PDF document, perfectly aligned and localized.",
+    "acceptedMimeTypes": [
+      "application/pdf"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "instructions": [
+      "Select your file.",
+      "Run Headers and Footers and save the result to your device."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Can I use this offline?",
+        "Download the relevant pack from Offline Status. The cached app and engines then run without an internet connection."
+      ]
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/pdf"
+    ],
+    "outputExtensions": [
+      ".pdf"
+    ],
+    "engine": "local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [],
+    "formats": "PDF"
+  },
+  {
+    "id": "pdf-export-options",
+    "slug": "pdf/export-options",
+    "category": "pdf",
+    "name": "PDF Export Options",
+    "shortDescription": "Export PDF to specific standards.",
+    "longDescription": "Export your PDF as flattened, grayscale, or specific standards to ensure compatibility.",
+    "acceptedMimeTypes": [
+      "application/pdf"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "instructions": [
+      "Select your file.",
+      "Run PDF Export Options and save the result to your device."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Can I use this offline?",
+        "Download the relevant pack from Offline Status. The cached app and engines then run without an internet connection."
+      ]
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/pdf"
+    ],
+    "outputExtensions": [
+      ".pdf"
+    ],
+    "engine": "local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [],
+    "formats": "PDF"
+  },
+  {
+    "id": "image-blur-pixelate",
+    "slug": "image/blur-pixelate",
+    "category": "image",
+    "name": "Blur and Pixelate",
+    "shortDescription": "Obscure sensitive regions in an image.",
+    "longDescription": "Apply blur or pixelation to specific rectangular areas. Works entirely offline.",
+    "acceptedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/avif",
+      "image/bmp"
+    ],
+    "acceptedExtensions": [
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp",
+      ".avif",
+      ".bmp"
+    ],
+    "instructions": [
+      "Select your file.",
+      "Run Blur and Pixelate and save the result to your device."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Can I use this offline?",
+        "Download the relevant pack from Offline Status. The cached app and engines then run without an internet connection."
+      ]
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "image/png"
+    ],
+    "outputExtensions": [
+      ".png"
+    ],
+    "engine": "local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [],
+    "formats": "Images"
+  },
+  {
+    "id": "image-borders",
+    "slug": "image/borders",
+    "category": "image",
+    "name": "Borders & Rounded Corners",
+    "shortDescription": "Add borders or rounded corners.",
+    "longDescription": "Customize the border color, width, and corner radius of your image.",
+    "acceptedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/avif",
+      "image/bmp"
+    ],
+    "acceptedExtensions": [
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp",
+      ".avif",
+      ".bmp"
+    ],
+    "instructions": [
+      "Select your file.",
+      "Run Borders & Rounded Corners and save the result to your device."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Can I use this offline?",
+        "Download the relevant pack from Offline Status. The cached app and engines then run without an internet connection."
+      ]
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "image/png"
+    ],
+    "outputExtensions": [
+      ".png"
+    ],
+    "engine": "local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [],
+    "formats": "Images"
+  },
+  {
+    "id": "image-collage",
+    "slug": "image/collage",
+    "category": "image",
+    "name": "Image Collage",
+    "shortDescription": "Combine multiple images into a grid.",
+    "longDescription": "Create a grid layout with customized padding and gaps without leaving your browser.",
+    "acceptedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/avif",
+      "image/bmp"
+    ],
+    "acceptedExtensions": [
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp",
+      ".avif",
+      ".bmp"
+    ],
+    "instructions": [
+      "Select your file.",
+      "Run Image Collage and save the result to your device."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Can I use this offline?",
+        "Download the relevant pack from Offline Status. The cached app and engines then run without an internet connection."
+      ]
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "image/png"
+    ],
+    "outputExtensions": [
+      ".png"
+    ],
+    "engine": "local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [],
+    "formats": "Images"
+  },
+  {
+    "id": "image-sprite-sheet",
+    "slug": "image/sprite-sheet",
+    "category": "image",
+    "name": "Sprite Sheet Generator",
+    "shortDescription": "Create sprite sheets for games.",
+    "longDescription": "Merge frames into a sprite sheet with customizable columns and gaps.",
+    "acceptedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/avif",
+      "image/bmp"
+    ],
+    "acceptedExtensions": [
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp",
+      ".avif",
+      ".bmp"
+    ],
+    "instructions": [
+      "Select your file.",
+      "Run Sprite Sheet Generator and save the result to your device."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Can I use this offline?",
+        "Download the relevant pack from Offline Status. The cached app and engines then run without an internet connection."
+      ]
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "image/png"
+    ],
+    "outputExtensions": [
+      ".png"
+    ],
+    "engine": "local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [],
+    "formats": "Images"
+  },
+  {
+    "id": "image-palette",
+    "slug": "image/palette",
+    "category": "image",
+    "name": "Palette Extraction",
+    "shortDescription": "Extract color palettes from images.",
+    "longDescription": "Analyze an image to extract its dominant color palette completely offline.",
+    "acceptedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/avif",
+      "image/bmp"
+    ],
+    "acceptedExtensions": [
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp",
+      ".avif",
+      ".bmp"
+    ],
+    "instructions": [
+      "Select your file.",
+      "Run Palette Extraction and save the result to your device."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Can I use this offline?",
+        "Download the relevant pack from Offline Status. The cached app and engines then run without an internet connection."
+      ]
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/json"
+    ],
+    "outputExtensions": [
+      ".json"
+    ],
+    "engine": "local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [],
+    "formats": "Images"
+  },
+  {
+    "id": "image-svg-rasterizer",
+    "slug": "image/svg-rasterizer",
+    "category": "image",
+    "name": "SVG Rasterizer",
+    "shortDescription": "Convert SVG to PNG or JPG.",
+    "longDescription": "Rasterize vector SVG files into standard image formats at any resolution.",
+    "acceptedMimeTypes": [
+      "image/svg+xml"
+    ],
+    "acceptedExtensions": [
+      ".svg"
+    ],
+    "instructions": [
+      "Select your file.",
+      "Run SVG Rasterizer and save the result to your device."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Can I use this offline?",
+        "Download the relevant pack from Offline Status. The cached app and engines then run without an internet connection."
+      ]
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "image/png"
+    ],
+    "outputExtensions": [
+      ".png"
+    ],
+    "engine": "local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [],
+    "formats": "Images"
+  },
+  {
+    "id": "media-gif-extract",
+    "slug": "image/gif-extract",
+    "category": "image",
+    "name": "Extract GIF Frames",
+    "shortDescription": "Extract individual frames from a GIF.",
+    "longDescription": "Split an animated GIF into its constituent image frames.",
+    "acceptedMimeTypes": [
+      "image/gif"
+    ],
+    "acceptedExtensions": [
+      ".gif"
+    ],
+    "instructions": [
+      "Select your file.",
+      "Run Extract GIF Frames and save the result to your device."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Can I use this offline?",
+        "Download the relevant pack from Offline Status. The cached app and engines then run without an internet connection."
+      ]
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/octet-stream"
+    ],
+    "outputExtensions": [
+      ".bin"
+    ],
+    "engine": "local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [],
+    "formats": "Media"
+  },
+  {
+    "id": "media-create-gif",
+    "slug": "image/create-gif",
+    "category": "image",
+    "name": "Create GIF",
+    "shortDescription": "Create a GIF from images or video.",
+    "longDescription": "Combine multiple images or convert a video into an animated GIF.",
+    "acceptedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "video/mp4",
+      "video/webm"
+    ],
+    "acceptedExtensions": [
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp",
+      ".mp4",
+      ".webm"
+    ],
+    "instructions": [
+      "Select your file.",
+      "Run Create GIF and save the result to your device."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Can I use this offline?",
+        "Download the relevant pack from Offline Status. The cached app and engines then run without an internet connection."
+      ]
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/octet-stream"
+    ],
+    "outputExtensions": [
+      ".bin"
+    ],
+    "engine": "local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [],
+    "formats": "Media"
+  },
+  {
+    "id": "audio-pitch",
+    "slug": "audio/pitch",
+    "category": "audio",
+    "name": "Change Pitch",
+    "shortDescription": "Adjust audio pitch.",
+    "longDescription": "Change the pitch of your audio without affecting speed.",
+    "acceptedMimeTypes": [
+      "audio/*"
+    ],
+    "acceptedExtensions": [
+      ".mp3",
+      ".wav",
+      ".m4a",
+      ".ogg",
+      ".aac",
+      ".flac"
+    ],
+    "instructions": [
+      "Select your file.",
+      "Run Change Pitch and save the result to your device."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Can I use this offline?",
+        "Download the relevant pack from Offline Status. The cached app and engines then run without an internet connection."
+      ]
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "audio/wav"
+    ],
+    "outputExtensions": [
+      ".wav"
+    ],
+    "engine": "local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [],
+    "formats": "Audio"
+  },
+  {
+    "id": "audio-reverse",
+    "slug": "audio/reverse",
+    "category": "audio",
+    "name": "Reverse Audio",
+    "shortDescription": "Play audio backwards.",
+    "longDescription": "Reverse your audio files locally.",
+    "acceptedMimeTypes": [
+      "audio/*"
+    ],
+    "acceptedExtensions": [
+      ".mp3",
+      ".wav",
+      ".m4a",
+      ".ogg",
+      ".aac",
+      ".flac"
+    ],
+    "instructions": [
+      "Select your file.",
+      "Run Reverse Audio and save the result to your device."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Can I use this offline?",
+        "Download the relevant pack from Offline Status. The cached app and engines then run without an internet connection."
+      ]
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "audio/wav"
+    ],
+    "outputExtensions": [
+      ".wav"
+    ],
+    "engine": "local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [],
+    "formats": "Audio"
+  },
+  {
+    "id": "video-merge",
+    "slug": "video/merge",
+    "category": "video",
+    "name": "Merge Videos",
+    "shortDescription": "Combine multiple videos.",
+    "longDescription": "Join multiple video clips into one seamlessly.",
+    "acceptedMimeTypes": [
+      "video/*"
+    ],
+    "acceptedExtensions": [
+      ".mp4",
+      ".mov",
+      ".webm",
+      ".mkv",
+      ".avi"
+    ],
+    "instructions": [
+      "Select your file.",
+      "Run Merge Videos and save the result to your device."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Can I use this offline?",
+        "Download the relevant pack from Offline Status. The cached app and engines then run without an internet connection."
+      ]
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "video/mp4"
+    ],
+    "outputExtensions": [
+      ".mp4"
+    ],
+    "engine": "local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [],
+    "formats": "Video"
+  },
+  {
+    "id": "video-loop",
+    "slug": "video/loop",
+    "category": "video",
+    "name": "Loop Video",
+    "shortDescription": "Repeat a video multiple times.",
+    "longDescription": "Loop a short clip to create a longer video.",
+    "acceptedMimeTypes": [
+      "video/*"
+    ],
+    "acceptedExtensions": [
+      ".mp4",
+      ".mov",
+      ".webm",
+      ".mkv",
+      ".avi"
+    ],
+    "instructions": [
+      "Select your file.",
+      "Run Loop Video and save the result to your device."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Can I use this offline?",
+        "Download the relevant pack from Offline Status. The cached app and engines then run without an internet connection."
+      ]
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "video/mp4"
+    ],
+    "outputExtensions": [
+      ".mp4"
+    ],
+    "engine": "local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [],
+    "formats": "Video"
+  },
+  {
+    "id": "video-reverse",
+    "slug": "video/reverse",
+    "category": "video",
+    "name": "Reverse Video",
+    "shortDescription": "Play video backwards.",
+    "longDescription": "Reverse the video and audio tracks.",
+    "acceptedMimeTypes": [
+      "video/*"
+    ],
+    "acceptedExtensions": [
+      ".mp4",
+      ".mov",
+      ".webm",
+      ".mkv",
+      ".avi"
+    ],
+    "instructions": [
+      "Select your file.",
+      "Run Reverse Video and save the result to your device."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Can I use this offline?",
+        "Download the relevant pack from Offline Status. The cached app and engines then run without an internet connection."
+      ]
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "video/mp4"
+    ],
+    "outputExtensions": [
+      ".mp4"
+    ],
+    "engine": "local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [],
+    "formats": "Video"
+  },
+  {
+    "id": "video-metadata",
+    "slug": "video/metadata",
+    "category": "video",
+    "name": "Video Metadata",
+    "shortDescription": "View and strip video metadata.",
+    "longDescription": "Analyze video streams, duration, codecs and easily strip tracking metadata.",
+    "acceptedMimeTypes": [
+      "video/*"
+    ],
+    "acceptedExtensions": [
+      ".mp4",
+      ".mov",
+      ".webm",
+      ".mkv",
+      ".avi"
+    ],
+    "instructions": [
+      "Select your file.",
+      "Run Video Metadata and save the result to your device."
+    ],
+    "faqs": [
+      [
+        "Are my files uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ],
+      [
+        "Can I use this offline?",
+        "Download the relevant pack from Offline Status. The cached app and engines then run without an internet connection."
+      ]
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "video/mp4"
+    ],
+    "outputExtensions": [
+      ".mp4"
+    ],
+    "engine": "local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [],
+    "formats": "Video"
+  },
+  {
+    "id": "docx-extract-text",
+    "slug": "document/extract-text",
+    "category": "document",
+    "name": "Extract Word Text",
+    "shortDescription": "Pull readable text out of a DOCX without Office.",
+    "longDescription": "Extract text paragraphs and tables from DOCX files entirely on your device. Text extraction only - fonts, layout and exact Office fidelity are not preserved. Macros and remote resources are ignored and never executed.",
+    "acceptedMimeTypes": [
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    ],
+    "acceptedExtensions": [
+      ".docx"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "text/plain"
+    ],
+    "outputExtensions": [
+      ".txt"
+    ],
+    "engine": "ooxml-local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "docx-to-markdown",
+      "doc-metadata",
+      "doc-preview-print"
+    ],
+    "formats": "DOCX",
+    "instructions": [
+      "Select a DOCX file.",
+      "Extract and save the plain text to your device."
+    ],
+    "faqs": [
+      [
+        "Are my documents uploaded?",
+        "No. Files stay in this browser."
+      ],
+      [
+        "Is layout preserved?",
+        "No. This is text extraction, not layout-preserving conversion."
+      ]
+    ]
+  },
+  {
+    "id": "docx-to-markdown",
+    "slug": "document/word-to-markdown",
+    "category": "document",
+    "name": "Word to Markdown",
+    "shortDescription": "Convert DOCX structure to Markdown locally.",
+    "longDescription": "Convert Word headings, lists, paragraphs and tables to Markdown on-device. Generated detail is structural only; exact Office rendering is not claimed. Macros are never executed.",
+    "acceptedMimeTypes": [
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    ],
+    "acceptedExtensions": [
+      ".docx"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "text/markdown"
+    ],
+    "outputExtensions": [
+      ".md"
+    ],
+    "engine": "ooxml-local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "docx-extract-text",
+      "doc-preview-print"
+    ],
+    "formats": "DOCX to MD",
+    "instructions": [
+      "Select a DOCX file.",
+      "Convert and save Markdown."
+    ],
+    "faqs": [
+      [
+        "Will formatting match Word exactly?",
+        "No. Headings, lists and tables convert structurally; fonts and pagination do not."
+      ]
+    ]
+  },
+  {
+    "id": "docx-to-text",
+    "slug": "document/word-to-text",
+    "category": "document",
+    "name": "Word to Plain Text",
+    "shortDescription": "DOCX to TXT with tables kept readable.",
+    "longDescription": "Convert DOCX to plain text with tables rendered as tab-separated rows. Values only; embedded objects and macros are skipped.",
+    "acceptedMimeTypes": [
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    ],
+    "acceptedExtensions": [
+      ".docx"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "text/plain"
+    ],
+    "outputExtensions": [
+      ".txt"
+    ],
+    "engine": "ooxml-local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "docx-extract-text",
+      "sheet-inspect"
+    ],
+    "formats": "DOCX to TXT",
+    "instructions": [
+      "Select a DOCX file.",
+      "Convert and download TXT."
+    ],
+    "faqs": [
+      [
+        "What happens to images and macros?",
+        "Images are not embedded in TXT output. Macros are never executed."
+      ]
+    ]
+  },
+  {
+    "id": "doc-metadata",
+    "slug": "document/metadata",
+    "category": "document",
+    "name": "Inspect Document Metadata",
+    "shortDescription": "See what a DOCX or XLSX reveals about you.",
+    "longDescription": "Read core and app properties from Office files locally. Shows author, timestamps and macro presence without executing anything.",
+    "acceptedMimeTypes": [
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    ],
+    "acceptedExtensions": [
+      ".docx",
+      ".xlsx"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/json"
+    ],
+    "outputExtensions": [
+      ".json"
+    ],
+    "engine": "ooxml-local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "doc-strip-metadata",
+      "mime-inspect"
+    ],
+    "formats": "DOCX, XLSX",
+    "instructions": [
+      "Select an Office file.",
+      "View the metadata report."
+    ],
+    "faqs": [
+      [
+        "Is anything executed?",
+        "No. Files are inspected as ZIP archives; code never runs."
+      ]
+    ]
+  },
+  {
+    "id": "doc-strip-metadata",
+    "slug": "document/strip-metadata",
+    "category": "document",
+    "name": "Strip Document Metadata",
+    "shortDescription": "Export a clean copy without hidden properties.",
+    "longDescription": "Remove docProps, custom XML and macro parts (vbaProject.bin) from DOCX/XLSX and export a clean copy. Content is preserved; hidden properties are dropped.",
+    "acceptedMimeTypes": [
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    ],
+    "acceptedExtensions": [
+      ".docx",
+      ".xlsx"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    ],
+    "outputExtensions": [
+      ".docx"
+    ],
+    "engine": "ooxml-local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "doc-metadata",
+      "docx-extract-text"
+    ],
+    "formats": "DOCX, XLSX",
+    "instructions": [
+      "Select an Office file.",
+      "Export the cleaned copy."
+    ],
+    "faqs": [
+      [
+        "Are macros removed?",
+        "Yes. vbaProject.bin is dropped and never executed."
+      ]
+    ]
+  },
+  {
+    "id": "doc-preview-print",
+    "slug": "document/preview-print",
+    "category": "document",
+    "name": "Preview and Print Word",
+    "shortDescription": "Readable local preview with print workflow.",
+    "longDescription": "Render DOCX text and tables as a printable HTML page on-device. Approximate styling only; use Print to save as PDF. No remote fonts or resources are loaded.",
+    "acceptedMimeTypes": [
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    ],
+    "acceptedExtensions": [
+      ".docx"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "text/html"
+    ],
+    "outputExtensions": [
+      ".html"
+    ],
+    "engine": "ooxml-local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "docx-extract-text",
+      "docx-to-markdown"
+    ],
+    "formats": "DOCX to HTML print",
+    "instructions": [
+      "Select a DOCX file.",
+      "Preview, then Print / Save as PDF."
+    ],
+    "faqs": [
+      [
+        "Does preview match Word?",
+        "No. Fonts, tables and page breaks are approximate."
+      ]
+    ]
+  },
+  {
+    "id": "sheet-inspect",
+    "slug": "document/workbook-inspect",
+    "category": "document",
+    "name": "Inspect Workbook",
+    "shortDescription": "Sheets, sizes and formula honesty check.",
+    "longDescription": "List sheets, dimensions, cached-vs-formula status, macro parts and external links in an XLSX without recalculating or executing anything.",
+    "acceptedMimeTypes": [
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    ],
+    "acceptedExtensions": [
+      ".xlsx"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/json"
+    ],
+    "outputExtensions": [
+      ".json"
+    ],
+    "engine": "ooxml-local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "xlsx-to-csv",
+      "csv-to-xlsx",
+      "doc-metadata"
+    ],
+    "formats": "XLSX",
+    "instructions": [
+      "Select an XLSX file.",
+      "Read the workbook report."
+    ],
+    "faqs": [
+      [
+        "Are formulas recalculated?",
+        "No. Only cached values are shown. Formulas are never executed."
+      ],
+      [
+        "Do you follow external links?",
+        "No. External references are reported, never fetched."
+      ]
+    ]
+  },
+  {
+    "id": "xlsx-to-csv",
+    "slug": "document/sheet-to-csv",
+    "category": "document",
+    "name": "Sheet to CSV",
+    "shortDescription": "Export one sheet with injection-safe output.",
+    "longDescription": "Export the selected sheet to CSV locally. Values and cached formula results only; formatting, charts and macros are ignored. Safe-export prefixes =, +, -, @ with a leading apostrophe to block spreadsheet formula injection.",
+    "acceptedMimeTypes": [
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    ],
+    "acceptedExtensions": [
+      ".xlsx"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "text/csv"
+    ],
+    "outputExtensions": [
+      ".csv"
+    ],
+    "engine": "ooxml-local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "sheet-inspect",
+      "csv-to-xlsx",
+      "csv-filter"
+    ],
+    "formats": "XLSX to CSV",
+    "instructions": [
+      "Select an XLSX file.",
+      "Choose a sheet and export CSV."
+    ],
+    "faqs": [
+      [
+        "What about formulas?",
+        "Cached results export as values. Nothing is recalculated or run."
+      ],
+      [
+        "Is CSV injection blocked?",
+        "Yes, in safe-export mode (default)."
+      ]
+    ]
+  },
+  {
+    "id": "csv-to-xlsx",
+    "slug": "document/csv-to-sheet",
+    "category": "document",
+    "name": "CSV to Workbook",
+    "shortDescription": "Build an XLSX that keeps text exactly.",
+    "longDescription": "Build a local XLSX from CSV/TSV with every cell stored as text (inline strings). Leading zeros, date-like strings and numeric-looking text are preserved; anything starting with = is stored as text, never as a live formula.",
+    "acceptedMimeTypes": [
+      "text/csv",
+      "text/tab-separated-values"
+    ],
+    "acceptedExtensions": [
+      ".csv",
+      ".tsv",
+      ".txt"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    ],
+    "outputExtensions": [
+      ".xlsx"
+    ],
+    "engine": "ooxml-local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "xlsx-to-csv",
+      "sheet-inspect"
+    ],
+    "formats": "CSV, TSV to XLSX",
+    "instructions": [
+      "Select a CSV file.",
+      "Build and download XLSX."
+    ],
+    "faqs": [
+      [
+        "Will my leading zeros survive?",
+        "Yes. Cells are stored as text with no type inference."
+      ]
+    ]
+  },
+  {
+    "id": "archive-inspect",
+    "slug": "archive/inspect",
+    "category": "archive",
+    "name": "Inspect Archive",
+    "shortDescription": "List contents before you extract.",
+    "longDescription": "List ZIP, TAR, GZIP and TGZ entries with sizes, traversal checks and executable warnings without extracting. 7z/RAR are intentionally unsupported (licensed engines not bundled). Entry limit 1000, 500 MB total, 100x ratio cap.",
+    "acceptedMimeTypes": [
+      "application/zip",
+      "application/x-tar",
+      "application/gzip"
+    ],
+    "acceptedExtensions": [
+      ".zip",
+      ".tar",
+      ".gz",
+      ".tgz",
+      ".tar.gz"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/json"
+    ],
+    "outputExtensions": [
+      ".json"
+    ],
+    "engine": "fflate-local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "archive-extract",
+      "mime-inspect"
+    ],
+    "formats": "ZIP, TAR, GZ, TGZ",
+    "instructions": [
+      "Select an archive.",
+      "Review the contents report."
+    ],
+    "faqs": [
+      [
+        "Do you execute anything?",
+        "Never. Files are listed only."
+      ],
+      [
+        "What about 7z and RAR?",
+        "Not supported locally. We do not claim them."
+      ]
+    ]
+  },
+  {
+    "id": "archive-extract",
+    "slug": "archive/extract",
+    "category": "archive",
+    "name": "Extract Archive Safely",
+    "shortDescription": "Unpack with traversal and bomb guards.",
+    "longDescription": "Extract ZIP/TAR/GZIP/TGZ on-device with entry-count, size, ratio and path-traversal enforcement. Executables are extracted as inert blobs and never run.",
+    "acceptedMimeTypes": [
+      "application/zip",
+      "application/x-tar",
+      "application/gzip"
+    ],
+    "acceptedExtensions": [
+      ".zip",
+      ".tar",
+      ".gz",
+      ".tgz",
+      ".tar.gz"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/octet-stream"
+    ],
+    "outputExtensions": [
+      ".*"
+    ],
+    "engine": "fflate-local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "archive-inspect",
+      "hash-file"
+    ],
+    "formats": "ZIP, TAR, GZ, TGZ",
+    "instructions": [
+      "Select an archive.",
+      "Extract and download files."
+    ],
+    "faqs": [
+      [
+        "What are the limits?",
+        "1000 entries, 500 MB total, 100x compression ratio."
+      ],
+      [
+        "Are extracted apps run?",
+        "No. Never."
+      ]
+    ]
+  },
+  {
+    "id": "csv-filter",
+    "slug": "text/filter-csv",
+    "category": "text",
+    "name": "Filter Spreadsheet Data",
+    "shortDescription": "Search and slice CSV without Excel.",
+    "longDescription": "Filter CSV/TSV rows by text, pick columns and export locally. Quoting, embedded newlines, unicode, missing values and leading zeros are preserved; no silent type rewriting.",
+    "acceptedMimeTypes": [
+      "text/csv",
+      "text/tab-separated-values"
+    ],
+    "acceptedExtensions": [
+      ".csv",
+      ".tsv",
+      ".txt"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "text/csv"
+    ],
+    "outputExtensions": [
+      ".csv"
+    ],
+    "engine": "csv-local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "xlsx-to-csv",
+      "text-search"
+    ],
+    "formats": "CSV, TSV",
+    "instructions": [
+      "Select a CSV file.",
+      "Enter a filter and export."
+    ],
+    "faqs": [
+      [
+        "Is my data retyped?",
+        "No. Everything stays text."
+      ]
+    ]
+  },
+  {
+    "id": "text-search",
+    "slug": "text/search",
+    "category": "text",
+    "name": "Search Large Text",
+    "shortDescription": "Find needles in logs and dumps, fast.",
+    "longDescription": "Search large text files with streaming decode and encoding-uncertainty disclosure. Results are paged (1000 shown) so huge files stay interactive. Nothing leaves the device.",
+    "acceptedMimeTypes": [
+      "text/plain",
+      "text/csv",
+      "application/json",
+      "text/markdown"
+    ],
+    "acceptedExtensions": [
+      ".txt",
+      ".log",
+      ".csv",
+      ".md",
+      ".json"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "text/plain"
+    ],
+    "outputExtensions": [
+      ".txt"
+    ],
+    "engine": "text-local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "csv-filter",
+      "text-diff"
+    ],
+    "formats": "TXT, LOG, CSV, MD, JSON",
+    "instructions": [
+      "Select a text file.",
+      "Enter a search term."
+    ],
+    "faqs": [
+      [
+        "What encodings are supported?",
+        "UTF-8 first; Windows-1252 fallback with uncertainty shown."
+      ]
+    ]
+  },
+  {
+    "id": "text-diff",
+    "slug": "text/compare",
+    "category": "text",
+    "name": "Compare Text Files",
+    "shortDescription": "Diffs and duplicate check, locally.",
+    "longDescription": "Compare two text files line-by-line and report unique lines plus duplicate counts. Values compared as text with no coercion; capped for interactivity.",
+    "acceptedMimeTypes": [
+      "text/plain",
+      "text/csv"
+    ],
+    "acceptedExtensions": [
+      ".txt",
+      ".csv",
+      ".log"
+    ],
+    "supportsMultipleFiles": true,
+    "outputMimeTypes": [
+      "text/plain"
+    ],
+    "outputExtensions": [
+      ".txt"
+    ],
+    "engine": "text-local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "text-search",
+      "csv-filter"
+    ],
+    "formats": "TXT, CSV",
+    "instructions": [
+      "Select exactly two files.",
+      "View the diff output."
+    ],
+    "faqs": [
+      [
+        "How big can files be?",
+        "Up to 100k lines each."
+      ]
+    ]
+  },
+  {
+    "id": "hash-file",
+    "slug": "dev/hash",
+    "category": "dev",
+    "name": "Hash Files",
+    "shortDescription": "SHA-256/384/512 plus CRC32 honesty.",
+    "longDescription": "Compute cryptographic hashes with WebCrypto on-device. Hashes, checksums and encodings are labeled distinctly: SHA for integrity, CRC32 for accidents, base64/hex for representation.",
+    "acceptedMimeTypes": [
+      "application/octet-stream"
+    ],
+    "acceptedExtensions": [
+      ".*"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "text/plain"
+    ],
+    "outputExtensions": [
+      ".txt"
+    ],
+    "engine": "webcrypto-local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "mime-inspect",
+      "hex-view",
+      "base64-tool"
+    ],
+    "formats": "Any file",
+    "instructions": [
+      "Select any file.",
+      "Copy hashes from the output."
+    ],
+    "faqs": [
+      [
+        "What is CRC32 for?",
+        "Accidental corruption, not security. Use SHA for integrity."
+      ]
+    ]
+  },
+  {
+    "id": "hex-view",
+    "slug": "dev/hex-view",
+    "category": "dev",
+    "name": "Hex Inspector",
+    "shortDescription": "Paged hex for big binaries.",
+    "longDescription": "View any file as paged hex (offset + length, default 64 KB) with ASCII sidecar. Virtualized so multi-MB files stay responsive; nothing is executed.",
+    "acceptedMimeTypes": [
+      "application/octet-stream"
+    ],
+    "acceptedExtensions": [
+      ".*"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "text/plain"
+    ],
+    "outputExtensions": [
+      ".txt"
+    ],
+    "engine": "hex-local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "hash-file",
+      "mime-inspect"
+    ],
+    "formats": "Any file",
+    "instructions": [
+      "Select a file.",
+      "Page with offset and length."
+    ],
+    "faqs": [
+      [
+        "Can I view huge files?",
+        "Yes, in pages. We never render the whole file."
+      ]
+    ]
+  },
+  {
+    "id": "base64-tool",
+    "slug": "dev/base64",
+    "category": "dev",
+    "name": "Base64 Encode and Decode",
+    "shortDescription": "Safe local base64, no pasting online.",
+    "longDescription": "Encode any file to base64 text or decode base64 back to bytes on-device. Invalid base64 is rejected with an explanation.",
+    "acceptedMimeTypes": [
+      "application/octet-stream",
+      "text/plain"
+    ],
+    "acceptedExtensions": [
+      ".*",
+      ".b64",
+      ".txt"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "text/plain",
+      "application/octet-stream"
+    ],
+    "outputExtensions": [
+      ".txt",
+      ".bin"
+    ],
+    "engine": "base64-local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "hash-file",
+      "mime-inspect"
+    ],
+    "formats": "Any, B64",
+    "instructions": [
+      "Select a file.",
+      "Choose encode or decode."
+    ],
+    "faqs": [
+      [
+        "Is decoding validated?",
+        "Yes. Bad characters or padding are rejected."
+      ]
+    ]
+  },
+  {
+    "id": "mime-inspect",
+    "slug": "dev/inspect-file",
+    "category": "dev",
+    "name": "Inspect File Signature",
+    "shortDescription": "Magic-bytes truth vs extension.",
+    "longDescription": "Check magic bytes against the extension, flag mismatches and validate formats locally. Files are inspected as bytes and never executed.",
+    "acceptedMimeTypes": [
+      "application/octet-stream"
+    ],
+    "acceptedExtensions": [
+      ".*"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/json"
+    ],
+    "outputExtensions": [
+      ".json"
+    ],
+    "engine": "sig-local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "hash-file",
+      "hex-view",
+      "archive-inspect"
+    ],
+    "formats": "Any file",
+    "instructions": [
+      "Select any file.",
+      "Read the inspection report."
+    ],
+    "faqs": [
+      [
+        "Do you run the file?",
+        "Never. Inspection only."
+      ]
+    ]
+  },
+  {
+    "id": "ai-upscale",
+    "slug": "ai/upscale",
+    "category": "ai",
+    "name": "Upscale Image",
+    "shortDescription": "Enlarge a PNG up to 4x on your device. New detail is inferred, not recovered.",
+    "longDescription": "Scale a PNG image by 2x or 4x entirely in your browser using CPU interpolation with tiled processing. Transparency is preserved. Be aware: the added pixels are mathematically inferred - this tool cannot recover detail that was never in the original.",
+    "acceptedMimeTypes": [
+      "image/png"
+    ],
+    "acceptedExtensions": [
+      ".png"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "image/png"
+    ],
+    "outputExtensions": [
+      ".png"
+    ],
+    "engine": "ai-local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "ai-object-remove",
+      "image-resize",
+      "image-compress"
+    ],
+    "formats": "PNG",
+    "instructions": [
+      "Select one PNG file.",
+      "Choose 2x or 4x and an interpolation method.",
+      "Upscale and save the larger PNG to your device."
+    ],
+    "faqs": [
+      [
+        "Is this real AI super-resolution?",
+        "No. This bounded build uses high-quality CPU interpolation, not a neural model. Added detail is inferred mathematically, never recovered."
+      ],
+      [
+        "Are my images uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ]
+    ]
+  },
+  {
+    "id": "ai-object-remove",
+    "slug": "ai/object-remove",
+    "category": "ai",
+    "name": "Remove Object",
+    "shortDescription": "Paint a mask over an unwanted area and fill it locally. Results are reconstructions.",
+    "longDescription": "Paint over the area to remove, then fill it with a locally computed reconstruction from surrounding pixels. Tiled so bounded sizes stay interactive. The filled region is generated - it will not match what was originally there.",
+    "acceptedMimeTypes": [
+      "image/png"
+    ],
+    "acceptedExtensions": [
+      ".png"
+    ],
+    "supportsMultipleFiles": true,
+    "outputMimeTypes": [
+      "image/png"
+    ],
+    "outputExtensions": [
+      ".png"
+    ],
+    "engine": "ai-local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "ai-upscale",
+      "image-blur-pixelate",
+      "image-crop"
+    ],
+    "formats": "PNG image + PNG mask",
+    "instructions": [
+      "Select one PNG image.",
+      "Paint the mask over the area to remove, or attach a mask PNG as a second file.",
+      "Remove and save the reconstructed PNG."
+    ],
+    "faqs": [
+      [
+        "Will the fill look like the original scene?",
+        "No. The area is reconstructed from neighbouring pixels. Treat it as a plausible patch, not a recovery."
+      ],
+      [
+        "Are my images uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ]
+    ]
+  },
+  {
+    "id": "ai-doc-search",
+    "slug": "ai/doc-search",
+    "category": "ai",
+    "name": "Search Documents",
+    "shortDescription": "Search across local text files with capped, explainable matches.",
+    "longDescription": "Search one or more local text files for a query and get a JSON report with line, column and excerpt context per match. The first 1000 matches are shown so large files stay interactive. Encoding uncertainty is reported, never hidden.",
+    "acceptedMimeTypes": [
+      "text/plain",
+      "text/markdown",
+      "text/csv",
+      "application/json"
+    ],
+    "acceptedExtensions": [
+      ".txt",
+      ".md",
+      ".csv",
+      ".log",
+      ".json",
+      ".text"
+    ],
+    "supportsMultipleFiles": true,
+    "outputMimeTypes": [
+      "application/json"
+    ],
+    "outputExtensions": [
+      ".json"
+    ],
+    "engine": "ai-local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "ai-doc-summarize",
+      "ai-doc-classify",
+      "text-search"
+    ],
+    "formats": "TXT, MD, CSV, LOG, JSON",
+    "instructions": [
+      "Select one or more text files.",
+      "Enter the search term and options.",
+      "Run and save the JSON match report."
+    ],
+    "faqs": [
+      [
+        "Is this semantic search?",
+        "No. This is exact substring search over locally extracted text, with honest hit caps."
+      ],
+      [
+        "Are my documents uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ]
+    ]
+  },
+  {
+    "id": "ai-doc-summarize",
+    "slug": "ai/doc-summarize",
+    "category": "ai",
+    "name": "Summarize Document",
+    "shortDescription": "Extractive local summary with source references. Generated, not guaranteed.",
+    "longDescription": "Build an extractive summary from your own text files on-device: the top sentences by word-frequency scoring, each with a source reference. The output is generated and may miss nuance - verify against the source before relying on it.",
+    "acceptedMimeTypes": [
+      "text/plain",
+      "text/markdown",
+      "application/json"
+    ],
+    "acceptedExtensions": [
+      ".txt",
+      ".md",
+      ".log",
+      ".json",
+      ".text"
+    ],
+    "supportsMultipleFiles": true,
+    "outputMimeTypes": [
+      "text/markdown"
+    ],
+    "outputExtensions": [
+      ".md"
+    ],
+    "engine": "ai-local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "ai-doc-search",
+      "ai-doc-classify",
+      "docx-extract-text"
+    ],
+    "formats": "TXT, MD, LOG, JSON",
+    "instructions": [
+      "Select one or more text files.",
+      "Choose how many sentences to keep.",
+      "Run and save the Markdown summary with source references."
+    ],
+    "faqs": [
+      [
+        "Is the summary factually guaranteed?",
+        "No. It is an extractive, frequency-based selection - a starting point, not a verified abstract."
+      ],
+      [
+        "Are my documents uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ]
+    ]
+  },
+  {
+    "id": "ai-doc-classify",
+    "slug": "ai/doc-classify",
+    "category": "ai",
+    "name": "Classify Document",
+    "shortDescription": "Rule-based local labels with matched terms. Transparent, not ML.",
+    "longDescription": "Label local text files using transparent keyword rules (invoice, receipt, resume, contract and more). Every label lists the terms that triggered it and a heuristic confidence. This is rule matching, not a trained model.",
+    "acceptedMimeTypes": [
+      "text/plain",
+      "text/markdown",
+      "application/json"
+    ],
+    "acceptedExtensions": [
+      ".txt",
+      ".md",
+      ".log",
+      ".json",
+      ".text"
+    ],
+    "supportsMultipleFiles": true,
+    "outputMimeTypes": [
+      "application/json"
+    ],
+    "outputExtensions": [
+      ".json"
+    ],
+    "engine": "ai-local",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "ai-doc-search",
+      "ai-doc-summarize",
+      "csv-filter"
+    ],
+    "formats": "TXT, MD, LOG, JSON",
+    "instructions": [
+      "Select one or more text files.",
+      "Run classification.",
+      "Save the JSON report with labels and matched terms."
+    ],
+    "faqs": [
+      [
+        "Is this a machine-learning classifier?",
+        "No. Labels come from visible keyword rules, so every result is explainable."
+      ],
+      [
+        "Are my documents uploaded?",
+        "No. Files stay in this browser and are processed on your device."
+      ]
+    ]
+  }
+]

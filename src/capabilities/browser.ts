@@ -1,0 +1,1 @@
+export function capabilities() { return { webCodecs: 'VideoEncoder' in globalThis, offscreenCanvas: 'OffscreenCanvas' in globalThis, sharedArrayBuffer: 'SharedArrayBuffer' in globalThis, crossOriginIsolated: globalThis.crossOriginIsolated, opfs: !!navigator.storage?.getDirectory, fileSystemAccess: 'showSaveFilePicker' in globalThis, webAssembly: 'WebAssembly' in globalThis }; }
