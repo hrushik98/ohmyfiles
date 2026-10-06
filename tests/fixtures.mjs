@@ -1,8 +1,116 @@
-import {execFileSync} from 'node:child_process';
-import {PDFDocument} from 'pdf-lib';import {createCanvas} from '@napi-rs/canvas';import {mkdir,writeFile} from 'node:fs/promises';
-await mkdir('tests/fixtures',{recursive:true});
-for(const [name,count]of [['one',2],['two',3]]){const doc=await PDFDocument.create();for(let i=0;i<count;i++){const p=doc.addPage([300,200]);p.drawText(`PRIVATE_FIXTURE_${name}_${i}`,{x:30,y:100,size:12});}await writeFile(`tests/fixtures/${name}.pdf`,await doc.save());}
-const canvas=createCanvas(1920,1080);const ctx=canvas.getContext('2d');ctx.fillStyle='#a5c859';ctx.fillRect(0,0,960,1080);ctx.fillStyle='#7439a7';ctx.fillRect(960,0,960,1080);await writeFile('tests/fixtures/私密-image.png',canvas.toBuffer('image/png'));
-const rate=44100;const seconds=10;const samples=rate*seconds;const wav=Buffer.alloc(44+samples*2);wav.write('RIFF');wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(rate,24);wav.writeUInt32LE(rate*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(samples*2,40);for(let i=0;i<samples;i++)wav.writeInt16LE(Math.round(Math.sin(i/rate*440*Math.PI*2)*10000),44+i*2);await writeFile('tests/fixtures/private-audio.wav',wav);await writeFile('tests/fixtures/corrupted.pdf','NOT_A_PDF_PRIVATE');await writeFile('tests/fixtures/empty.pdf','');
+import { createCanvas } from '@napi-rs/canvas';
+import { zipSync, strToU8, unzipSync } from 'fflate';
+import { PDFDocument } from 'pdf-lib';
+import { execFileSync } from 'node:child_process';
+import { mkdir, writeFile } from 'node:fs/promises';
 
-execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc=size=640x360:rate=24','-i','tests/fixtures/private-audio.wav','-t','2','-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac','-y','tests/fixtures/private-video.mp4']);
+const dir = 'tests/fixtures';
+await mkdir(dir, { recursive: true });
+
+for (const [name, pageCount] of [['one', 2], ['two', 3]]) {
+  const pdf = await PDFDocument.create();
+  for (let index = 0; index < pageCount; index += 1) {
+    const page = pdf.addPage([300, 200]);
+    page.drawText(`PRIVATE_FIXTURE_${name}_${index}`, { x: 30, y: 100, size: 12 });
+  }
+  await writeFile(`${dir}/${name}.pdf`, await pdf.save());
+}
+
+const imageCanvas = createCanvas(1920, 1080);
+const imageContext = imageCanvas.getContext('2d');
+imageContext.fillStyle = '#a5c859';
+imageContext.fillRect(0, 0, 960, 1080);
+imageContext.fillStyle = '#7439a7';
+imageContext.fillRect(960, 0, 960, 1080);
+await writeFile(`${dir}/私密-image.png`, imageCanvas.toBuffer('image/png'));
+
+const aiCanvas = createCanvas(32, 32);
+const aiContext = aiCanvas.getContext('2d');
+aiContext.fillStyle = '#f7f6ef';
+aiContext.fillRect(0, 0, 32, 32);
+aiContext.fillStyle = '#4b6c42';
+aiContext.fillRect(5, 5, 22, 22);
+aiContext.fillStyle = '#d8e2c4';
+aiContext.fillRect(9, 9, 14, 14);
+await writeFile(`${dir}/ai-src.png`, aiCanvas.toBuffer('image/png'));
+
+const maskCanvas = createCanvas(32, 32);
+const maskContext = maskCanvas.getContext('2d');
+maskContext.fillStyle = '#000';
+maskContext.fillRect(0, 0, 32, 32);
+maskContext.fillStyle = '#fff';
+maskContext.fillRect(10, 7, 12, 18);
+await writeFile(`${dir}/ai-mask.png`, maskCanvas.toBuffer('image/png'));
+
+const sampleRate = 44100;
+const audioSeconds = 10;
+const sampleCount = sampleRate * audioSeconds;
+const wav = Buffer.alloc(44 + sampleCount * 2);
+wav.write('RIFF');
+wav.writeUInt32LE(wav.length - 8, 4);
+wav.write('WAVEfmt ', 8);
+wav.writeUInt32LE(16, 16);
+wav.writeUInt16LE(1, 20);
+wav.writeUInt16LE(1, 22);
+wav.writeUInt32LE(sampleRate, 24);
+wav.writeUInt32LE(sampleRate * 2, 28);
+wav.writeUInt16LE(2, 32);
+wav.writeUInt16LE(16, 34);
+wav.write('data', 36);
+wav.writeUInt32LE(sampleCount * 2, 40);
+for (let index = 0; index < sampleCount; index += 1) {
+  const value = Math.sin((index / sampleRate) * 440 * Math.PI * 2) * 10000;
+  wav.writeInt16LE(Math.round(value), 44 + index * 2);
+}
+await writeFile(`${dir}/private-audio.wav`, wav);
+
+const docx = {
+  '[Content_Types].xml': strToU8(`<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`),
+  '_rels/.rels': strToU8(`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`),
+  'word/document.xml': strToU8(`<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Private Fixture Title</w:t></w:r></w:p><w:p><w:r><w:t>Hello world</w:t></w:r></w:p><w:sectPr/></w:body></w:document>`),
+};
+await writeFile(`${dir}/sample.docx`, zipSync(docx));
+
+const xlsx = {
+  '[Content_Types].xml': strToU8(`<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`),
+  '_rels/.rels': strToU8(`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`),
+  'xl/workbook.xml': strToU8(`<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>`),
+  'xl/_rels/workbook.xml.rels': strToU8(`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`),
+  'xl/worksheets/sheet1.xml': strToU8(`<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Name</t></is></c><c r="B1" t="inlineStr"><is><t>Code</t></is></c><c r="C1" t="inlineStr"><is><t>Note</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>alice</t></is></c><c r="B2" t="inlineStr"><is><t>00123</t></is></c><c r="C2" t="inlineStr"><is><t>hello, world</t></is></c></row><row r="3"><c r="A3" t="inlineStr"><is><t>bob</t></is></c><c r="B3" t="inlineStr"><is><t>=2+2</t></is></c><c r="C3" t="inlineStr"><is><t>fixture</t></is></c></row></sheetData></worksheet>`),
+};
+await writeFile(`${dir}/sample.xlsx`, zipSync(xlsx));
+
+const sampleArchive = zipSync({
+  'hello.txt': strToU8('Hello from a local archive fixture.'),
+  'notes/readme.txt': strToU8('Two entries, no network content.'),
+});
+const unsafeArchive = zipSync({ '../evil.txt': strToU8('Path traversal fixture.') });
+if (!Object.hasOwn(unzipSync(unsafeArchive), '../evil.txt')) {
+  throw new Error('The generated unsafe archive lost its traversal path.');
+}
+await writeFile(`${dir}/sample.zip`, sampleArchive);
+await writeFile(`${dir}/evil.zip`, unsafeArchive);
+
+await writeFile(`${dir}/sample.txt`, 'INFO: warm start\nERROR: failed request\nL2: retain line index\nA final normal line.\n');
+await writeFile(`${dir}/sample.csv`, 'name,code,note\nalice,00123,"hello, world"\nbob,00200,ready\n');
+await writeFile(`${dir}/ai-doc.txt`, 'Invoice 1001\nAmount due: 125 dollars\nThe invoice is ready for review.\nCustomer: Example Co.\n');
+await writeFile(`${dir}/corrupted.pdf`, 'NOT_A_PDF_PRIVATE');
+await writeFile(`${dir}/empty.pdf`, '');
+
+execFileSync('ffmpeg', [
+  '-hide_banner', '-loglevel', 'error',
+  '-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=24',
+  '-i', `${dir}/private-audio.wav`, '-t', '2',
+  '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-y', `${dir}/private-video.mp4`,
+]);
+
+const expected = [
+  'ai-doc.txt', 'ai-mask.png', 'ai-src.png', 'corrupted.pdf', 'empty.pdf', 'evil.zip',
+  'one.pdf', 'private-audio.wav', 'private-video.mp4', 'sample.csv', 'sample.docx',
+  'sample.txt', 'sample.xlsx', 'sample.zip', 'two.pdf', '私密-image.png',
+];
+for (const name of expected) {
+  const file = await import('node:fs/promises').then(({ stat }) => stat(`${dir}/${name}`));
+  if (!file.size && name !== 'empty.pdf') throw new Error(`Fixture ${name} was generated empty.`);
+}
+console.log(`Generated ${expected.length} browser-test fixtures.`);
