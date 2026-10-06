@@ -1,0 +1,892 @@
+{
+  "total_duration_s": 35.109,
+  "width": 1080,
+  "height": 1920,
+  "groups": [
+    {
+      "id": "caption-group-0",
+      "frame": 1,
+      "start": 0.06,
+      "end": 0.38,
+      "text": "Need a",
+      "words": [
+        {
+          "id": "caption-word-0-0",
+          "text": "Need",
+          "start": 0.06,
+          "end": 0.29
+        },
+        {
+          "id": "caption-word-0-1",
+          "text": "a",
+          "start": 0.29,
+          "end": 0.38
+        }
+      ]
+    },
+    {
+      "id": "caption-group-1",
+      "frame": 1,
+      "start": 0.38,
+      "end": 1.38,
+      "text": "file fixed fast",
+      "words": [
+        {
+          "id": "caption-word-1-0",
+          "text": "file",
+          "start": 0.38,
+          "end": 0.64
+        },
+        {
+          "id": "caption-word-1-1",
+          "text": "fixed",
+          "start": 0.73,
+          "end": 0.92
+        },
+        {
+          "id": "caption-word-1-2",
+          "text": "fast",
+          "start": 1.03,
+          "end": 1.28
+        }
+      ]
+    },
+    {
+      "id": "caption-group-2",
+      "frame": 1,
+      "start": 1.38,
+      "end": 2.08,
+      "text": "without sending",
+      "words": [
+        {
+          "id": "caption-word-2-0",
+          "text": "without",
+          "start": 1.38,
+          "end": 1.7
+        },
+        {
+          "id": "caption-word-2-1",
+          "text": "sending",
+          "start": 1.72,
+          "end": 2.08
+        }
+      ]
+    },
+    {
+      "id": "caption-group-3",
+      "frame": 1,
+      "start": 2.08,
+      "end": 2.76,
+      "text": "it anywhere?",
+      "words": [
+        {
+          "id": "caption-word-3-0",
+          "text": "it",
+          "start": 2.08,
+          "end": 2.18
+        },
+        {
+          "id": "caption-word-3-1",
+          "text": "anywhere?",
+          "start": 2.18,
+          "end": 2.64
+        }
+      ]
+    },
+    {
+      "id": "caption-group-4",
+      "frame": 2,
+      "start": 2.909,
+      "end": 3.359,
+      "text": "Meet Oh",
+      "words": [
+        {
+          "id": "caption-word-4-0",
+          "text": "Meet",
+          "start": 2.909,
+          "end": 3.129
+        },
+        {
+          "id": "caption-word-4-1",
+          "text": "Oh",
+          "start": 3.199,
+          "end": 3.359
+        }
+      ]
+    },
+    {
+      "id": "caption-group-5",
+      "frame": 2,
+      "start": 3.359,
+      "end": 4.159,
+      "text": "My Files,",
+      "words": [
+        {
+          "id": "caption-word-5-0",
+          "text": "My",
+          "start": 3.359,
+          "end": 3.519
+        },
+        {
+          "id": "caption-word-5-1",
+          "text": "Files,",
+          "start": 3.519,
+          "end": 4.099
+        }
+      ]
+    },
+    {
+      "id": "caption-group-6",
+      "frame": 2,
+      "start": 4.159,
+      "end": 4.659,
+      "text": "your private",
+      "words": [
+        {
+          "id": "caption-word-6-0",
+          "text": "your",
+          "start": 4.159,
+          "end": 4.239
+        },
+        {
+          "id": "caption-word-6-1",
+          "text": "private",
+          "start": 4.329,
+          "end": 4.659
+        }
+      ]
+    },
+    {
+      "id": "caption-group-7",
+      "frame": 2,
+      "start": 4.659,
+      "end": 5.189,
+      "text": "toolkit for",
+      "words": [
+        {
+          "id": "caption-word-7-0",
+          "text": "toolkit",
+          "start": 4.659,
+          "end": 4.999
+        },
+        {
+          "id": "caption-word-7-1",
+          "text": "for",
+          "start": 5.079,
+          "end": 5.189
+        }
+      ]
+    },
+    {
+      "id": "caption-group-8",
+      "frame": 2,
+      "start": 5.189,
+      "end": 5.599,
+      "text": "the files",
+      "words": [
+        {
+          "id": "caption-word-8-0",
+          "text": "the",
+          "start": 5.189,
+          "end": 5.339
+        },
+        {
+          "id": "caption-word-8-1",
+          "text": "files",
+          "start": 5.339,
+          "end": 5.589
+        }
+      ]
+    },
+    {
+      "id": "caption-group-9",
+      "frame": 2,
+      "start": 5.599,
+      "end": 6.019,
+      "text": "you use",
+      "words": [
+        {
+          "id": "caption-word-9-0",
+          "text": "you",
+          "start": 5.599,
+          "end": 5.719
+        },
+        {
+          "id": "caption-word-9-1",
+          "text": "use",
+          "start": 5.719,
+          "end": 5.939
+        }
+      ]
+    },
+    {
+      "id": "caption-group-10",
+      "frame": 2,
+      "start": 6.019,
+      "end": 6.669,
+      "text": "every day.",
+      "words": [
+        {
+          "id": "caption-word-10-0",
+          "text": "every",
+          "start": 6.019,
+          "end": 6.239
+        },
+        {
+          "id": "caption-word-10-1",
+          "text": "day.",
+          "start": 6.239,
+          "end": 6.549
+        }
+      ]
+    },
+    {
+      "id": "caption-group-11",
+      "frame": 3,
+      "start": 6.913,
+      "end": 8.673,
+      "text": "Merge PDFs.",
+      "words": [
+        {
+          "id": "caption-word-11-0",
+          "text": "Merge",
+          "start": 6.913,
+          "end": 7.843
+        },
+        {
+          "id": "caption-word-11-1",
+          "text": "PDFs.",
+          "start": 7.843,
+          "end": 8.633
+        }
+      ]
+    },
+    {
+      "id": "caption-group-12",
+      "frame": 3,
+      "start": 8.673,
+      "end": 10.013,
+      "text": "Secure a document.",
+      "words": [
+        {
+          "id": "caption-word-12-0",
+          "text": "Secure",
+          "start": 8.673,
+          "end": 9.063
+        },
+        {
+          "id": "caption-word-12-1",
+          "text": "a",
+          "start": 9.073,
+          "end": 9.143
+        },
+        {
+          "id": "caption-word-12-2",
+          "text": "document.",
+          "start": 9.143,
+          "end": 9.973
+        }
+      ]
+    },
+    {
+      "id": "caption-group-13",
+      "frame": 3,
+      "start": 10.013,
+      "end": 10.283,
+      "text": "Turn a",
+      "words": [
+        {
+          "id": "caption-word-13-0",
+          "text": "Turn",
+          "start": 10.013,
+          "end": 10.223
+        },
+        {
+          "id": "caption-word-13-1",
+          "text": "a",
+          "start": 10.223,
+          "end": 10.283
+        }
+      ]
+    },
+    {
+      "id": "caption-group-14",
+      "frame": 3,
+      "start": 10.283,
+      "end": 10.833,
+      "text": "page into",
+      "words": [
+        {
+          "id": "caption-word-14-0",
+          "text": "page",
+          "start": 10.283,
+          "end": 10.533
+        },
+        {
+          "id": "caption-word-14-1",
+          "text": "into",
+          "start": 10.533,
+          "end": 10.753
+        }
+      ]
+    },
+    {
+      "id": "caption-group-15",
+      "frame": 3,
+      "start": 10.833,
+      "end": 11.833,
+      "text": "a clean image.",
+      "words": [
+        {
+          "id": "caption-word-15-0",
+          "text": "a",
+          "start": 10.833,
+          "end": 10.843
+        },
+        {
+          "id": "caption-word-15-1",
+          "text": "clean",
+          "start": 10.843,
+          "end": 10.963
+        },
+        {
+          "id": "caption-word-15-2",
+          "text": "image.",
+          "start": 11.093,
+          "end": 11.713
+        }
+      ]
+    },
+    {
+      "id": "caption-group-16",
+      "frame": 4,
+      "start": 11.882,
+      "end": 13.512,
+      "text": "resize images,",
+      "words": [
+        {
+          "id": "caption-word-16-0",
+          "text": "resize",
+          "start": 11.882,
+          "end": 12.592
+        },
+        {
+          "id": "caption-word-16-1",
+          "text": "images,",
+          "start": 12.592,
+          "end": 13.502
+        }
+      ]
+    },
+    {
+      "id": "caption-group-17",
+      "frame": 4,
+      "start": 13.512,
+      "end": 14.742,
+      "text": "strip metadata,",
+      "words": [
+        {
+          "id": "caption-word-17-0",
+          "text": "strip",
+          "start": 13.512,
+          "end": 13.912
+        },
+        {
+          "id": "caption-word-17-1",
+          "text": "metadata,",
+          "start": 13.912,
+          "end": 14.722
+        }
+      ]
+    },
+    {
+      "id": "caption-group-18",
+      "frame": 4,
+      "start": 14.742,
+      "end": 15.122,
+      "text": "share a",
+      "words": [
+        {
+          "id": "caption-word-18-0",
+          "text": "share",
+          "start": 14.742,
+          "end": 15.012
+        },
+        {
+          "id": "caption-word-18-1",
+          "text": "a",
+          "start": 15.012,
+          "end": 15.072
+        }
+      ]
+    },
+    {
+      "id": "caption-group-19",
+      "frame": 4,
+      "start": 15.122,
+      "end": 16.242,
+      "text": "cleaner copy.",
+      "words": [
+        {
+          "id": "caption-word-19-0",
+          "text": "cleaner",
+          "start": 15.122,
+          "end": 15.662
+        },
+        {
+          "id": "caption-word-19-1",
+          "text": "copy.",
+          "start": 15.662,
+          "end": 16.122
+        }
+      ]
+    },
+    {
+      "id": "caption-group-20",
+      "frame": 5,
+      "start": 16.394,
+      "end": 17.604,
+      "text": "Trim Audio,",
+      "words": [
+        {
+          "id": "caption-word-20-0",
+          "text": "Trim",
+          "start": 16.394,
+          "end": 16.734
+        },
+        {
+          "id": "caption-word-20-1",
+          "text": "Audio,",
+          "start": 16.734,
+          "end": 17.604
+        }
+      ]
+    },
+    {
+      "id": "caption-group-21",
+      "frame": 5,
+      "start": 17.604,
+      "end": 19.254,
+      "text": "Change Formats.",
+      "words": [
+        {
+          "id": "caption-word-21-0",
+          "text": "Change",
+          "start": 17.604,
+          "end": 18.294
+        },
+        {
+          "id": "caption-word-21-1",
+          "text": "Formats.",
+          "start": 18.294,
+          "end": 19.134
+        }
+      ]
+    },
+    {
+      "id": "caption-group-22",
+      "frame": 5,
+      "start": 19.274,
+      "end": 19.554,
+      "text": "Keep the",
+      "words": [
+        {
+          "id": "caption-word-22-0",
+          "text": "Keep",
+          "start": 19.274,
+          "end": 19.374
+        },
+        {
+          "id": "caption-word-22-1",
+          "text": "the",
+          "start": 19.374,
+          "end": 19.554
+        }
+      ]
+    },
+    {
+      "id": "caption-group-23",
+      "frame": 5,
+      "start": 19.554,
+      "end": 20.554,
+      "text": "moment you actually",
+      "words": [
+        {
+          "id": "caption-word-23-0",
+          "text": "moment",
+          "start": 19.554,
+          "end": 19.844
+        },
+        {
+          "id": "caption-word-23-1",
+          "text": "you",
+          "start": 19.844,
+          "end": 20.314
+        },
+        {
+          "id": "caption-word-23-2",
+          "text": "actually",
+          "start": 20.314,
+          "end": 20.554
+        }
+      ]
+    },
+    {
+      "id": "caption-group-24",
+      "frame": 5,
+      "start": 20.554,
+      "end": 21.094,
+      "text": "need.",
+      "words": [
+        {
+          "id": "caption-word-24-0",
+          "text": "need.",
+          "start": 20.554,
+          "end": 20.974
+        }
+      ]
+    },
+    {
+      "id": "caption-group-25",
+      "frame": 6,
+      "start": 21.257,
+      "end": 22.407,
+      "text": "Compress video with",
+      "words": [
+        {
+          "id": "caption-word-25-0",
+          "text": "Compress",
+          "start": 21.257,
+          "end": 21.757
+        },
+        {
+          "id": "caption-word-25-1",
+          "text": "video",
+          "start": 21.757,
+          "end": 22.117
+        },
+        {
+          "id": "caption-word-25-2",
+          "text": "with",
+          "start": 22.117,
+          "end": 22.407
+        }
+      ]
+    },
+    {
+      "id": "caption-group-26",
+      "frame": 6,
+      "start": 22.407,
+      "end": 22.877,
+      "text": "control",
+      "words": [
+        {
+          "id": "caption-word-26-0",
+          "text": "control",
+          "start": 22.407,
+          "end": 22.757
+        }
+      ]
+    },
+    {
+      "id": "caption-group-27",
+      "frame": 6,
+      "start": 23.037,
+      "end": 23.337,
+      "text": "right in",
+      "words": [
+        {
+          "id": "caption-word-27-0",
+          "text": "right",
+          "start": 23.037,
+          "end": 23.257
+        },
+        {
+          "id": "caption-word-27-1",
+          "text": "in",
+          "start": 23.257,
+          "end": 23.337
+        }
+      ]
+    },
+    {
+      "id": "caption-group-28",
+      "frame": 6,
+      "start": 23.337,
+      "end": 23.777,
+      "text": "the browser",
+      "words": [
+        {
+          "id": "caption-word-28-0",
+          "text": "the",
+          "start": 23.337,
+          "end": 23.377
+        },
+        {
+          "id": "caption-word-28-1",
+          "text": "browser",
+          "start": 23.377,
+          "end": 23.777
+        }
+      ]
+    },
+    {
+      "id": "caption-group-29",
+      "frame": 6,
+      "start": 23.777,
+      "end": 24.377,
+      "text": "you already",
+      "words": [
+        {
+          "id": "caption-word-29-0",
+          "text": "you",
+          "start": 23.777,
+          "end": 23.947
+        },
+        {
+          "id": "caption-word-29-1",
+          "text": "already",
+          "start": 24.067,
+          "end": 24.377
+        }
+      ]
+    },
+    {
+      "id": "caption-group-30",
+      "frame": 6,
+      "start": 24.377,
+      "end": 25.137,
+      "text": "have open.",
+      "words": [
+        {
+          "id": "caption-word-30-0",
+          "text": "have",
+          "start": 24.377,
+          "end": 24.627
+        },
+        {
+          "id": "caption-word-30-1",
+          "text": "open.",
+          "start": 24.627,
+          "end": 25.017
+        }
+      ]
+    },
+    {
+      "id": "caption-group-31",
+      "frame": 7,
+      "start": 25.287,
+      "end": 25.607,
+      "text": "Choose a",
+      "words": [
+        {
+          "id": "caption-word-31-0",
+          "text": "Choose",
+          "start": 25.287,
+          "end": 25.557
+        },
+        {
+          "id": "caption-word-31-1",
+          "text": "a",
+          "start": 25.557,
+          "end": 25.577
+        }
+      ]
+    },
+    {
+      "id": "caption-group-32",
+      "frame": 7,
+      "start": 25.607,
+      "end": 26.007,
+      "text": "tool,",
+      "words": [
+        {
+          "id": "caption-word-32-0",
+          "text": "tool,",
+          "start": 25.607,
+          "end": 25.927
+        }
+      ]
+    },
+    {
+      "id": "caption-group-33",
+      "frame": 7,
+      "start": 26.007,
+      "end": 26.797,
+      "text": "work locally,",
+      "words": [
+        {
+          "id": "caption-word-33-0",
+          "text": "work",
+          "start": 26.007,
+          "end": 26.157
+        },
+        {
+          "id": "caption-word-33-1",
+          "text": "locally,",
+          "start": 26.157,
+          "end": 26.697
+        }
+      ]
+    },
+    {
+      "id": "caption-group-34",
+      "frame": 7,
+      "start": 26.797,
+      "end": 28.137,
+      "text": "download your result.",
+      "words": [
+        {
+          "id": "caption-word-34-0",
+          "text": "download",
+          "start": 26.797,
+          "end": 27.277
+        },
+        {
+          "id": "caption-word-34-1",
+          "text": "your",
+          "start": 27.277,
+          "end": 27.567
+        },
+        {
+          "id": "caption-word-34-2",
+          "text": "result.",
+          "start": 27.567,
+          "end": 28.057
+        }
+      ]
+    },
+    {
+      "id": "caption-group-35",
+      "frame": 7,
+      "start": 28.137,
+      "end": 29.337,
+      "text": "No cloud upload.",
+      "words": [
+        {
+          "id": "caption-word-35-0",
+          "text": "No",
+          "start": 28.137,
+          "end": 28.177
+        },
+        {
+          "id": "caption-word-35-1",
+          "text": "cloud",
+          "start": 28.197,
+          "end": 28.557
+        },
+        {
+          "id": "caption-word-35-2",
+          "text": "upload.",
+          "start": 28.557,
+          "end": 29.217
+        }
+      ]
+    },
+    {
+      "id": "caption-group-36",
+      "frame": 8,
+      "start": 29.4,
+      "end": 30.41,
+      "text": "No account,",
+      "words": [
+        {
+          "id": "caption-word-36-0",
+          "text": "No",
+          "start": 29.4,
+          "end": 29.54
+        },
+        {
+          "id": "caption-word-36-1",
+          "text": "account,",
+          "start": 29.54,
+          "end": 30.41
+        }
+      ]
+    },
+    {
+      "id": "caption-group-37",
+      "frame": 8,
+      "start": 30.41,
+      "end": 31.56,
+      "text": "no upload.",
+      "words": [
+        {
+          "id": "caption-word-37-0",
+          "text": "no",
+          "start": 30.41,
+          "end": 30.59
+        },
+        {
+          "id": "caption-word-37-1",
+          "text": "upload.",
+          "start": 30.59,
+          "end": 31.51
+        }
+      ]
+    },
+    {
+      "id": "caption-group-38",
+      "frame": 8,
+      "start": 31.56,
+      "end": 32.16,
+      "text": "Your files",
+      "words": [
+        {
+          "id": "caption-word-38-0",
+          "text": "Your",
+          "start": 31.56,
+          "end": 31.78
+        },
+        {
+          "id": "caption-word-38-1",
+          "text": "files",
+          "start": 31.81,
+          "end": 32.04
+        }
+      ]
+    },
+    {
+      "id": "caption-group-39",
+      "frame": 8,
+      "start": 32.32,
+      "end": 33.01,
+      "text": "stay yours.",
+      "words": [
+        {
+          "id": "caption-word-39-0",
+          "text": "stay",
+          "start": 32.32,
+          "end": 32.43
+        },
+        {
+          "id": "caption-word-39-1",
+          "text": "yours.",
+          "start": 32.43,
+          "end": 32.89
+        }
+      ]
+    },
+    {
+      "id": "caption-group-40",
+      "frame": 8,
+      "start": 33.08,
+      "end": 35.07,
+      "text": "Try OhMyFiles",
+      "words": [
+        {
+          "id": "caption-word-40-0",
+          "text": "Try",
+          "start": 33.08,
+          "end": 33.34
+        },
+        {
+          "id": "caption-word-40-1",
+          "text": "OhMyFiles",
+          "start": 33.34,
+          "end": 34.95
+        }
+      ]
+    }
+  ]
+}

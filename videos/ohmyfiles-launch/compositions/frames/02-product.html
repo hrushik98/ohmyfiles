@@ -1,0 +1,59 @@
+<template>
+<style>
+
+@font-face{font-family:"DM Sans";src:url("assets/fonts/captured-dm-sans-latin-400-normal-CW0RaeGs.woff2") format("woff2");font-weight:400;font-style:normal;font-display:block}
+@font-face{font-family:"DM Sans";src:url("assets/fonts/captured-dm-sans-latin-600-normal-Aqo67rzb.woff2") format("woff2");font-weight:600;font-style:normal;font-display:block}
+@font-face{font-family:"Manrope";src:url("assets/fonts/captured-manrope-latin-600-normal-4f0koTD-.woff2") format("woff2");font-weight:600;font-style:normal;font-display:block}
+
+*{box-sizing:border-box}
+#root{position:relative;width:100%;height:100%;overflow:hidden;color:#292C26;font-family:"DM Sans",sans-serif}
+.clip{position:absolute;inset:0}
+.f-bg{background:#F8F9F5}
+.eyebrow{font:600 26px/1.15 "Manrope",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#4A581C}
+.display{font:600 106px/.96 "DM Sans",sans-serif;letter-spacing:-.055em;color:#292C26}
+.body-copy{font:400 40px/1.22 "DM Sans",sans-serif;color:#4c5148}
+.rule{height:3px;background:#4A581C;transform-origin:left center}
+.pill{display:flex;align-items:center;justify-content:center;border:2px solid #4A581C;border-radius:12px;background:#E1EAC0;color:#3A4516;font:600 28px/1 "Manrope",sans-serif;letter-spacing:.04em}
+.product-window{position:absolute;overflow:hidden;border:3px solid #dfe3d8;border-radius:28px;background:#fff}
+.product-window img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 48%}
+.captured-label{position:absolute;padding:14px 18px;border:2px solid #dfe3d8;border-radius:8px;background:#F8F9F5;color:#292C26;font:600 24px/1 "Manrope",sans-serif}
+
+.f02-top{position:absolute;left:84px;top:200px}
+.f02-mark{position:absolute;left:120px;top:268px;width:116px;height:116px;border-radius:25px;background:#DDE8B8;display:grid;place-items:center}
+.f02-mark img{width:78px;height:78px}
+.f02-name{position:absolute;left:274px;top:282px;font:600 86px/.95 "DM Sans",sans-serif;letter-spacing:-.065em;color:#292C26}
+.f02-name span{color:#4A581C}
+.f02-tagline{position:absolute;left:86px;top:410px}.f02-tagline strong{color:#4A581C;font-weight:600}
+.f02-window{left:130px;top:480px;width:820px;height:950px}
+.f02-window img{object-position:center top}
+.f02-chip{position:absolute;padding:14px 18px;border-radius:8px;font:600 22px/1 "Manrope",sans-serif;letter-spacing:.12em}
+.f02-pdf{left:94px;top:910px;background:#F4E7DE;color:#9C442F}.f02-image{right:92px;top:1008px;background:#E8EDDB;color:#506A32}
+.f02-audio{left:98px;top:1235px;background:#EEE8F3;color:#6D4E8D}.f02-video{right:92px;top:1334px;background:#E1EBF0;color:#386783}
+.f02-footer{position:absolute;left:88px;top:1570px;color:#4A581C}
+
+</style>
+<div id="root" data-composition-id="02-product" data-start="0" data-duration="3.994" data-width="1080" data-height="1920">
+<div id="bg-02-product" class="clip f-bg" data-start="0" data-duration="3.994" data-track-index="0"></div>
+
+<div class="f02-top eyebrow">OHMYFILES / A PRIVATE FILE WORKBENCH</div>
+<div class="f02-mark"><img src="assets/logo-7827bd6c.svg" alt=""></div>
+<div class="f02-name">ohmyfiles<span>.</span></div>
+<div class="f02-tagline body-copy">Good things. Smaller files. <strong>All yours.</strong></div>
+<div class="f02-window product-window"><img src="assets/mobile-home.png" alt="Captured OhMyFiles home screen"></div>
+<div class="f02-chip f02-pdf">PDF</div><div class="f02-chip f02-image">IMAGES</div><div class="f02-chip f02-audio">AUDIO</div><div class="f02-chip f02-video">VIDEO</div>
+<div class="f02-footer eyebrow">PRIVATE BY DESIGN</div>
+
+</div>
+<script>
+const tl=gsap.timeline({paused:true});
+
+tl.fromTo(".f02-mark",{scale:.72,opacity:0,rotation:-8},{scale:1,opacity:1,rotation:0,duration:.62,ease:"power3.out"},.03);
+tl.fromTo(".f02-name",{x:42,opacity:0},{x:0,opacity:1,duration:.52,ease:"power3.out"},.42);
+tl.fromTo(".f02-tagline",{y:20,opacity:0},{y:0,opacity:1,duration:.42,ease:"power3.out"},1.28);
+tl.fromTo(".f02-window",{y:46,scale:.96,opacity:0},{y:0,scale:1,opacity:1,duration:.62,ease:"power3.out"},1.48);
+tl.fromTo(".f02-pdf,.f02-image,.f02-audio,.f02-video",{y:18,opacity:0},{y:0,opacity:1,duration:.32,stagger:.16,ease:"power3.out"},2.31);
+tl.fromTo(".f02-footer",{opacity:0},{opacity:1,duration:.32,ease:"power2.out"},3.32);
+
+window.__timelines["02-product"]=tl;
+</script>
+</template>

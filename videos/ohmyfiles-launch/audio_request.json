@@ -1,0 +1,19 @@
+{
+  "provider": "elevenlabs",
+  "voice": "TX3LPaxmHKxFdv7VOQHJ",
+  "tts_model": "eleven_multilingual_v2",
+  "lang": "en",
+  "speed": 1,
+  "style": "Bright, confident, human and crisp. Lively product-demo delivery with short natural pauses between sentences.",
+  "lines": [
+    { "id": "01", "text": "Need a file fixed fast, without sending it anywhere?" },
+    { "id": "02", "text": "Meet OhMyFiles, your private toolkit for the files you use every day." },
+    { "id": "03", "text": "Merge PDFs. Secure a document. Turn a page into a clean image." },
+    { "id": "04", "text": "Resize images. Strip metadata. Share a cleaner copy." },
+    { "id": "05", "text": "Trim audio. Change formats. Keep the moment you actually need." },
+    { "id": "06", "text": "Compress video with control, right in the browser you already have open." },
+    { "id": "07", "text": "Choose a tool, work locally, download your result. No cloud upload." },
+    { "id": "08", "text": "No account. No upload. Your files stay yours. Try OhMyFiles dot com." }
+  ],
+  "bgm": { "mode": "none" }
+}

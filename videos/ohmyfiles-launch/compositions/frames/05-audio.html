@@ -1,0 +1,50 @@
+<template>
+<style>
+
+@font-face{font-family:"DM Sans";src:url("assets/fonts/captured-dm-sans-latin-400-normal-CW0RaeGs.woff2") format("woff2");font-weight:400;font-style:normal;font-display:block}
+@font-face{font-family:"DM Sans";src:url("assets/fonts/captured-dm-sans-latin-600-normal-Aqo67rzb.woff2") format("woff2");font-weight:600;font-style:normal;font-display:block}
+@font-face{font-family:"Manrope";src:url("assets/fonts/captured-manrope-latin-600-normal-4f0koTD-.woff2") format("woff2");font-weight:600;font-style:normal;font-display:block}
+
+*{box-sizing:border-box}
+#root{position:relative;width:100%;height:100%;overflow:hidden;color:#292C26;font-family:"DM Sans",sans-serif}
+.clip{position:absolute;inset:0}
+.f-bg{background:#F8F9F5}
+.eyebrow{font:600 26px/1.15 "Manrope",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#4A581C}
+.display{font:600 106px/.96 "DM Sans",sans-serif;letter-spacing:-.055em;color:#292C26}
+.body-copy{font:400 40px/1.22 "DM Sans",sans-serif;color:#4c5148}
+.rule{height:3px;background:#4A581C;transform-origin:left center}
+.pill{display:flex;align-items:center;justify-content:center;border:2px solid #4A581C;border-radius:12px;background:#E1EAC0;color:#3A4516;font:600 28px/1 "Manrope",sans-serif;letter-spacing:.04em}
+.product-window{position:absolute;overflow:hidden;border:3px solid #dfe3d8;border-radius:28px;background:#fff}
+.product-window img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 48%}
+.captured-label{position:absolute;padding:14px 18px;border:2px solid #dfe3d8;border-radius:8px;background:#F8F9F5;color:#292C26;font:600 24px/1 "Manrope",sans-serif}
+
+.f05-top{position:absolute;left:82px;top:200px}
+.f05-title{position:absolute;left:82px;top:280px;font-size:104px;z-index:2}.f05-title span{color:#70548E}
+.f05-window{left:190px;top:500px;width:700px;height:930px;border-radius:24px}
+.f05-wave{position:absolute;left:36px;top:1130px;width:124px;height:144px;display:flex;align-items:center;justify-content:space-between;z-index:3}
+.f05-wave i{display:block;width:5px;border-radius:4px;background:#70548E;transform:scaleY(.25);transform-origin:center}
+.f05-format{position:absolute;left:45px;top:1290px;color:#70548E;font:600 30px/1 "Manrope",sans-serif}
+
+</style>
+<div id="root" data-composition-id="05-audio" data-start="0" data-duration="4.923" data-width="1080" data-height="1920">
+<div id="bg-05-audio" class="clip f-bg" data-start="0" data-duration="4.923" data-track-index="0"></div>
+
+<div class="f05-top eyebrow">03 / AUDIO TOOLS</div>
+<div class="f05-title display">Keep the<br><span>good part.</span></div>
+<div class="f05-window product-window"><img src="assets/mobile-audio-trim-result.png" alt="Captured completed audio trim with five-second player"></div>
+<div class="f05-wave" aria-hidden="true"><i style="height:36px"></i><i style="height:58px"></i><i style="height:86px"></i><i style="height:50px"></i><i style="height:108px"></i><i style="height:70px"></i><i style="height:43px"></i><i style="height:88px"></i><i style="height:118px"></i><i style="height:54px"></i><i style="height:80px"></i><i style="height:40px"></i><i style="height:96px"></i><i style="height:60px"></i><i style="height:112px"></i><i style="height:50px"></i><i style="height:76px"></i><i style="height:36px"></i><i style="height:90px"></i><i style="height:57px"></i><i style="height:104px"></i><i style="height:44px"></i><i style="height:78px"></i><i style="height:52px"></i></div>
+<div class="f05-format">.wav</div>
+
+</div>
+<script>
+const tl=gsap.timeline({paused:true});
+
+tl.fromTo(".f05-title",{y:32,opacity:0},{y:0,opacity:1,duration:.46,ease:"power3.out"},.14);
+tl.fromTo(".f05-window",{y:42,opacity:0,scale:.97},{y:0,opacity:1,scale:1,duration:.58,ease:"power3.out"},.36);
+tl.fromTo(".f05-wave i",{scaleY:.25},{scaleY:1,duration:.34,stagger:.025,ease:"power3.out"},1.35);
+tl.fromTo(".f05-format",{x:-14,opacity:0},{x:0,opacity:1,duration:.32,ease:"power3.out"},2.04);
+tl.to(".f05-wave i",{scaleY:.72,duration:.18,stagger:.015,ease:"power2.out"},3.02);
+
+window.__timelines["05-audio"]=tl;
+</script>
+</template>

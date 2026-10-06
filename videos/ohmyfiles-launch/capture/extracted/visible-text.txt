@@ -1,0 +1,273 @@
+[a] Privacy Inspector
+[a] ohmyfiles
+[a] Documents
+[a] Archives
+[a] Text and Data
+[a] Developer
+[a] Local AI
+[option] English
+[option] తెలుగు (unreviewed)
+[button] Offline Ready
+[div] An app update is ready. Finish or cancel any processing job first, then
+[button] reload to update
+[strong] Install OhMyFiles for offline use
+[summary] How to install on this device
+[li] Open OhMyFiles in Google Chrome.
+[li] Click the Install icon in the address bar, or menu > Save and share > Install page as app.
+[li] Click Install. The app opens standalone and works offline after engines are cached.
+[button] Not now
+[h1] Good things.
+[h1] Smaller files.
+[span] All yours.
+[p] Everything you need to work with your files.
+[p] PDFs, images, audio & video. Right here on your device.
+[span] Private
+[span] No sign-up
+[span] Offline after download
+[div] A little less file friction.
+[span] .pdf
+[small] DOCUMENTS, SORTED
+[span] .jpg
+[small] PIXEL PERFECT
+[span] .mp3
+[small] SOUND GOOD?
+[span] .mp4
+[small] KEEP THE MOMENT
+[span] Stays on your device
+[span] Your file
+[span] Your browser
+[span] Your download
+[small] Processed locally · Cloud upload: NONE
+[span] Try “compress image”
+[span] tools
+[h2] PDF
+[p] A little order for your documents.
+[span] tools
+[h2] Images
+[p] Less weight. More possibility.
+[span] tools
+[h2] Audio
+[p] Make your sound fit.
+[span] tools
+[h2] Video
+[p] Big moments. Smaller files.
+[span] tools
+[h2] Documents
+[p] Word and sheets, without the cloud.
+[span] tools
+[h2] Archives
+[p] Peek inside before you unpack.
+[span] tools
+[h2] Text and Data
+[p] CSVs and logs that stay honest.
+[span] tools
+[h2] Developer
+[p] Hashes and hex, never executed.
+[span] tools
+[h2] Local AI
+[p] Small honest models, on your device.
+[h2] Your next file fix
+[span] Little tools. Big relief.
+[button] All tools
+[button] PDF
+[button] Image
+[button] Audio
+[button] Video
+[button] Document
+[button] Archive
+[button] Text
+[button] Developer
+[button] Local AI
+[h3] Merge PDF
+[p] Bring several PDFs together in the order you choose.
+[h3] Split PDF
+[p] Save selected pages as a separate PDF.
+[h3] Rotate PDF
+[p] Turn PDF pages in 90 degree steps.
+[h3] PDF to JPG
+[p] Turn PDF pages into sharp JPG images.
+[h3] Compress Image
+[p] Make image files smaller while keeping them clear.
+[h3] Resize Image
+[p] Set a precise size or scale an image down.
+[h3] Image Converter
+[p] Convert between JPG, PNG and WebP.
+[h3] Remove Image Metadata
+[p] Create a clean copy without embedded image details.
+[h3] Convert Audio
+[p] Convert audio using a locally available browser codec.
+[h3] Compress Audio
+[p] Reduce audio size with browser-supported codecs.
+[h3] Trim Audio
+[p] Choose a section of an audio recording to save.
+[h3] Compress Video
+[p] Make a smaller video while keeping control of its quality.
+[h3] Extract Audio From Video
+[p] Keep the soundtrack. Leave the picture.
+[h3] Protect PDF
+[p] Add a password to secure your document.
+[h3] Unlock PDF
+[p] Remove password protection from a PDF.
+[h3] Compress PDF
+[p] Reduce PDF file size by compressing structure and data.
+[h3] OCR PDF
+[p] Make text in images searchable.
+[h3] Batch Processor
+[p] Resize, convert and compress multiple images at once.
+[h3] Merge Audio
+[p] Combine multiple tracks into one.
+[h3] Normalize Audio
+[p] Boost volume safely.
+[h3] Change Audio Speed
+[p] Speed up or slow down playback.
+[h3] Convert Video
+[p] Change video formats.
+[h3] Trim Video
+[p] Cut out the parts you want.
+[h3] Add Audio to Video
+[p] Replace or mix audio tracks.
+[h3] Crop Video
+[p] Crop a video to a specific region.
+[h3] Remove Background
+[p] Automatically remove image backgrounds.
+[h3] Transcribe Audio
+[p] Convert speech to text.
+[h3] View Image EXIF
+[p] View hidden EXIF and GPS data.
+[h3] View PDF Metadata
+[p] View or strip PDF metadata.
+[h3] View Media Metadata
+[p] View audio and video metadata.
+[h3] Organize PDF
+[p] Reorder, delete, and duplicate PDF pages.
+[h3] Add Page Numbers
+[p] Add page numbers to your PDF.
+[h3] Watermark PDF
+[p] Add a text watermark to your PDF.
+[h3] Crop Image
+[p] Crop, rotate and flip images.
+[h3] Rotate Video
+[p] Rotate, flip or mute videos.
+[h3] Extract Frames
+[p] Extract frames from a video.
+[h3] Fade Audio
+[p] Apply fade-in and fade-out effects to audio.
+[h3] Sign PDF
+[p] Add your signature to a PDF document.
+[h3] Redact PDF
+[p] Permanently remove sensitive information.
+[h3] Compare PDF
+[p] Visually compare two PDF documents.
+[h3] Repair PDF
+[p] Attempt to fix corrupted or broken PDF files.
+[h3] Flatten PDF
+[p] Burn forms and annotations into the page.
+[h3] Crop PDF
+[p] Change the visible page dimensions.
+[h3] Extract Images
+[p] Save embedded images from a PDF.
+[h3] Custom Recipe
+[p] Chain multiple operations together.
+[h3] Image to PDF
+[p] Convert images into a PDF document.
+[h3] Extract PDF Text
+[p] Extract text from PDF documents.
+[h3] PDF to HTML
+[p] Convert PDF to visual HTML.
+[h3] Add Blank Pages
+[p] Insert blank pages into a PDF.
+[h3] Add Text/Images to PDF
+[p] Insert custom text and images into your PDF.
+[h3] Headers and Footers
+[p] Add headers and footers to your PDF pages.
+[h3] PDF Export Options
+[p] Export PDF to specific standards.
+[h3] Blur and Pixelate
+[p] Obscure sensitive regions in an image.
+[h3] Borders & Rounded Corners
+[p] Add borders or rounded corners.
+[h3] Image Collage
+[p] Combine multiple images into a grid.
+[h3] Sprite Sheet Generator
+[p] Create sprite sheets for games.
+[h3] Palette Extraction
+[p] Extract color palettes from images.
+[h3] SVG Rasterizer
+[p] Convert SVG to PNG or JPG.
+[h3] Extract GIF Frames
+[p] Extract individual frames from a GIF.
+[h3] Create GIF
+[p] Create a GIF from images or video.
+[h3] Change Pitch
+[p] Adjust audio pitch.
+[h3] Reverse Audio
+[p] Play audio backwards.
+[h3] Merge Videos
+[p] Combine multiple videos.
+[h3] Loop Video
+[p] Repeat a video multiple times.
+[h3] Reverse Video
+[p] Play video backwards.
+[h3] Video Metadata
+[p] View and strip video metadata.
+[h3] Extract Word Text
+[p] Pull readable text out of a DOCX without Office.
+[h3] Word to Markdown
+[p] Convert DOCX structure to Markdown locally.
+[h3] Word to Plain Text
+[p] DOCX to TXT with tables kept readable.
+[h3] Inspect Document Metadata
+[p] See what a DOCX or XLSX reveals about you.
+[h3] Strip Document Metadata
+[p] Export a clean copy without hidden properties.
+[h3] Preview and Print Word
+[p] Readable local preview with print workflow.
+[h3] Inspect Workbook
+[p] Sheets, sizes and formula honesty check.
+[h3] Sheet to CSV
+[p] Export one sheet with injection-safe output.
+[h3] CSV to Workbook
+[p] Build an XLSX that keeps text exactly.
+[h3] Inspect Archive
+[p] List contents before you extract.
+[h3] Extract Archive Safely
+[p] Unpack with traversal and bomb guards.
+[h3] Filter Spreadsheet Data
+[p] Search and slice CSV without Excel.
+[h3] Search Large Text
+[p] Find needles in logs and dumps, fast.
+[h3] Compare Text Files
+[p] Diffs and duplicate check, locally.
+[h3] Hash Files
+[p] SHA-256/384/512 plus CRC32 honesty.
+[h3] Hex Inspector
+[p] Paged hex for big binaries.
+[h3] Base64 Encode and Decode
+[p] Safe local base64, no pasting online.
+[h3] Inspect File Signature
+[p] Magic-bytes truth vs extension.
+[h3] Upscale Image
+[p] Enlarge a PNG up to 4x on your device. New detail is inferred, not recovered.
+[h3] Remove Object
+[p] Paint a mask over an unwanted area and fill it locally. Results are reconstructions.
+[h3] Search Documents
+[p] Search across local text files with capped, explainable matches.
+[h3] Summarize Document
+[p] Extractive local summary with source references. Generated, not guaranteed.
+[h3] Classify Document
+[p] Rule-based local labels with matched terms. Transparent, not ML.
+[h2] Your files have
+[h2] no business in the cloud.
+[p] No uploads. No accounts. No awkward goodbyes to your private files. Just your browser doing the work.
+[span] Your file
+[span] Your browser
+[span] Your download
+[span] Processed locally
+[span] Cloud upload:
+[strong] NONE
+[span] Server processing:
+[strong] NONE
+[a] ohmyfiles.
+[span] Private. Fast. Offline.
+[a] Feedback
+[button] Make yourself offline ready

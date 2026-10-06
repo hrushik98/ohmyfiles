@@ -1,0 +1,54 @@
+<template>
+<style>
+
+@font-face{font-family:"DM Sans";src:url("assets/fonts/captured-dm-sans-latin-400-normal-CW0RaeGs.woff2") format("woff2");font-weight:400;font-style:normal;font-display:block}
+@font-face{font-family:"DM Sans";src:url("assets/fonts/captured-dm-sans-latin-600-normal-Aqo67rzb.woff2") format("woff2");font-weight:600;font-style:normal;font-display:block}
+@font-face{font-family:"Manrope";src:url("assets/fonts/captured-manrope-latin-600-normal-4f0koTD-.woff2") format("woff2");font-weight:600;font-style:normal;font-display:block}
+
+*{box-sizing:border-box}
+#root{position:relative;width:100%;height:100%;overflow:hidden;color:#292C26;font-family:"DM Sans",sans-serif}
+.clip{position:absolute;inset:0}
+.f-bg{background:#F8F9F5}
+.eyebrow{font:600 26px/1.15 "Manrope",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#4A581C}
+.display{font:600 106px/.96 "DM Sans",sans-serif;letter-spacing:-.055em;color:#292C26}
+.body-copy{font:400 40px/1.22 "DM Sans",sans-serif;color:#4c5148}
+.rule{height:3px;background:#4A581C;transform-origin:left center}
+.pill{display:flex;align-items:center;justify-content:center;border:2px solid #4A581C;border-radius:12px;background:#E1EAC0;color:#3A4516;font:600 28px/1 "Manrope",sans-serif;letter-spacing:.04em}
+.product-window{position:absolute;overflow:hidden;border:3px solid #dfe3d8;border-radius:28px;background:#fff}
+.product-window img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 48%}
+.captured-label{position:absolute;padding:14px 18px;border:2px solid #dfe3d8;border-radius:8px;background:#F8F9F5;color:#292C26;font:600 24px/1 "Manrope",sans-serif}
+
+.f04-top{position:absolute;left:82px;top:200px}
+.f04-screen{left:350px;top:275px;width:680px;height:1100px;border-radius:22px}
+.f04-stack{position:absolute;left:70px;top:535px;width:260px;display:flex;flex-direction:column;gap:20px;z-index:2}
+.f04-card{width:260px;height:126px;padding:16px;border:2px solid #4A581C;border-radius:8px;background:#F8F9F5;display:grid;grid-template-columns:1fr 36px;align-items:center;gap:6px;font:600 20px/1.1 "Manrope",sans-serif;color:#292C26}
+.f04-card b{font:600 40px/1 "DM Sans",sans-serif;color:#4A581C;text-align:center}
+.f04-clean{background:#E1EAC0}.f04-share{background:#4A581C;color:#F8F9F5}.f04-share b{color:#DDE8B8}
+.f04-bottom{position:absolute;left:82px;top:1500px;color:#4A581C}
+
+</style>
+<div id="root" data-composition-id="04-image" data-start="0" data-duration="4.412" data-width="1080" data-height="1920">
+<div id="bg-04-image" class="clip f-bg" data-start="0" data-duration="4.412" data-track-index="0"></div>
+
+<div class="f04-top eyebrow">02 / IMAGE TOOLS</div>
+<div class="f04-screen product-window"><img src="assets/mobile-image-resize.png" alt="Captured image resize workspace"></div>
+<div class="f04-stack">
+<div class="f04-card f04-resize"><span>RESIZE</span><b>↘</b></div>
+  <div class="f04-card f04-clean"><span>STRIP METADATA</span><b>⌁</b></div>
+  <div class="f04-card f04-share"><span>SHARE CLEANER</span><b>↓</b></div>
+</div>
+<div class="f04-bottom eyebrow">CLEAR CONTROLS. CLEAN COPY.</div>
+
+</div>
+<script>
+const tl=gsap.timeline({paused:true});
+
+tl.fromTo(".f04-screen",{x:42,opacity:0,scale:.98},{x:0,opacity:1,scale:1,duration:.54,ease:"power3.out"},.04);
+tl.fromTo(".f04-resize",{x:-48,opacity:0},{x:0,opacity:1,duration:.38,ease:"power3.out"},.04);
+tl.fromTo(".f04-clean",{x:-48,opacity:0},{x:0,opacity:1,duration:.38,ease:"power3.out"},1.67);
+tl.fromTo(".f04-share",{x:-48,opacity:0},{x:0,opacity:1,duration:.38,ease:"power3.out"},2.90);
+tl.fromTo(".f04-bottom",{opacity:0},{opacity:1,duration:.36,ease:"power2.out"},3.45);
+
+window.__timelines["04-image"]=tl;
+</script>
+</template>

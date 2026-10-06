@@ -1,0 +1,249 @@
+{
+  "files": [
+    {
+      "file": "dm-sans-latin-400-normal-BwCSEQnW.woff",
+      "family": "DM Sans",
+      "rawFamily": "DM Sans",
+      "subfamily": "Regular",
+      "postscript": "DMSans-Regular",
+      "weight": 400,
+      "style": "normal",
+      "variationAxes": [],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "dm-sans-latin-400-normal-CW0RaeGs.woff2",
+      "family": "DM Sans 9pt",
+      "rawFamily": "DM Sans 9pt",
+      "subfamily": "Regular",
+      "postscript": "DMSans9pt-Regular",
+      "weight": 400,
+      "style": "normal",
+      "variationAxes": [],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "dm-sans-latin-500-normal-B9HHJjqV.woff2",
+      "family": "DM Sans 9pt",
+      "rawFamily": "DM Sans 9pt Medium",
+      "subfamily": "Regular",
+      "postscript": "DMSans9pt-Medium",
+      "weight": 500,
+      "style": "normal",
+      "variationAxes": [],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "dm-sans-latin-500-normal-Dr3UlScf.woff",
+      "family": "DM Sans",
+      "rawFamily": "DM Sans Medium",
+      "subfamily": "Regular",
+      "postscript": "DMSans-Medium",
+      "weight": 500,
+      "style": "normal",
+      "variationAxes": [],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "dm-sans-latin-600-normal-Aqo67rzb.woff2",
+      "family": "DM Sans 9pt",
+      "rawFamily": "DM Sans 9pt SemiBold",
+      "subfamily": "Regular",
+      "postscript": "DMSans9pt-SemiBold",
+      "weight": 600,
+      "style": "normal",
+      "variationAxes": [],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "dm-sans-latin-600-normal-BmdmIIQ2.woff",
+      "family": "DM Sans",
+      "rawFamily": "DM Sans SemiBold",
+      "subfamily": "Regular",
+      "postscript": "DMSans-SemiBold",
+      "weight": 600,
+      "style": "normal",
+      "variationAxes": [],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "manrope-latin-600-normal-4f0koTD-.woff2",
+      "family": "Manrope ExtraLight",
+      "rawFamily": "Manrope ExtraLight SemiBold",
+      "subfamily": "Regular",
+      "postscript": "ManropeExtraLight-SemiBold",
+      "weight": 600,
+      "style": "normal",
+      "variationAxes": [],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "manrope-latin-600-normal-BqgrALkZ.woff",
+      "family": "Manrope",
+      "rawFamily": "Manrope SemiBold",
+      "subfamily": "Regular",
+      "postscript": "Manrope-SemiBold",
+      "weight": 600,
+      "style": "normal",
+      "variationAxes": [],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "manrope-latin-700-normal-BZp_XxE4.woff2",
+      "family": "Manrope",
+      "rawFamily": "Manrope ExtraLight",
+      "subfamily": "Bold",
+      "postscript": "ManropeExtraLight-Bold",
+      "weight": 700,
+      "style": "normal",
+      "variationAxes": [],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "manrope-latin-700-normal-DGRFkw-m.woff",
+      "family": "Manrope",
+      "rawFamily": "Manrope",
+      "subfamily": "Bold",
+      "postscript": "Manrope-Bold",
+      "weight": 700,
+      "style": "normal",
+      "variationAxes": [],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "noto-sans-telugu-telugu-400-normal-7lz0FJyD.woff2",
+      "family": "Noto Sans Telugu",
+      "rawFamily": "Noto Sans Telugu",
+      "subfamily": "Regular",
+      "postscript": "NotoSansTelugu-Regular",
+      "weight": 400,
+      "style": "normal",
+      "variationAxes": [],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "noto-sans-telugu-telugu-400-normal-B-SOWLxC.woff",
+      "family": "Noto Sans Telugu",
+      "rawFamily": "Noto Sans Telugu",
+      "subfamily": "Regular",
+      "postscript": "NotoSansTelugu-Regular",
+      "weight": 400,
+      "style": "normal",
+      "variationAxes": [],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "noto-sans-telugu-telugu-500-normal-CsHn5DXH.woff",
+      "family": "Noto Sans Telugu",
+      "rawFamily": "Noto Sans Telugu Medium",
+      "subfamily": "Regular",
+      "postscript": "NotoSansTelugu-Medium",
+      "weight": 500,
+      "style": "normal",
+      "variationAxes": [],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "noto-sans-telugu-telugu-500-normal-DpqjSF-3.woff2",
+      "family": "Noto Sans Telugu",
+      "rawFamily": "Noto Sans Telugu Medium",
+      "subfamily": "Regular",
+      "postscript": "NotoSansTelugu-Medium",
+      "weight": 500,
+      "style": "normal",
+      "variationAxes": [],
+      "identified": true,
+      "isIcon": false
+    }
+  ],
+  "families": [
+    {
+      "family": "DM Sans",
+      "weights": [
+        400,
+        500,
+        600
+      ],
+      "variable": false,
+      "fileCount": 3,
+      "files": [
+        "dm-sans-latin-400-normal-BwCSEQnW.woff",
+        "dm-sans-latin-500-normal-Dr3UlScf.woff",
+        "dm-sans-latin-600-normal-BmdmIIQ2.woff"
+      ]
+    },
+    {
+      "family": "DM Sans 9pt",
+      "weights": [
+        400,
+        500,
+        600
+      ],
+      "variable": false,
+      "fileCount": 3,
+      "files": [
+        "dm-sans-latin-400-normal-CW0RaeGs.woff2",
+        "dm-sans-latin-500-normal-B9HHJjqV.woff2",
+        "dm-sans-latin-600-normal-Aqo67rzb.woff2"
+      ]
+    },
+    {
+      "family": "Manrope",
+      "weights": [
+        600,
+        700
+      ],
+      "variable": false,
+      "fileCount": 3,
+      "files": [
+        "manrope-latin-600-normal-BqgrALkZ.woff",
+        "manrope-latin-700-normal-BZp_XxE4.woff2",
+        "manrope-latin-700-normal-DGRFkw-m.woff"
+      ]
+    },
+    {
+      "family": "Manrope ExtraLight",
+      "weights": [
+        600
+      ],
+      "variable": false,
+      "fileCount": 1,
+      "files": [
+        "manrope-latin-600-normal-4f0koTD-.woff2"
+      ]
+    },
+    {
+      "family": "Noto Sans Telugu",
+      "weights": [
+        400,
+        500
+      ],
+      "variable": false,
+      "fileCount": 4,
+      "files": [
+        "noto-sans-telugu-telugu-400-normal-7lz0FJyD.woff2",
+        "noto-sans-telugu-telugu-400-normal-B-SOWLxC.woff",
+        "noto-sans-telugu-telugu-500-normal-CsHn5DXH.woff",
+        "noto-sans-telugu-telugu-500-normal-DpqjSF-3.woff2"
+      ]
+    }
+  ],
+  "unidentified": [],
+  "meta": {
+    "generatedAt": "2026-10-06T13:17:26.687Z",
+    "tool": "fontkit"
+  }
+}

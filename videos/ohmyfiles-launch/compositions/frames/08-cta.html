@@ -1,0 +1,58 @@
+<template>
+<style>
+
+@font-face{font-family:"DM Sans";src:url("assets/fonts/captured-dm-sans-latin-400-normal-CW0RaeGs.woff2") format("woff2");font-weight:400;font-style:normal;font-display:block}
+@font-face{font-family:"DM Sans";src:url("assets/fonts/captured-dm-sans-latin-600-normal-Aqo67rzb.woff2") format("woff2");font-weight:600;font-style:normal;font-display:block}
+@font-face{font-family:"Manrope";src:url("assets/fonts/captured-manrope-latin-600-normal-4f0koTD-.woff2") format("woff2");font-weight:600;font-style:normal;font-display:block}
+
+*{box-sizing:border-box}
+#root{position:relative;width:100%;height:100%;overflow:hidden;color:#292C26;font-family:"DM Sans",sans-serif}
+.clip{position:absolute;inset:0}
+.f-bg{background:#F8F9F5}
+.eyebrow{font:600 26px/1.15 "Manrope",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#4A581C}
+.display{font:600 106px/.96 "DM Sans",sans-serif;letter-spacing:-.055em;color:#292C26}
+.body-copy{font:400 40px/1.22 "DM Sans",sans-serif;color:#4c5148}
+.rule{height:3px;background:#4A581C;transform-origin:left center}
+.pill{display:flex;align-items:center;justify-content:center;border:2px solid #4A581C;border-radius:12px;background:#E1EAC0;color:#3A4516;font:600 28px/1 "Manrope",sans-serif;letter-spacing:.04em}
+.product-window{position:absolute;overflow:hidden;border:3px solid #dfe3d8;border-radius:28px;background:#fff}
+.product-window img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 48%}
+.captured-label{position:absolute;padding:14px 18px;border:2px solid #dfe3d8;border-radius:8px;background:#F8F9F5;color:#292C26;font:600 24px/1 "Manrope",sans-serif}
+
+.f08-top{position:absolute;left:82px;top:205px}
+.f08-mark{position:absolute;left:452px;top:365px;width:176px;height:176px;border-radius:38px;background:#DDE8B8;display:grid;place-items:center}
+.f08-mark img{width:130px;height:130px}
+.f08-name{position:absolute;left:0;right:0;top:610px;text-align:center;font:600 96px/.92 "DM Sans",sans-serif;letter-spacing:-.07em}
+.f08-name span{color:#4A581C}
+.f08-tagline{position:absolute;left:0;right:0;top:890px;text-align:center;font-size:118px;color:#4A581C}
+.f08-button{position:absolute;left:154px;top:1230px;width:772px;height:128px;border:3px solid #4A581C;border-radius:16px;background:#4A581C;color:#F8F9F5;display:grid;place-items:center;font:600 54px/1 "Manrope",sans-serif;letter-spacing:-.02em;visibility:hidden}
+.f08-cursor{position:absolute;left:750px;top:1340px;width:54px;height:70px;z-index:3;opacity:0}.f08-cursor svg{width:100%;height:100%}
+.f08-ring{position:absolute;left:732px;top:1326px;width:88px;height:88px;border:4px solid #70548E;border-radius:50%;opacity:0}
+
+</style>
+<div id="root" data-composition-id="08-cta" data-start="0" data-duration="5.759" data-width="1080" data-height="1920">
+<div id="bg-08-cta" class="clip f-bg" data-start="0" data-duration="5.759" data-track-index="0"></div>
+
+<div class="f08-top eyebrow">OHMYFILES / PRIVATE. FAST. OFFLINE.</div>
+<div class="f08-mark"><img src="assets/logo-7827bd6c.svg" alt=""></div>
+<div class="f08-name">ohmyfiles<span>.</span></div>
+<div class="f08-tagline display">All yours.</div>
+<div class="f08-button">ohmyfiles.com</div>
+<div class="f08-cursor"><svg viewBox="0 0 44 58" aria-hidden="true"><path d="M4 3v45l11-11 8 17 9-4-8-17 15-1L4 3z" fill="#F8F9F5" stroke="#4A581C" stroke-width="3"/></svg></div>
+<div class="f08-ring"></div>
+
+</div>
+<script>
+const tl=gsap.timeline({paused:true});
+
+tl.fromTo(".f08-top",{opacity:0},{opacity:1,duration:.38,ease:"power2.out"},.05);
+tl.fromTo(".f08-mark",{scale:.82,rotation:-8,opacity:0},{scale:1,rotation:0,opacity:1,duration:.62,ease:"power3.out"},.18);
+tl.fromTo(".f08-name",{y:28,opacity:0},{y:0,opacity:1,duration:.48,ease:"power3.out"},.70);
+tl.fromTo(".f08-tagline",{y:24,opacity:0},{y:0,opacity:1,duration:.48,ease:"power3.out"},2.21);
+tl.set(".f08-button",{visibility:"visible",scale:.72},3.73);
+tl.to(".f08-button",{scale:1,duration:.50,ease:"power3.out"},3.73);
+tl.fromTo(".f08-cursor",{x:-55,y:-18,opacity:0},{x:0,y:0,opacity:1,duration:.40,ease:"power3.out"},4.70);
+tl.fromTo(".f08-ring",{scale:.2,opacity:0},{scale:1,opacity:.8,duration:.42,ease:"power3.out"},5.03);
+
+window.__timelines["08-cta"]=tl;
+</script>
+</template>

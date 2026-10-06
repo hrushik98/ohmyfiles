@@ -1,0 +1,258 @@
+{
+  "typography": [
+    {
+      "role": "display",
+      "fontFamily": "Manrope",
+      "fontSize": "64px",
+      "fontWeight": "600",
+      "lineHeight": "71.68px",
+      "letterSpacing": "-2.5px",
+      "color": "#292C26",
+      "sampleText": "Good things.Smaller files.All yours."
+    },
+    {
+      "role": "link",
+      "fontFamily": "Manrope",
+      "fontSize": "25px",
+      "fontWeight": "700",
+      "lineHeight": "normal",
+      "letterSpacing": "-1px",
+      "color": "#292C26",
+      "sampleText": "ohmyfiles."
+    },
+    {
+      "role": "heading",
+      "fontFamily": "Manrope",
+      "fontSize": "22px",
+      "fontWeight": "600",
+      "lineHeight": "normal",
+      "letterSpacing": "-0.7px",
+      "color": "#9C442F",
+      "sampleText": "PDF"
+    },
+    {
+      "role": "body",
+      "fontFamily": "DM Sans",
+      "fontSize": "16px",
+      "fontWeight": "400",
+      "lineHeight": "28.8px",
+      "letterSpacing": "normal",
+      "color": "#62685E",
+      "sampleText": "Everything you need to work with your files.PDFs, images, au"
+    },
+    {
+      "role": "heading-3",
+      "fontFamily": "Manrope",
+      "fontSize": "14px",
+      "fontWeight": "700",
+      "lineHeight": "normal",
+      "letterSpacing": "-0.2px",
+      "color": "#292C26",
+      "sampleText": "Merge PDF"
+    },
+    {
+      "role": "label",
+      "fontFamily": "DM Sans",
+      "fontSize": "13px",
+      "fontWeight": "400",
+      "lineHeight": "normal",
+      "letterSpacing": "normal",
+      "color": "#737969",
+      "sampleText": "A little less file friction."
+    },
+    {
+      "role": "body-small",
+      "fontFamily": "DM Sans",
+      "fontSize": "9px",
+      "fontWeight": "400",
+      "lineHeight": "normal",
+      "letterSpacing": "normal",
+      "color": "#657457",
+      "sampleText": "Processed locally · Cloud upload: NONE"
+    }
+  ],
+  "spacing": {
+    "observed": [
+      5,
+      7,
+      8,
+      9,
+      10,
+      12,
+      14,
+      15,
+      16,
+      18,
+      20,
+      22,
+      24,
+      32,
+      60
+    ],
+    "baseUnit": 4
+  },
+  "radius": [
+    "6px",
+    "12px",
+    "14px"
+  ],
+  "shadows": [
+    {
+      "value": "rgba(51, 53, 42, 0.314) 0px 14px 27px -16px",
+      "count": 4
+    },
+    {
+      "value": "rgba(51, 70, 43, 0.376) 0px 7px 20px -16px",
+      "count": 1
+    }
+  ],
+  "buttons": [
+    {
+      "label": "Offline Ready",
+      "background": "transparent",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#000000",
+      "padding": "10px 13px",
+      "borderRadius": "8px",
+      "border": "1px solid rgb(223, 227, 216)",
+      "boxShadow": "none",
+      "fontSize": "12px",
+      "fontWeight": "400",
+      "height": "54px"
+    },
+    {
+      "label": "reload to update",
+      "background": "transparent",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#506D3B",
+      "padding": "9px 0px",
+      "borderRadius": "0px",
+      "border": "0px none rgb(80, 109, 59)",
+      "boxShadow": "none",
+      "fontSize": "12px",
+      "fontWeight": "400",
+      "height": "34px"
+    },
+    {
+      "label": "All tools",
+      "background": "#E5EADB",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#395330",
+      "padding": "8px 15px",
+      "borderRadius": "6px",
+      "border": "1px solid rgb(211, 219, 198)",
+      "boxShadow": "none",
+      "fontSize": "12px",
+      "fontWeight": "400",
+      "height": "34px"
+    },
+    {
+      "label": "PDF",
+      "background": "transparent",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#62685E",
+      "padding": "8px 15px",
+      "borderRadius": "6px",
+      "border": "1px solid rgba(0, 0, 0, 0)",
+      "boxShadow": "none",
+      "fontSize": "12px",
+      "fontWeight": "400",
+      "height": "34px"
+    },
+    {
+      "label": "Make yourself offline ready",
+      "background": "transparent",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#486135",
+      "padding": "1px 6px",
+      "borderRadius": "0px",
+      "border": "0px none rgb(72, 97, 53)",
+      "boxShadow": "none",
+      "fontSize": "11px",
+      "fontWeight": "400",
+      "height": "18px"
+    }
+  ],
+  "cards": [
+    {
+      "label": "card",
+      "background": "#F4D9CC",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#9C412E",
+      "padding": "22px",
+      "borderRadius": "14px",
+      "border": "0px none rgb(156, 65, 46)",
+      "boxShadow": "rgba(51, 53, 42, 0.314) 0px 14px 27px -16px",
+      "fontSize": "16px",
+      "fontWeight": "400",
+      "height": "186px"
+    },
+    {
+      "label": "card",
+      "background": "#DDE8B8",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#526B31",
+      "padding": "22px",
+      "borderRadius": "14px",
+      "border": "0px none rgb(82, 107, 49)",
+      "boxShadow": "rgba(51, 53, 42, 0.314) 0px 14px 27px -16px",
+      "fontSize": "16px",
+      "fontWeight": "400",
+      "height": "186px"
+    },
+    {
+      "label": "card",
+      "background": "#E4DCEE",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#70548E",
+      "padding": "22px",
+      "borderRadius": "14px",
+      "border": "0px none rgb(112, 84, 142)",
+      "boxShadow": "rgba(51, 53, 42, 0.314) 0px 14px 27px -16px",
+      "fontSize": "16px",
+      "fontWeight": "400",
+      "height": "186px"
+    },
+    {
+      "label": "card",
+      "background": "#D2E3EC",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#3B6684",
+      "padding": "22px",
+      "borderRadius": "14px",
+      "border": "0px none rgb(59, 102, 132)",
+      "boxShadow": "rgba(51, 53, 42, 0.314) 0px 14px 27px -16px",
+      "fontSize": "16px",
+      "fontWeight": "400",
+      "height": "186px"
+    }
+  ],
+  "nav": {
+    "label": "navigation",
+    "background": "transparent",
+    "backgroundImage": "",
+    "backdropFilter": "",
+    "color": "#292C26",
+    "padding": "0px 48px",
+    "borderRadius": "0px",
+    "border": "",
+    "boxShadow": "none",
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "height": "98px"
+  },
+  "chips": [],
+  "statCells": [],
+  "tabs": [],
+  "backgrounds": [],
+  "glass": []
+}

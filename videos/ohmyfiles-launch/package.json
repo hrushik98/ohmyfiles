@@ -1,0 +1,11 @@
+{
+  "name": "ohmyfiles-launch",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes hyperframes@0.8.137 preview",
+    "check": "npx --yes hyperframes@0.8.137 check",
+    "render": "npx --yes hyperframes@0.8.137 render --skill=product-launch-video --quality high --output renders/ohmyfiles-instagram-reel.mp4",
+    "publish": "npx --yes hyperframes@0.8.137 publish"
+  }
+}
