@@ -15,11 +15,13 @@ The first milestone proves thirteen tools and shared worker, offline, cancellati
 
 Your files never leave your device.
 File bytes, names, extracted content and metadata must never be uploaded.
+When a user submits a natural-language tool request, only that command text may be sent to TypeSafe Jev through a same-origin server proxy; the API key stays server-side.
 
 ## Capabilities and Constraints
 
 Use React, TypeScript and Vite in a statically deployable PWA.
-No accounts, authentication, processing backend or analytics are required.
+No accounts or analytics are required.
+The optional Jev proxy routes commands only and never receives or processes files.
 Lazy-load and self-host engines.
 Enforce conservative resource limits and report browser codec limitations honestly.
 Every tool derives from a central registry and has static SEO content.

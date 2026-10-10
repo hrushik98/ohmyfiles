@@ -1,6 +1,6 @@
 # OhMyFiles Privacy Policy
 
-This document is technically accurate for the current browser-local architecture.
+This document describes the browser-local file architecture and the optional Jev command router.
 It describes what stays local, what network traffic exists, and how to verify it.
 For user-facing help, see `docs/USER_GUIDE.md`.
 
@@ -8,7 +8,12 @@ For user-facing help, see `docs/USER_GUIDE.md`.
 
 Files are processed entirely on your device.
 No file bytes, filenames, file content, or derived metadata are uploaded, telemetered, or sent to analytics, APIs, or crash reporters.
-The only network traffic is standard static asset delivery when online, plus hosting-level requests made by your browser or network.
+The browser sends a natural-language command to the same-origin `/api/jev/route` endpoint only after the user submits the command.
+The server sends that command to TypeSafe's Jev API to select a tool from the registry, then returns the selected tool ID and confidence.
+No file bytes, names, contents, or metadata are included in that request.
+The server keeps the Jev API key and does not log command bodies or upstream responses.
+The command endpoint accepts JSON only, rejects cross-origin browser requests, caps command length, and applies a best-effort per-instance rate limit.
+Other network traffic is standard static asset delivery and hosting-level requests made by your browser or network.
 Engines and AI models download once from the same static host and are cached for offline use.
 
 ## What stays local
@@ -33,7 +38,8 @@ The service worker caches these responses under versioned names such as `ohmyfil
 Hosting may observe TLS handshakes, IP addresses, request paths for public assets, response sizes, and timing.
 That is inherent to serving any website and contains no file-derived content.
 There are no POST or WebSocket uploads of user files in any tool flow.
-Content Security Policy restricts scripts, workers, images, media, fonts, connections, objects, frames, and forms, as configured in `nginx.conf`.
+The POST to `/api/jev/route` contains only the command text.
+Content Security Policy restricts scripts, workers, images, media, fonts, connections, objects, frames, and forms, as configured in `nginx.conf` for static hosting or `server.mjs` for the bundled server.
 The deployed policy uses `default-src 'self'`, `script-src 'self' 'wasm-unsafe-eval'`, `connect-src 'self'`, `worker-src 'self' blob:`, `img-src 'self' blob: data:`, `media-src 'self' blob:`, `object-src 'none'`, `frame-src 'none'`, and `form-action 'none'`.
 
 ## Engine and model download behavior

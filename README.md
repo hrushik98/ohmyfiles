@@ -28,14 +28,17 @@ The Playwright suite reopens outputs, checks network activity, tests cancellatio
 
 ## Static deployment
 
-Deploy `dist/` with the headers in `public/_headers` or use the included Nginx container.
-Cloud Run serves static HTML, scripts, fonts and codecs only.
-The Nginx configuration rejects non-GET file-processing requests.
+The included container serves the built static assets and the same-origin Jev command proxy.
+Configure `JEV_API_KEY` with Cloud Run Secret Manager before enabling command suggestions in production.
+Never bake the key into the image or a `VITE_*` variable.
 
 ```sh
 gcloud builds submit --config cloudbuild.yaml
-gcloud run deploy ohmyfiles --image IMAGE_URL --region asia-south1 --allow-unauthenticated --port 8080 --memory 256Mi --cpu 1 --min-instances 0 --max-instances 3
+gcloud run deploy ohmyfiles --image IMAGE_URL --region asia-south1 --allow-unauthenticated --port 8080 --memory 512Mi --cpu 1 --min-instances 0 --max-instances 3 --set-secrets=JEV_API_KEY=jev-api-key:latest
 ```
+
+For local development, put `JEV_API_KEY` in the ignored `.env.local` file and run `npm run dev`.
+The Playwright live Jev test runs with `node --env-file-if-exists=.env.local ./node_modules/@playwright/test/cli.js test tests/jev.spec.ts`.
 
 ## Current limits
 
@@ -59,5 +62,6 @@ Workers handle heavy processing and publish real progress or an indeterminate st
 Cancellation terminates the worker and cleans its OPFS job directory.
 Startup removes abandoned job directories older than one day.
 Output previews use local Blob URLs, which are revoked when disposed.
-The app uses a restrictive CSP and has no third-party requests, remote fonts or analytics.
+The app uses a restrictive CSP, self-hosted fonts and no analytics.
+Jev command suggestions send only user-submitted instruction text through the same-origin API proxy; file processing stays in the browser.
 See DEPENDENCIES.md for licenses and engine limitations.
