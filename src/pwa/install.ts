@@ -137,7 +137,13 @@ export function onUpdateAvailable(cb: UpdateCallback): () => void {
     addEventListener: (type: string, listener: EventListener) => void;
     removeEventListener: (type: string, listener: EventListener) => void;
   };
-  const onControllerChange = () => fire();
+  // The first service worker install also fires controllerchange (null -> worker).
+  // That is not an update, so only a change away from an existing controller counts.
+  let hadController = navigator.serviceWorker.controller !== null;
+  const onControllerChange = () => {
+    if (hadController) fire();
+    hadController = true;
+  };
   container.addEventListener("message", onMessage as EventListener);
   container.addEventListener("controllerchange", onControllerChange as EventListener);
   return () => {
