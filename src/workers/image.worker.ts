@@ -252,31 +252,59 @@ async function formSize(file: File, job: FileJob): Promise<OutputFile> {
   } else if (reqW) { w = reqW; h = Math.max(1, Math.round(bitmap.height * reqW / bitmap.width)); }
   else if (reqH) { h = reqH; w = Math.max(1, Math.round(bitmap.width * reqH / bitmap.height)); }
   if (w * h > 50_000_000) { bitmap.close(); throw new Error('INSUFFICIENT_MEMORY: The output would exceed 50 megapixels.'); }
-  const canvas = new OffscreenCanvas(w, h);
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas unavailable');
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, w, h);
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, w, h);
-  bitmap.close();
-  const encode = (quality: number) => canvas.convertToBlob({ type: 'image/jpeg', quality });
-  let best = await encode(0.92);
-  if (best.size > maxBytes) {
-    let lo = 0.05, hi = 0.92, found: Blob | null = null;
+  const draw = (width: number, height: number) => {
+    const canvas = new OffscreenCanvas(width, height);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas unavailable');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, width, height);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, width, height);
+    return canvas;
+  };
+  /** Highest JPEG quality between floor and 0.92 that fits, or null. */
+  const fit = async (canvas: OffscreenCanvas, floor: number) => {
+    const encode = (quality: number) => canvas.convertToBlob({ type: 'image/jpeg', quality });
+    const top = await encode(0.92);
+    if (top.size <= maxBytes) return top;
+    let lo = floor, hi = 0.92, found: Blob | null = null;
     for (let i = 0; i < 9; i++) {
       const mid = (lo + hi) / 2;
       const blob = await encode(mid);
       if (blob.size <= maxBytes) { found = blob; lo = mid; } else hi = mid;
     }
-    if (!found) {
-      const lowest = await encode(0.05);
-      if (lowest.size > maxBytes) throw new Error(`At ${w}×${h} pixels this image is still ${kb(lowest.size)} at the lowest quality. Use smaller dimensions to get under ${kb(maxBytes)}.`);
-      found = lowest;
+    if (found) return found;
+    const lowest = await encode(floor);
+    return lowest.size <= maxBytes ? lowest : null;
+  };
+  let canvas = draw(w, h);
+  let best: Blob | null;
+  try {
+    if (reqW || reqH) {
+      // Fixed dimensions: only quality can change.
+      best = await fit(canvas, 0.05);
+      if (!best) {
+        const lowest = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.05 });
+        throw new Error(`At ${w}×${h} pixels this image is still ${kb(lowest.size)} at the lowest quality. Use smaller dimensions to get under ${kb(maxBytes)}.`);
+      }
+    } else {
+      // Free dimensions: a smaller photo at decent quality looks far better than a blocky full-size one.
+      best = await fit(canvas, 0.5);
+      for (let attempt = 0; !best && attempt < 10; attempt++) {
+        const probe = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.6 });
+        const scale = Math.min(0.9, Math.sqrt(maxBytes / probe.size) * 0.95);
+        const nextW = Math.max(1, Math.round(w * scale)), nextH = Math.max(1, Math.round(h * scale));
+        if (Math.max(nextW, nextH) < 48) break;
+        w = nextW; h = nextH; canvas = draw(w, h);
+        best = await fit(canvas, attempt >= 6 ? 0.05 : 0.5);
+      }
+      if (!best) throw new Error(`This image cannot get under ${kb(maxBytes)} at a usable size. Try a larger limit.`);
     }
-    best = found;
-  } else if (best.size < minBytes) {
-    const highest = await encode(1);
+  } finally {
+    bitmap.close();
+  }
+  if (best.size < minBytes) {
+    const highest = await canvas.convertToBlob({ type: 'image/jpeg', quality: 1 });
     if (highest.size <= maxBytes && highest.size > best.size) best = highest;
   }
   if (best.size < minBytes) best = await padJpeg(best, Math.min(maxBytes, minBytes + 1024));

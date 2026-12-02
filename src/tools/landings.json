@@ -1,0 +1,450 @@
+[
+  {
+    "slug": "image/photo-under-20kb",
+    "tool": "image-form-size",
+    "name": "Resize Photo to Under 20 KB",
+    "short": "Photo under 20 KB",
+    "description": "Get any photo under 20 KB for an online form, without uploading it anywhere.",
+    "intro": [
+      "Online forms often reject photos above 20 KB. Pick your photo and you get a JPEG that fits, made on your own device.",
+      "The shape of your photo stays the same. A large phone photo is scaled down only as much as the limit needs, so it stays sharp instead of turning blocky."
+    ],
+    "options": {
+      "formPreset": "under-20",
+      "formWidth": 0,
+      "formHeight": 0,
+      "minKb": 0,
+      "maxKb": 20
+    },
+    "faqs": [
+      [
+        "Will my photo look bad under 20 KB?",
+        "It is kept at good quality first. If it still does not fit, it is made smaller in pixels rather than blurrier, which keeps faces and text readable at 20 KB."
+      ],
+      [
+        "Does the form need exact pixels too?",
+        "If the form gives a width and height in pixels, enter them under Custom size. The photo is cropped evenly from the edges to that exact size."
+      ],
+      [
+        "Why is 20 KB so small?",
+        "Some government and exam forms set 20 KB to keep uploads fast. A clear passport-style photo fits easily once it is scaled to a sensible size."
+      ]
+    ]
+  },
+  {
+    "slug": "image/photo-under-50kb",
+    "tool": "image-form-size",
+    "name": "Resize Photo to Under 50 KB",
+    "short": "Photo under 50 KB",
+    "description": "Get any photo under 50 KB for an online form, without uploading it anywhere.",
+    "intro": [
+      "Online forms often reject photos above 50 KB. Pick your photo and you get a JPEG that fits, made on your own device.",
+      "The shape of your photo stays the same. A large phone photo is scaled down only as much as the limit needs, so it stays sharp instead of turning blocky."
+    ],
+    "options": {
+      "formPreset": "under-50",
+      "formWidth": 0,
+      "formHeight": 0,
+      "minKb": 0,
+      "maxKb": 50
+    },
+    "faqs": [
+      [
+        "Will my photo look bad under 50 KB?",
+        "It is kept at good quality first. If it still does not fit, it is made smaller in pixels rather than blurrier, which keeps faces and text readable at 50 KB."
+      ],
+      [
+        "Does the form need exact pixels too?",
+        "If the form gives a width and height in pixels, enter them under Custom size. The photo is cropped evenly from the edges to that exact size."
+      ],
+      [
+        "Can I set a minimum size too?",
+        "Yes. Some forms reject very small files, so switch to Custom size and enter the minimum. Files below it are padded without changing the image."
+      ]
+    ]
+  },
+  {
+    "slug": "image/photo-under-100kb",
+    "tool": "image-form-size",
+    "name": "Resize Photo to Under 100 KB",
+    "short": "Photo under 100 KB",
+    "description": "Get any photo under 100 KB for an online form, without uploading it anywhere.",
+    "intro": [
+      "Online forms often reject photos above 100 KB. Pick your photo and you get a JPEG that fits, made on your own device.",
+      "The shape of your photo stays the same. A large phone photo is scaled down only as much as the limit needs, so it stays sharp instead of turning blocky."
+    ],
+    "options": {
+      "formPreset": "under-100",
+      "formWidth": 0,
+      "formHeight": 0,
+      "minKb": 0,
+      "maxKb": 100
+    },
+    "faqs": [
+      [
+        "Will my photo look bad under 100 KB?",
+        "It is kept at good quality first. If it still does not fit, it is made smaller in pixels rather than blurrier, which keeps faces and text readable at 100 KB."
+      ],
+      [
+        "Does the form need exact pixels too?",
+        "If the form gives a width and height in pixels, enter them under Custom size. The photo is cropped evenly from the edges to that exact size."
+      ],
+      [
+        "Which format will I get?",
+        "A JPEG on a white background, which every form accepts. Transparent areas become white."
+      ]
+    ]
+  },
+  {
+    "slug": "image/photo-under-200kb",
+    "tool": "image-form-size",
+    "name": "Resize Photo to Under 200 KB",
+    "short": "Photo under 200 KB",
+    "description": "Get any photo under 200 KB for an online form, without uploading it anywhere.",
+    "intro": [
+      "Online forms often reject photos above 200 KB. Pick your photo and you get a JPEG that fits, made on your own device.",
+      "The shape of your photo stays the same. A large phone photo is scaled down only as much as the limit needs, so it stays sharp instead of turning blocky."
+    ],
+    "options": {
+      "formPreset": "under-200",
+      "formWidth": 0,
+      "formHeight": 0,
+      "minKb": 0,
+      "maxKb": 200
+    },
+    "faqs": [
+      [
+        "Will my photo look bad under 200 KB?",
+        "It is kept at good quality first. If it still does not fit, it is made smaller in pixels rather than blurrier, which keeps faces and text readable at 200 KB."
+      ],
+      [
+        "Does the form need exact pixels too?",
+        "If the form gives a width and height in pixels, enter them under Custom size. The photo is cropped evenly from the edges to that exact size."
+      ],
+      [
+        "Can I resize several photos at once?",
+        "This page makes one photo at a time so each one hits the limit exactly. For a batch, use Compress Image."
+      ]
+    ]
+  },
+  {
+    "slug": "image/ibps-photo",
+    "tool": "image-form-size",
+    "name": "IBPS Photo Resizer (200×230 px, 20-50 KB)",
+    "short": "IBPS photo",
+    "description": "Make your IBPS, SBI or RRB bank exam photo exactly 200×230 pixels and 20-50 KB.",
+    "intro": [
+      "Bank exam forms from IBPS, SBI and RRBs ask for a 200×230 pixel JPEG between 20 and 50 KB. Pick your photo and get exactly that.",
+      "The photo is cropped evenly from the edges to the right shape, placed on white, and its quality is tuned so the file lands inside the KB range."
+    ],
+    "options": {
+      "formPreset": "bank-photo",
+      "formWidth": 200,
+      "formHeight": 230,
+      "minKb": 20,
+      "maxKb": 50
+    },
+    "faqs": [
+      [
+        "What photo should I start with?",
+        "A recent, front-facing colour photo on a light background, with your face clearly visible. A phone photo works well."
+      ]
+    ]
+  },
+  {
+    "slug": "image/ibps-signature",
+    "tool": "image-form-size",
+    "name": "IBPS Signature Resizer (140×60 px, 10-20 KB)",
+    "short": "IBPS signature",
+    "description": "Make your bank exam signature exactly 140×60 pixels and 10-20 KB.",
+    "intro": [
+      "IBPS, SBI and RRB applications ask for a 140×60 pixel signature JPEG between 10 and 20 KB. Photograph your signature and get exactly that.",
+      "Sign in black ink on plain white paper and take the photo in good light. The signature is cropped to shape and sized to fit the range."
+    ],
+    "options": {
+      "formPreset": "bank-signature",
+      "formWidth": 140,
+      "formHeight": 60,
+      "minKb": 10,
+      "maxKb": 20
+    },
+    "faqs": [
+      [
+        "Can I sign in capital letters?",
+        "Bank exam notifications usually reject signatures in capital letters. Use your normal running signature."
+      ],
+      [
+        "How do I avoid cutting off my signature?",
+        "Crop the photo close around the signature first with Crop Image, then resize it here. Wide margins are trimmed evenly from both sides."
+      ]
+    ]
+  },
+  {
+    "slug": "image/ibps-thumb-impression",
+    "tool": "image-form-size",
+    "name": "IBPS Left Thumb Impression Resizer (240×240 px, 20-50 KB)",
+    "short": "IBPS thumb impression",
+    "description": "Make your bank exam left thumb impression exactly 240×240 pixels and 20-50 KB.",
+    "intro": [
+      "Bank exam applications ask for a scan or photo of your left thumb impression at 240×240 pixels, between 20 and 50 KB.",
+      "Press your left thumb on blue or black ink and then on white paper, photograph it in good light, and pick the photo here."
+    ],
+    "options": {
+      "formPreset": "bank-thumb",
+      "formWidth": 240,
+      "formHeight": 240,
+      "minKb": 20,
+      "maxKb": 50
+    },
+    "faqs": [
+      [
+        "Should the impression be square?",
+        "Yes. The form needs 240×240 pixels, so the photo is cropped evenly to a square around the centre. Keep the impression in the middle of the frame."
+      ]
+    ]
+  },
+  {
+    "slug": "image/ibps-declaration",
+    "tool": "image-form-size",
+    "name": "IBPS Handwritten Declaration Resizer (800×400 px, 50-100 KB)",
+    "short": "IBPS declaration",
+    "description": "Make your bank exam handwritten declaration exactly 800×400 pixels and 50-100 KB.",
+    "intro": [
+      "Bank exam applications ask for your handwritten declaration as an 800×400 pixel JPEG between 50 and 100 KB.",
+      "Write the declaration text from your notification in English on white paper, photograph it flat and in good light, and pick the photo here."
+    ],
+    "options": {
+      "formPreset": "bank-declaration",
+      "formWidth": 800,
+      "formHeight": 400,
+      "minKb": 50,
+      "maxKb": 100
+    },
+    "faqs": [
+      [
+        "Will the text stay readable?",
+        "Yes. 800×400 pixels at the quality needed for 50-100 KB keeps handwriting clear. Crop the photo close to the text first if there is a lot of empty paper around it."
+      ],
+      [
+        "Can I write it in capital letters?",
+        "Notifications usually ask for the declaration in your normal handwriting, not in capital letters. Check the exact wording in yours."
+      ]
+    ]
+  },
+  {
+    "slug": "image/ssc-photo",
+    "tool": "image-form-size",
+    "name": "SSC Photo Resizer (20-50 KB)",
+    "short": "SSC photo",
+    "description": "Make your SSC application photo the right shape and 20-50 KB.",
+    "intro": [
+      "SSC applications ask for a photo of about 3.5×4.5 cm in a JPEG between 20 and 50 KB. Pick your photo and get exactly that.",
+      "The photo is cropped evenly to the right shape at 350×450 pixels, placed on white, and its quality is tuned to land inside the KB range."
+    ],
+    "options": {
+      "formPreset": "ssc-photo",
+      "formWidth": 350,
+      "formHeight": 450,
+      "minKb": 20,
+      "maxKb": 50
+    },
+    "faqs": [
+      [
+        "Do all SSC exams accept an uploaded photo?",
+        "Some SSC applications now capture a live photo during the form instead. Use this when your form asks you to upload one."
+      ]
+    ]
+  },
+  {
+    "slug": "image/ssc-signature",
+    "tool": "image-form-size",
+    "name": "SSC Signature Resizer (10-20 KB)",
+    "short": "SSC signature",
+    "description": "Make your SSC application signature the right shape and 10-20 KB.",
+    "intro": [
+      "SSC applications ask for a signature of about 6×2 cm in a JPEG between 10 and 20 KB. Photograph your signature and get exactly that.",
+      "Sign in black or blue ink on white paper. The signature is cropped evenly to 300×100 pixels and sized to fit the range."
+    ],
+    "options": {
+      "formPreset": "ssc-signature",
+      "formWidth": 300,
+      "formHeight": 100,
+      "minKb": 10,
+      "maxKb": 20
+    },
+    "faqs": [
+      [
+        "How do I avoid cutting off my signature?",
+        "Crop the photo close around the signature first with Crop Image, then resize it here."
+      ]
+    ]
+  },
+  {
+    "slug": "pdf/compress-to-100kb",
+    "tool": "pdf-compress-size",
+    "name": "Compress PDF to 100 KB",
+    "short": "Under 100 KB",
+    "description": "Shrink a PDF under 100 KB for a portal or email, right on your device.",
+    "intro": [
+      "Portals and email often cap PDFs at 100 KB. Drop your PDF and get one that fits, made in your browser with no upload.",
+      "Lossless compression is tried first, then photos inside the PDF are recompressed with text kept selectable. Pages only become images as a last resort, and only if you allow it."
+    ],
+    "options": {
+      "targetKb": 100
+    },
+    "faqs": [
+      [
+        "Will the text in my PDF still be selectable under 100 KB?",
+        "Yes, unless the only way to reach the size is to turn pages into images. The result shows which method was used, and you can turn that last step off."
+      ],
+      [
+        "Can every PDF get under 100 KB?",
+        "Most short documents can. A long scanned PDF may not fit even as images; then split it with Split PDF and upload the parts."
+      ],
+      [
+        "Is my PDF uploaded?",
+        "No. It is processed by your browser on your device and never leaves it."
+      ]
+    ]
+  },
+  {
+    "slug": "pdf/compress-to-200kb",
+    "tool": "pdf-compress-size",
+    "name": "Compress PDF to 200 KB",
+    "short": "Under 200 KB",
+    "description": "Shrink a PDF under 200 KB for a portal or email, right on your device.",
+    "intro": [
+      "Portals and email often cap PDFs at 200 KB. Drop your PDF and get one that fits, made in your browser with no upload.",
+      "Lossless compression is tried first, then photos inside the PDF are recompressed with text kept selectable. Pages only become images as a last resort, and only if you allow it."
+    ],
+    "options": {
+      "targetKb": 200
+    },
+    "faqs": [
+      [
+        "Will the text in my PDF still be selectable under 200 KB?",
+        "Yes, unless the only way to reach the size is to turn pages into images. The result shows which method was used, and you can turn that last step off."
+      ],
+      [
+        "What usually needs 200 KB?",
+        "Certificates, mark sheets and ID proofs on Indian government and exam portals are often capped at 200 KB."
+      ],
+      [
+        "Is my PDF uploaded?",
+        "No. It is processed by your browser on your device and never leaves it."
+      ]
+    ]
+  },
+  {
+    "slug": "pdf/compress-to-300kb",
+    "tool": "pdf-compress-size",
+    "name": "Compress PDF to 300 KB",
+    "short": "Under 300 KB",
+    "description": "Shrink a PDF under 300 KB for a portal or email, right on your device.",
+    "intro": [
+      "Portals and email often cap PDFs at 300 KB. Drop your PDF and get one that fits, made in your browser with no upload.",
+      "Lossless compression is tried first, then photos inside the PDF are recompressed with text kept selectable. Pages only become images as a last resort, and only if you allow it."
+    ],
+    "options": {
+      "targetKb": 300
+    },
+    "faqs": [
+      [
+        "Will the text in my PDF still be selectable under 300 KB?",
+        "Yes, unless the only way to reach the size is to turn pages into images. The result shows which method was used, and you can turn that last step off."
+      ],
+      [
+        "Why did my PDF get smaller than 300 KB?",
+        "Each step is tried from the gentlest, and the first result that fits is kept, which can land well under the limit."
+      ],
+      [
+        "Is my PDF uploaded?",
+        "No. It is processed by your browser on your device and never leaves it."
+      ]
+    ]
+  },
+  {
+    "slug": "pdf/compress-to-500kb",
+    "tool": "pdf-compress-size",
+    "name": "Compress PDF to 500 KB",
+    "short": "Under 500 KB",
+    "description": "Shrink a PDF under 500 KB for a portal or email, right on your device.",
+    "intro": [
+      "Portals and email often cap PDFs at 500 KB. Drop your PDF and get one that fits, made in your browser with no upload.",
+      "Lossless compression is tried first, then photos inside the PDF are recompressed with text kept selectable. Pages only become images as a last resort, and only if you allow it."
+    ],
+    "options": {
+      "targetKb": 500
+    },
+    "faqs": [
+      [
+        "Will the text in my PDF still be selectable under 500 KB?",
+        "Yes, unless the only way to reach the size is to turn pages into images. The result shows which method was used, and you can turn that last step off."
+      ],
+      [
+        "Can I choose a different size?",
+        "Yes. Type any size in KB on this page and the PDF is fitted to it."
+      ],
+      [
+        "Is my PDF uploaded?",
+        "No. It is processed by your browser on your device and never leaves it."
+      ]
+    ]
+  },
+  {
+    "slug": "pdf/compress-to-1mb",
+    "tool": "pdf-compress-size",
+    "name": "Compress PDF to 1 MB",
+    "short": "Under 1 MB",
+    "description": "Shrink a PDF under 1 MB for a portal or email, right on your device.",
+    "intro": [
+      "Portals and email often cap PDFs at 1 MB. Drop your PDF and get one that fits, made in your browser with no upload.",
+      "Lossless compression is tried first, then photos inside the PDF are recompressed with text kept selectable. Pages only become images as a last resort, and only if you allow it."
+    ],
+    "options": {
+      "targetKb": 1024
+    },
+    "faqs": [
+      [
+        "Will the text in my PDF still be selectable under 1 MB?",
+        "Yes, unless the only way to reach the size is to turn pages into images. The result shows which method was used, and you can turn that last step off."
+      ],
+      [
+        "Is 1 MB the same as 1000 KB?",
+        "Here 1 MB means 1024 KB. If a portal says 1000 KB, type 1000 instead to be safe."
+      ],
+      [
+        "Is my PDF uploaded?",
+        "No. It is processed by your browser on your device and never leaves it."
+      ]
+    ]
+  },
+  {
+    "slug": "pdf/compress-to-2mb",
+    "tool": "pdf-compress-size",
+    "name": "Compress PDF to 2 MB",
+    "short": "Under 2 MB",
+    "description": "Shrink a PDF under 2 MB for a portal or email, right on your device.",
+    "intro": [
+      "Portals and email often cap PDFs at 2 MB. Drop your PDF and get one that fits, made in your browser with no upload.",
+      "Lossless compression is tried first, then photos inside the PDF are recompressed with text kept selectable. Pages only become images as a last resort, and only if you allow it."
+    ],
+    "options": {
+      "targetKb": 2048
+    },
+    "faqs": [
+      [
+        "Will the text in my PDF still be selectable under 2 MB?",
+        "Yes, unless the only way to reach the size is to turn pages into images. The result shows which method was used, and you can turn that last step off."
+      ],
+      [
+        "My PDF is already under 2 MB. What happens?",
+        "It is returned as it is, so you can upload it straight away."
+      ],
+      [
+        "Is my PDF uploaded?",
+        "No. It is processed by your browser on your device and never leaves it."
+      ]
+    ]
+  }
+]
