@@ -12,7 +12,7 @@ test('home drop suggests tools and hands the file to the chosen tool', async ({ 
   await expect(dialog).toBeVisible();
   // A single file should not lead with a tool that needs several files.
   await expect(dialog.locator('.picker-tool strong').first()).not.toHaveText('Merge PDF');
-  await dialog.getByRole('button', { name: /Compress PDF/ }).click();
+  await dialog.getByRole('button', { name: /^Compress PDF(?! to Size)/ }).click();
   await expect(page).toHaveURL(/\/pdf\/compress$/);
   await expect(page.locator('.selected-file strong')).toHaveText('one.pdf');
   expect(requests.every(r => r.method === 'GET')).toBe(true);

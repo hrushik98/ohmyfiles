@@ -2,7 +2,7 @@ import { tools, type ToolDefinition } from './registry';
 
 // Most useful first. Tools not listed keep registry order after these.
 const POPULAR = [
-  'pdf-merge', 'pdf-compress', 'pdf-split', 'pdf-to-jpg', 'pdf-organize', 'pdf-rotate', 'pdf-sign', 'pdf-protect', 'pdf-unlock', 'pdf-unlock-aadhaar',
+  'pdf-merge', 'pdf-compress', 'pdf-compress-size', 'pdf-split', 'pdf-to-jpg', 'pdf-organize', 'pdf-rotate', 'pdf-sign', 'pdf-protect', 'pdf-unlock', 'pdf-unlock-aadhaar',
   'pdf-ocr', 'pdf-watermark', 'pdf-page-numbers', 'pdf-redact', 'pdf-extract-text',
   'image-compress', 'image-resize', 'image-form-size', 'image-convert', 'image-remove-background', 'image-crop', 'pdf-from-images', 'image-metadata',
   'audio-convert', 'audio-compress', 'audio-trim', 'audio-transcribe', 'audio-merge', 'audio-normalize',

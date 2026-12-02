@@ -86,3 +86,12 @@ header .nav-menu a[aria-current]{background:#eef2e6}
 .naming-template summary{font-size:12px;color:#506d3b;font-weight:500}
 .naming-template label{margin-top:14px}
 .naming-template p.small{margin:8px 0 0}
+.size-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.size-chips button{border:1px solid #d5ddcd;background:#fbfcf8;border-radius:6px;padding:6px 10px;font-size:11px;color:#3e4c36}
+.size-chips button:hover{background:#f0f4e8}
+.size-chips button[aria-pressed=true]{background:#e5eadb;border-color:#b7c5a6;color:#2f4a26;font-weight:600}
+@media(max-width:520px){.size-chips{display:grid;grid-template-columns:repeat(3,1fr)}}
+.settings input[type=color]{height:40px;padding:5px;cursor:pointer}
+.settings input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.settings input[type=color]::-webkit-color-swatch{border:1px solid #cfd8c6;border-radius:3px}
+.settings input[type=color]::-moz-color-swatch{border:1px solid #cfd8c6;border-radius:3px}

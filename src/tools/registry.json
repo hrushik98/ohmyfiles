@@ -900,6 +900,7 @@
     "workerRequired": true,
     "offlineSupported": true,
     "relatedTools": [
+      "pdf-compress-size",
       "pdf-protect",
       "pdf-to-jpg"
     ],
@@ -913,6 +914,59 @@
       [
         "Why did my file get larger?",
         "Some already-compressed PDFs may grow slightly during structural optimization. We will show you the exact size before you download."
+      ]
+    ]
+  },
+  {
+    "id": "pdf-compress-size",
+    "slug": "pdf/compress-to-size",
+    "category": "pdf",
+    "name": "Compress PDF to Size",
+    "shortDescription": "Shrink a PDF under 100 KB, 200 KB, 1 MB or any limit.",
+    "longDescription": "Make a PDF fit an upload limit. OhMyFiles tries lossless compression first, then recompresses the photos inside the PDF while keeping text selectable, and only turns pages into images as a last resort if you allow it. It all happens in your browser.",
+    "acceptedMimeTypes": [
+      "application/pdf"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/pdf"
+    ],
+    "outputExtensions": [
+      ".pdf"
+    ],
+    "engine": "pdf-lib",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "pdf-compress",
+      "pdf-split",
+      "pdf-from-images"
+    ],
+    "formats": "PDF",
+    "instructions": [
+      "Select the PDF you need to upload.",
+      "Enter the size limit from the form, or tap a common size.",
+      "Download a PDF that fits."
+    ],
+    "faqs": [
+      [
+        "How do I compress a PDF to 200 KB?",
+        "Select the PDF, tap 200 KB and start. OhMyFiles keeps the best quality that still fits under the limit."
+      ],
+      [
+        "Will my text still be selectable?",
+        "Usually yes. Text stays as text unless the PDF can only fit by turning pages into images, and that only happens if you allow it."
+      ],
+      [
+        "Why can a scanned PDF get so much smaller?",
+        "Scans are photos of pages. Recompressing those photos at a sensible resolution removes most of the size while keeping the pages readable."
+      ],
+      [
+        "Is my PDF uploaded?",
+        "No. Compression runs in this browser and the PDF never leaves your device."
       ]
     ]
   },

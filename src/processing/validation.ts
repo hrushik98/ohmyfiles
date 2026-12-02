@@ -1,4 +1,6 @@
 import type { ToolDefinition } from '../tools/registry';
+
+const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.avif'];
 export async function validateFiles(files: File[], tool: ToolDefinition) {
  if (!files.length) throw new Error('Choose at least one file.');
  if (!tool.supportsMultipleFiles && files.length !== 1) throw new Error('This tool processes one file at a time.');
@@ -45,6 +47,10 @@ export async function validateFiles(files: File[], tool: ToolDefinition) {
   const pdf = text.includes('%PDF-');
   const image = (bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) || (bytes[0] === 137 && text.slice(1, 4) === 'PNG') || text.startsWith('GIF8') || (text.startsWith('RIFF') && text.slice(8, 12) === 'WEBP') || text.startsWith('BM') || (text.slice(4, 8) === 'ftyp' && /avif|avis/.test(text.slice(8, 32)));
   const media = text.startsWith('RIFF') || text.startsWith('ID3') || text.startsWith('fLaC') || text.startsWith('OggS') || text.slice(4, 8) === 'ftyp' || (bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3) || (bytes[0] === 255 && (bytes[1] & 224) === 224);
-  if (!(tool.category === 'pdf' ? pdf : tool.category === 'image' ? image : media)) throw new Error('UNSUPPORTED_FORMAT: The file signature does not match a supported format. Choose a valid ' + tool.formats + ' file.');
+  // A tool may take a different kind of input than its category suggests (Image to PDF takes images).
+  const extension = file.name.toLowerCase().match(/\.[a-z0-9]+$/)?.[0] ?? '';
+  const imageInput = IMAGE_EXTENSIONS.includes(extension) && tool.acceptedExtensions.includes(extension);
+  const kind = imageInput ? 'image' : tool.category === 'pdf' ? 'pdf' : tool.category === 'image' ? 'image' : 'media';
+  if (!(kind === 'pdf' ? pdf : kind === 'image' ? image : media)) throw new Error('UNSUPPORTED_FORMAT: The file signature does not match a supported format. Choose a valid ' + tool.formats + ' file.');
  }
 }

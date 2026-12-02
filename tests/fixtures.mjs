@@ -1,8 +1,8 @@
 import { createCanvas } from '@napi-rs/canvas';
 import { zipSync, strToU8, unzipSync } from 'fflate';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { execFileSync } from 'node:child_process';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const dir = 'tests/fixtures';
 await mkdir(dir, { recursive: true });
@@ -104,10 +104,40 @@ execFileSync('ffmpeg', [
   '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-y', `${dir}/private-video.mp4`,
 ]);
 
+// A heavy, photo-like A4 scan (150 DPI with sensor noise) and a two-page PDF made of it with real text on top.
+execFileSync('ffmpeg', [
+  '-hide_banner', '-loglevel', 'error',
+  '-f', 'lavfi', '-i', 'testsrc2=size=1240x1754:rate=1', '-vf', 'noise=alls=35:allf=u',
+  '-frames:v', '1', '-q:v', '2', '-y', `${dir}/scan.jpg`,
+]);
+{
+  const pdf = await PDFDocument.create();
+  const scan = await pdf.embedJpg(await readFile(`${dir}/scan.jpg`));
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  for (let index = 0; index < 2; index += 1) {
+    const page = pdf.addPage([595.28, 841.89]);
+    page.drawImage(scan, { x: 0, y: 0, width: 595.28, height: 841.89 });
+    page.drawText(`SELECTABLE SCAN TEXT ${index + 1}`, { x: 40, y: 40, size: 18, font });
+  }
+  await writeFile(`${dir}/scan.pdf`, await pdf.save());
+}
+// The same kind of page stored losslessly (PNG), so only turning pages into images can shrink it.
+execFileSync('ffmpeg', [
+  '-hide_banner', '-loglevel', 'error',
+  '-f', 'lavfi', '-i', 'testsrc2=size=827x1169:rate=1', '-vf', 'noise=alls=35:allf=u',
+  '-frames:v', '1', '-y', `${dir}/scan-lossless.png`,
+]);
+{
+  const pdf = await PDFDocument.create();
+  const scan = await pdf.embedPng(await readFile(`${dir}/scan-lossless.png`));
+  pdf.addPage([595.28, 841.89]).drawImage(scan, { x: 0, y: 0, width: 595.28, height: 841.89 });
+  await writeFile(`${dir}/scan-lossless.pdf`, await pdf.save());
+}
+
 const expected = [
   'ai-doc.txt', 'ai-mask.png', 'ai-src.png', 'corrupted.pdf', 'empty.pdf', 'evil.zip',
   'one.pdf', 'private-audio.wav', 'private-video.mp4', 'sample.csv', 'sample.docx',
-  'sample.txt', 'sample.xlsx', 'sample.zip', 'two.pdf', '私密-image.png',
+  'sample.txt', 'sample.xlsx', 'sample.zip', 'scan-lossless.pdf', 'scan-lossless.png', 'scan.jpg', 'scan.pdf', 'two.pdf', '私密-image.png',
 ];
 for (const name of expected) {
   const file = await import('node:fs/promises').then(({ stat }) => stat(`${dir}/${name}`));
