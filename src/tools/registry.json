@@ -207,6 +207,7 @@
     "workerRequired": true,
     "offlineSupported": true,
     "relatedTools": [
+      "image-form-size",
       "image-resize",
       "image-convert",
       "image-metadata"
@@ -225,6 +226,72 @@
       [
         "Will every image get smaller?",
         "Some formats or already-compressed images can grow. The result size is shown before download."
+      ]
+    ]
+  },
+  {
+    "id": "image-form-size",
+    "slug": "image/form-photo",
+    "category": "image",
+    "name": "Photo and Signature for Forms",
+    "shortDescription": "Exact pixels and KB for exam, job and government forms.",
+    "longDescription": "Resize a photo or signature to the exact pixel size an online application asks for, then land the file inside its KB range. Presets cover common bank and SSC requirements, and a custom mode handles any form. Everything runs in your browser.",
+    "acceptedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/avif",
+      "image/bmp",
+      "image/heic",
+      "image/heif"
+    ],
+    "acceptedExtensions": [
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp",
+      ".avif",
+      ".bmp",
+      ".heic",
+      ".heif"
+    ],
+    "supportsMultipleFiles": true,
+    "outputMimeTypes": [
+      "image/jpeg"
+    ],
+    "outputExtensions": [
+      ".jpg"
+    ],
+    "engine": "canvas",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "image-crop",
+      "image-remove-background",
+      "image-compress"
+    ],
+    "formats": "JPG, PNG, WebP, AVIF, BMP and HEIC in. JPG out, as most forms require.",
+    "instructions": [
+      "Select your photo or scanned signature.",
+      "Pick your form's preset or enter the pixel size and KB range from its notification.",
+      "Download a JPG that fits both."
+    ],
+    "faqs": [
+      [
+        "How do I reduce a photo to 20-50 KB for an exam form?",
+        "Choose the bank exam photo preset, or enter 20 as the minimum and 50 as the maximum KB. OhMyFiles finds the best JPG quality inside that range."
+      ],
+      [
+        "What if my file comes out smaller than the minimum KB?",
+        "Some portals reject files that are too small. OhMyFiles adds a harmless comment block inside the JPG so it meets the minimum without changing the picture."
+      ],
+      [
+        "Are the presets official?",
+        "They follow commonly published requirements, but exam bodies change them. Always check the size in your notification and use custom mode if it differs."
+      ],
+      [
+        "Is my photo uploaded?",
+        "No. The photo is resized and compressed in this browser and never leaves your device."
       ]
     ]
   },
@@ -739,6 +806,7 @@
     "workerRequired": true,
     "offlineSupported": true,
     "relatedTools": [
+      "pdf-unlock-aadhaar",
       "pdf-protect",
       "pdf-compress"
     ],
@@ -752,6 +820,59 @@
       [
         "Can you unlock it if I forgot the password?",
         "No. The file is encrypted and requires the original password."
+      ]
+    ]
+  },
+  {
+    "id": "pdf-unlock-aadhaar",
+    "slug": "pdf/unlock-aadhaar",
+    "category": "pdf",
+    "name": "Unlock Aadhaar PDF",
+    "shortDescription": "Open your e-Aadhaar PDF with just your name and birth year.",
+    "longDescription": "e-Aadhaar PDFs are protected with a password made from the first four letters of your name in capitals and your year of birth. Enter those details and OhMyFiles builds the password and removes it, so you get a PDF that opens anywhere. Your name, birth year and Aadhaar never leave your device.",
+    "acceptedMimeTypes": [
+      "application/pdf"
+    ],
+    "acceptedExtensions": [
+      ".pdf"
+    ],
+    "supportsMultipleFiles": false,
+    "outputMimeTypes": [
+      "application/pdf"
+    ],
+    "outputExtensions": [
+      ".pdf"
+    ],
+    "engine": "qpdf",
+    "workerRequired": true,
+    "offlineSupported": true,
+    "relatedTools": [
+      "pdf-to-jpg",
+      "pdf-compress",
+      "pdf-redact"
+    ],
+    "formats": "Password-protected e-Aadhaar PDF",
+    "instructions": [
+      "Select the e-Aadhaar PDF you downloaded.",
+      "Enter your name as printed on the Aadhaar and your year of birth.",
+      "Download the unlocked PDF."
+    ],
+    "faqs": [
+      [
+        "What is the e-Aadhaar PDF password?",
+        "The first four letters of your name in capital letters followed by your year of birth. For example, SURESH KUMAR born in 1990 has the password SURE1990."
+      ],
+      [
+        "My name has a space or fewer than four letters. Will it work?",
+        "OhMyFiles tries the likely variations automatically, such as ignoring spaces, and tells you if none of them open the file."
+      ],
+      [
+        "Is my Aadhaar sent anywhere?",
+        "No. The PDF, your name and your birth year stay in this browser. Unlocking happens on your device."
+      ],
+      [
+        "Is it legal to remove the password?",
+        "Yes, for your own Aadhaar. Keep the unlocked copy safe, since anyone who has it can open it."
       ]
     ]
   },

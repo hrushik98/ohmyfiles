@@ -81,3 +81,8 @@ header .nav-menu a[aria-current]{background:#eef2e6}
 .continue-chip .tool-symbol{width:26px;height:26px;border-radius:6px}
 @media(max-width:650px){.hero-drop{flex-wrap:wrap;margin-top:22px;padding:14px}.hero-drop .primary{width:100%}.hero-drop-copy strong{font-size:15px}.drop-overlay strong{font-size:20px}}
 @media(pointer:coarse){.paste-hint{display:none}}
+.settings-grid>.span-2{grid-column:1/-1}
+.naming-template{margin:0 0 22px;padding:12px 0;border-top:1px solid var(--line)}
+.naming-template summary{font-size:12px;color:#506d3b;font-weight:500}
+.naming-template label{margin-top:14px}
+.naming-template p.small{margin:8px 0 0}

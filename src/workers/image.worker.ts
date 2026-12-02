@@ -77,6 +77,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
  } catch (error) { self.postMessage({ jobId: job.id, type: 'error', error: error instanceof Error ? error.message : 'PROCESSING_FAILED' }); }
 };
 async function processImage(file: File, job: FileJob): Promise<OutputFile> {
+ if (job.toolId === 'image-form-size') return formSize(file, job);
  if (job.toolId === 'image-exif') {
   const data = await exifr.parse(file, true).catch(() => null);
   if (!data) throw new Error('No EXIF or metadata found in this image.');
@@ -229,4 +230,74 @@ async function processImage(file: File, job: FileJob): Promise<OutputFile> {
   if (blob.type !== mime) throw new Error('CODEC_UNAVAILABLE: This browser cannot encode ' + format + '. Choose PNG or JPG.');
   return { name: file.name.replace(/\.[^.]+$/, '') + '-' + job.toolId.replace('image-', '') + '.' + format, blob };
  } finally { bitmap.close(); }
+}
+
+const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
+
+/** Exact pixel size and a KB range for exam and government forms. Always JPEG on a white background. */
+async function formSize(file: File, job: FileJob): Promise<OutputFile> {
+  const o = job.options;
+  const maxBytes = Math.round((Number(o.maxKb) || 0) * 1024);
+  const minBytes = Math.round(Math.max(0, Number(o.minKb) || 0) * 1024);
+  if (!maxBytes) throw new Error('Enter the largest file size the form accepts, in KB.');
+  if (minBytes > maxBytes) throw new Error('The minimum size must be smaller than the maximum size.');
+  const bitmap = await createImageBitmap(file);
+  const reqW = Math.max(0, Math.round(Number(o.formWidth) || 0));
+  const reqH = Math.max(0, Math.round(Number(o.formHeight) || 0));
+  let w = bitmap.width, h = bitmap.height, sx = 0, sy = 0, sw = bitmap.width, sh = bitmap.height;
+  if (reqW && reqH) {
+    // Fill the exact frame and crop the overflow evenly, like a passport photo cutter.
+    const scale = Math.max(reqW / bitmap.width, reqH / bitmap.height);
+    sw = reqW / scale; sh = reqH / scale; sx = (bitmap.width - sw) / 2; sy = (bitmap.height - sh) / 2; w = reqW; h = reqH;
+  } else if (reqW) { w = reqW; h = Math.max(1, Math.round(bitmap.height * reqW / bitmap.width)); }
+  else if (reqH) { h = reqH; w = Math.max(1, Math.round(bitmap.width * reqH / bitmap.height)); }
+  if (w * h > 50_000_000) { bitmap.close(); throw new Error('INSUFFICIENT_MEMORY: The output would exceed 50 megapixels.'); }
+  const canvas = new OffscreenCanvas(w, h);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas unavailable');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, w, h);
+  bitmap.close();
+  const encode = (quality: number) => canvas.convertToBlob({ type: 'image/jpeg', quality });
+  let best = await encode(0.92);
+  if (best.size > maxBytes) {
+    let lo = 0.05, hi = 0.92, found: Blob | null = null;
+    for (let i = 0; i < 9; i++) {
+      const mid = (lo + hi) / 2;
+      const blob = await encode(mid);
+      if (blob.size <= maxBytes) { found = blob; lo = mid; } else hi = mid;
+    }
+    if (!found) {
+      const lowest = await encode(0.05);
+      if (lowest.size > maxBytes) throw new Error(`At ${w}×${h} pixels this image is still ${kb(lowest.size)} at the lowest quality. Use smaller dimensions to get under ${kb(maxBytes)}.`);
+      found = lowest;
+    }
+    best = found;
+  } else if (best.size < minBytes) {
+    const highest = await encode(1);
+    if (highest.size <= maxBytes && highest.size > best.size) best = highest;
+  }
+  if (best.size < minBytes) best = await padJpeg(best, Math.min(maxBytes, minBytes + 1024));
+  const base = file.name.replace(/\.[^.]+$/, '');
+  return { name: `${base}-${w}x${h}.jpg`, blob: best };
+}
+
+/** Grows a JPEG to a target size with comment segments. Image data is untouched and every viewer ignores comments. */
+async function padJpeg(jpeg: Blob, target: number): Promise<Blob> {
+  const bytes = new Uint8Array(await jpeg.arrayBuffer());
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return jpeg;
+  const segments: Uint8Array<ArrayBuffer>[] = [];
+  let missing = target - bytes.length;
+  const label = new TextEncoder().encode('OhMyFiles size padding ');
+  while (missing > 0) {
+    const dataLength = Math.min(65533, Math.max(1, missing - 4));
+    const segment = new Uint8Array(4 + dataLength).fill(0x20);
+    segment[0] = 0xff; segment[1] = 0xfe; segment[2] = (dataLength + 2) >> 8; segment[3] = (dataLength + 2) & 0xff;
+    segment.set(label.subarray(0, Math.min(label.length, dataLength)), 4);
+    segments.push(segment);
+    missing -= segment.length;
+  }
+  return new Blob([bytes.subarray(0, 2), ...segments, bytes.subarray(2)], { type: 'image/jpeg' });
 }

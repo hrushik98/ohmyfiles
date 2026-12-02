@@ -9,7 +9,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
  try {
   const base=job.inputs[0].name.replace(/\.[^.]+$/,'');
   
-  if (['pdf-protect', 'pdf-unlock', 'pdf-compress', 'pdf-repair'].includes(job.toolId)) {
+  if (['pdf-protect', 'pdf-unlock', 'pdf-unlock-aadhaar', 'pdf-compress', 'pdf-repair'].includes(job.toolId)) {
     progress(null, 'Loading QPDF engine');
     const runner = await createBrowserQpdfRunner({
       workerUrl: '/engines/qpdf/worker.js',
@@ -40,12 +40,23 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
           args = ['--qdf', inputName, outputName];
         }
         
-        const outputBytes = await runner.runOne({
-          input: await job.inputs[i].arrayBuffer(),
-          inputName,
-          outputName,
-          args
-        });
+        let outputBytes: Uint8Array | ArrayBuffer;
+        if (job.toolId === 'pdf-unlock-aadhaar') {
+          const input = await job.inputs[i].arrayBuffer();
+          let opened: Uint8Array | ArrayBuffer | null = null;
+          for (const candidate of aadhaarPasswords(String(job.options.aadhaarName || ''), String(job.options.birthYear || ''))) {
+            try { opened = await runner.runOne({ input: input.slice(0), inputName, outputName, args: ['--password=' + candidate, '--decrypt', inputName, outputName] }); break; } catch { /* try the next likely password */ }
+          }
+          if (!opened) throw new Error('This name and year of birth did not open the PDF. Check that the name matches your Aadhaar exactly, including spelling, and that the year is right.');
+          outputBytes = opened;
+        } else {
+          outputBytes = await runner.runOne({
+            input: await job.inputs[i].arrayBuffer(),
+            inputName,
+            outputName,
+            args
+          });
+        }
         
         let finalName = `${base}-${job.toolId.split('-')[1]}.pdf`;
         if (job.inputs.length > 1) finalName = `${job.inputs[i].name.replace(/\.[^.]+$/, '')}-${job.toolId.split('-')[1]}.pdf`;
@@ -610,3 +621,14 @@ else if(job.toolId==='pdf-crop'){
   self.postMessage({type:'result',jobId:job.id,result:{files,inputBytes:job.inputs.reduce((n,f)=>n+f.size,0),outputBytes:files.reduce((n,f)=>n+f.blob.size,0),processingTimeMs:performance.now()-started,engineUsed:job.toolId==='pdf-to-jpg'?'PDF.js':'pdf-lib'}});
  } catch(error){console.error(error);const message=error instanceof Error?error.message:'Could not read PDF.';self.postMessage({type:'error',jobId:job.id,error:/encrypt|password/i.test(message)?'PASSWORD_REQUIRED: This PDF is password protected. Unlock it before using this tool.':'PROCESSING_FAILED: '+message});}
 };
+
+/** e-Aadhaar PDFs use the first four letters of the name in capitals plus the birth year (YYYY). */
+export function aadhaarPasswords(name: string, year: string): string[] {
+  const yyyy = year.trim();
+  if (!/^\d{4}$/.test(yyyy)) throw new Error('Enter the year of birth as 4 digits, for example 1994.');
+  const upper = name.trim().toUpperCase();
+  const letters = upper.replace(/[^A-Z]/g, '');
+  if (!letters) throw new Error('Enter your name as it is printed on your Aadhaar.');
+  const candidates = [letters.slice(0, 4), upper.replace(/\s+/g, ' ').slice(0, 4), upper.split(/\s+/).pop()!.replace(/[^A-Z]/g, '').slice(0, 4)];
+  return [...new Set(candidates.filter(Boolean).map(prefix => prefix + yyyy))];
+}
