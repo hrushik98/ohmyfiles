@@ -111,6 +111,8 @@ export default {
   async fetch(request, env): Promise<Response> {
     const { pathname } = new URL(request.url);
     if (pathname === '/api/jev/route') return withSecurityHeaders(await handleJev(request, env));
+    // The service worker handles shared files. Without one (first visit), send the person home instead of an error.
+    if (pathname === '/share-target') return withSecurityHeaders(new Response(null, { status: 303, headers: { Location: '/' } }));
     if (LARGE_ASSETS.has(pathname)) return withSecurityHeaders(await serveLargeAsset(request, env, pathname.slice(1)));
     return withSecurityHeaders(await env.ASSETS.fetch(request));
   },

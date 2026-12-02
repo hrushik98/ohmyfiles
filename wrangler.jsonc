@@ -11,7 +11,7 @@
     "not_found_handling": "single-page-application",
     // The Worker only runs for the Jev proxy and engine files (some of which live in R2).
     // Everything else is served directly by the asset layer with the rules in public/_headers.
-    "run_worker_first": ["/api/*", "/engines/*"]
+    "run_worker_first": ["/api/*", "/engines/*", "/share-target"]
   },
   "r2_buckets": [
     // Holds dist files above the 25 MiB per-asset limit; see scripts/large-assets.mjs.

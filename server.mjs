@@ -45,6 +45,8 @@ const server = createServer(async (req, res) => {
     }
     return;
   }
+  // The service worker handles shared files. Without one (first visit), send the person home instead of an error.
+  if (url.pathname === '/share-target' && req.method === 'POST') { req.resume(); res.writeHead(303, { Location: '/' }); res.end(); return; }
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); res.end(); return; }
   const relative = normalize(decodeURIComponent(url.pathname)).replace(/^([/\\]|\.\.(?:[/\\]|$))+/g, '');
   let file = join(root, relative || 'index.html');
