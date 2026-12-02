@@ -12,8 +12,11 @@ await page('/feedback','Feedback - Private Bug Reports | OhMyFiles','Report issu
 await page('/guide','User Guide - Local Processing and Limits | OhMyFiles','How OhMyFiles processes files locally, offline packs, limits and honest distinctions.','<h1>User guide</h1><p>Local processing, offline packs, limits and honest distinctions.</p>');
 for(const t of tools)await page('/'+t.slug,`${t.name} - Private & Offline | OhMyFiles`,t.shortDescription+' Process files locally without uploads.',`<nav><a href="/">OhMyFiles</a> / <a href="/${t.category}">${t.category} tools</a></nav><h1>${escape(t.name)}</h1><p>${escape(t.longDescription)}</p><h2>How to use ${escape(t.name)}</h2><ol>${t.instructions.map(s=>`<li>${escape(s)}</li>`).join('')}</ol><h2>Private by design</h2><p>Your files are processed entirely on your device and are never uploaded.</p><h2>Supported formats</h2><p>${escape(t.formats)}</p><h2>Frequently asked questions</h2>${t.faqs.map(([q,a])=>`<h3>${escape(q)}</h3><p>${escape(a)}</p>`).join('')}<h2>Related tools</h2><ul>${links(tools.filter(r=>t.relatedTools.includes(r.id)))}</ul>`,{'@context':'https://schema.org','@type':'FAQPage',mainEntity:t.faqs.map(([q,a])=>({'@type':'Question',name:q,acceptedAnswer:{'@type':'Answer',text:a}}))});
 async function walk(dir){const result=[];for(const entry of await readdir(dir,{withFileTypes:true})){const p=path.join(dir,entry.name);if(entry.isDirectory())result.push(...await walk(p));else result.push(p);}return result;}
-const all=await walk('dist');const assets=all.filter(p=>!p.endsWith('sw.js') && !p.endsWith('_headers')).map(p=>'/'+p.slice(5));const groups={core:{assets:[],bytes:0},pdf:{assets:[],bytes:0},image:{assets:[],bytes:0},media:{assets:[],bytes:0},compatibility:{assets:[],bytes:0},ocr:{assets:[],bytes:0},transcription:{assets:[],bytes:0},background_removal:{assets:[],bytes:0}};
-for(const asset of assets){
+const all=await walk('dist');// Precache pages by the clean URL every host serves directly ('/pdf/merge', '/'), never '/x/index.html',
+// which static hosts such as Cloudflare answer with a redirect that a service worker cannot use for navigation.
+const urlFor=file=>{const url='/'+file.slice(5);return url.endsWith('/index.html')?url.slice(0,-'/index.html'.length)||'/':url;};
+const files=all.filter(p=>!p.endsWith('sw.js') && !p.endsWith('_headers') && !p.endsWith('.assetsignore'));const assets=files.map(urlFor);const groups={core:{assets:[],bytes:0},pdf:{assets:[],bytes:0},image:{assets:[],bytes:0},media:{assets:[],bytes:0},compatibility:{assets:[],bytes:0},ocr:{assets:[],bytes:0},transcription:{assets:[],bytes:0},background_removal:{assets:[],bytes:0}};
+for(const [index,asset] of assets.entries()){
   let group='core';
   if(asset.includes('/engines/ffmpeg/'))group='compatibility';
   else if(asset.includes('/engines/pdf/')||asset.includes('/engines/qpdf/')||/pdf\.worker|pdf-[\w-]+\.js|pdf\.worker-[\w-]+/.test(asset))group='pdf';
@@ -24,7 +27,7 @@ for(const asset of assets){
   else if(asset.includes('media.worker')||asset.includes('inspect.worker')||asset.includes('whisper.worker'))group='media';
   
   groups[group].assets.push(asset);
-  groups[group].bytes+=(await stat('dist'+asset)).size;
+  groups[group].bytes+=(await stat(files[index])).size;
 }
 groups.core.assets.push('/offline-pack.json');const version=createHash('sha256').update(assets.join('\n')).digest('hex').slice(0,12);const cacheName='ohmyfiles-runtime-'+version;await writeFile('dist/offline-pack.json',JSON.stringify({version,cacheName,assets:[...assets,'/offline-pack.json'],groups},null,2));await writeFile('dist/sw.js',(await readFile('dist/sw.js','utf8')).replaceAll('shell-v2','shell-'+version).replaceAll('runtime-v2','runtime-'+version));
 await writeFile('dist/sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/','/pdf','/image','/audio','/video','/document','/archive','/text','/dev','/ai','/models','/feedback','/guide',...tools.map(t=>'/'+t.slug)].map(route=>`<url><loc>https://ohmyfiles.com${route}</loc></url>`).join('')}</urlset>`);

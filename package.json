@@ -6,13 +6,16 @@
   "scripts": {
     "dev": "vite",
     "start": "node --env-file-if-exists=.env.local server.mjs",
-    "build": "vite build && node scripts/prerender.mjs",
+    "build": "vite build && node scripts/prerender.mjs && node scripts/large-assets.mjs",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p worker --noEmit",
     "prepare:engines": "node scripts/prepare-engines.mjs",
     "prebuild": "node scripts/prepare-engines.mjs",
     "test": "playwright test",
-    "check": "npm run typecheck && npm run build && npm test"
+    "check": "npm run build && npm run typecheck && npm test",
+    "cf:dev": "npm run build && node scripts/upload-large-engines.mjs --local && wrangler dev",
+    "upload:engines": "node scripts/upload-large-engines.mjs",
+    "deploy": "npm run build && node scripts/upload-large-engines.mjs && wrangler deploy"
   },
   "dependencies": {
     "@ffmpeg/core": "^0.12.10",
@@ -36,11 +39,13 @@
     "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261201.1",
     "@playwright/test": "^1.63.0",
     "@types/node": "^26.6.4",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "typescript": "^7.0.2",
-    "vite": "^8.3.2"
+    "vite": "^8.3.2",
+    "wrangler": "^4.170.0"
   }
 }

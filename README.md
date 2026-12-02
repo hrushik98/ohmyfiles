@@ -4,7 +4,7 @@ Privacy-first, browser-local PDF, image, audio and video utilities.
 The initial milestone contains thirteen working tools.
 No file-processing API, accounts or analytics are present.
 
-Live at https://ohmyfiles.hrushik.com
+Live at https://ohmyfiles.com
 
 ## Run
 
@@ -28,11 +28,45 @@ The production app never runs a server-side FFmpeg process.
 The build copies self-hosted engine assets and generates static HTML from the central registry.
 The Playwright suite reopens outputs, checks network activity, tests cancellation and disconnects the browser for offline verification.
 
-## Static deployment
+## Cloudflare deployment
+
+Production runs on Cloudflare Workers with static assets, served at https://ohmyfiles.com.
+`wrangler.jsonc` configures the Worker, the asset directory, the R2 bucket and the Jev rate limiter.
+The asset layer serves `dist` directly and applies the security headers in `public/_headers`.
+The Worker in `worker/index.ts` only runs for `/api/*` and `/engines/*`, and it sets the same headers on everything it returns.
+Cloudflare rejects single asset files larger than 25 MiB.
+The build runs `scripts/large-assets.mjs`, which lists those files in `dist/.assetsignore` and `worker/large-assets.json`.
+The Worker serves them from the `ohmyfiles-engines` R2 bucket at their original paths, with Range, HEAD and ETag support.
+New large files are picked up automatically on the next build.
+
+First deploy:
+
+```sh
+npx wrangler login
+npx wrangler r2 bucket create ohmyfiles-engines
+npx wrangler secret put JEV_API_KEY
+npm run deploy
+```
+
+`npm run deploy` builds the app, uploads the large engine files to R2 and runs `wrangler deploy`.
+The custom domains `ohmyfiles.com` and `www.ohmyfiles.com` are declared in `wrangler.jsonc` and attach on deploy once the zone is active in Cloudflare.
+Remove any existing DNS records for those two hostnames first, because a Worker custom domain cannot replace them.
+Never put `JEV_API_KEY` in `wrangler.jsonc`, a `VITE_*` variable or the repository.
+
+Local Workers runtime:
+
+```sh
+npm run cf:dev
+```
+
+This builds the app, copies the large engine files into the local R2 simulation and starts `wrangler dev`.
+Put `JEV_API_KEY` in the ignored `.dev.vars` file to test command suggestions locally.
+Run the Playwright suite against it with `BASE_URL=http://localhost:8787 npm test`.
+
+## Legacy Cloud Run deployment
 
 The included container serves the built static assets and the same-origin Jev command proxy.
 Configure `JEV_API_KEY` with Cloud Run Secret Manager before enabling command suggestions in production.
-Never bake the key into the image or a `VITE_*` variable.
 
 ```sh
 gcloud builds submit --config cloudbuild.yaml
