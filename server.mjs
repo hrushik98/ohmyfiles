@@ -54,7 +54,7 @@ const server = createServer(async (req, res) => {
   catch { file = join(root, 'index.html'); }
   try {
     const contents = await readFile(file);
-    res.writeHead(200, { 'Content-Type': mime[extname(file)] || 'application/octet-stream', 'Cache-Control': file.endsWith('sw.js') ? 'no-cache' : 'public, max-age=3600' });
+    res.writeHead(200, { 'Content-Type': mime[extname(file)] || 'application/octet-stream', 'Content-Length': contents.length, 'Cache-Control': file.endsWith('sw.js') ? 'no-cache' : 'public, max-age=3600' });
     if (req.method === 'HEAD') res.end(); else res.end(contents);
   } catch {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Not found');
