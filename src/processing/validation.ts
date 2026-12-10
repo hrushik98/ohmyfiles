@@ -50,7 +50,9 @@ export async function validateFiles(files: File[], tool: ToolDefinition) {
   // A tool may take a different kind of input than its category suggests (Image to PDF takes images).
   const extension = file.name.toLowerCase().match(/\.[a-z0-9]+$/)?.[0] ?? '';
   const imageInput = IMAGE_EXTENSIONS.includes(extension) && tool.acceptedExtensions.includes(extension);
-  const kind = imageInput ? 'image' : tool.category === 'pdf' ? 'pdf' : tool.category === 'image' ? 'image' : 'media';
+  // Create GIF is an image tool that also takes a video.
+  const videoInput = tool.category === 'image' && ['.mp4', '.webm'].includes(extension) && tool.acceptedExtensions.includes(extension);
+  const kind = imageInput ? 'image' : videoInput ? 'media' : tool.category === 'pdf' ? 'pdf' : tool.category === 'image' ? 'image' : 'media';
   if (!(kind === 'pdf' ? pdf : kind === 'image' ? image : media)) throw new Error('UNSUPPORTED_FORMAT: The file signature does not match a supported format. Choose a valid ' + tool.formats + ' file.');
  }
 }
