@@ -206,16 +206,17 @@ test('files can be added and removed one at a time before merging', async ({ pag
   expect((await PDFDocument.load(await readFile((await file.path())!))).getPageCount()).toBe(5);
 });
 
-test('results that grow show the size change and file count, never a negative reduction', async ({ page }) => {
+test('results of a different kind show format and file count, never savings or a negative reduction', async ({ page }) => {
   (page as unknown as { problems: string[] }).problems.length = 0;
   await page.goto('/pdf/pdf-to-jpg');
   await page.getByLabel('Select files', { exact: true }).setInputFiles(fixture('two.pdf'));
   await page.getByRole('button', { name: 'PDF to JPG', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'All done. All yours.' })).toBeVisible();
   const stats = page.locator('.result-stats');
-  await expect(stats).toContainText('Size change');
+  await expect(stats).toContainText('FormatJPG');
   await expect(stats).toContainText('Files3');
   await expect(stats).not.toContainText('Reduction');
+  await expect(stats).not.toContainText('Saved');
   await expect(stats).not.toContainText('-');
   const [all, zip] = [await page.getByRole('button', { name: 'Download All' }).boundingBox(), await page.getByRole('button', { name: 'Download ZIP' }).boundingBox()];
   expect(zip!.x - (all!.x + all!.width)).toBeGreaterThanOrEqual(8);
@@ -254,4 +255,25 @@ test('a tool that needs a model pack is offline-ready only when that pack is cac
   await cache(['ocr']);
   await page.goto('/pdf/ocr');
   await expect(page.locator('.engine-status')).toHaveText('Online - engine cached');
+});
+
+test('text results can be read on the page without downloading', async ({ page }) => {
+  (page as unknown as { problems: string[] }).problems.length = 0;
+  await page.goto('/document/extract-text');
+  await page.getByLabel('Select files', { exact: true }).setInputFiles(fixture('sample.docx'));
+  await page.getByRole('button', { name: 'Extract Word Text', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'All done. All yours.' })).toBeVisible();
+  const preview = page.locator('.text-preview');
+  await expect(preview).toHaveCount(1);
+  await expect(preview.locator('pre')).toContainText('Private Fixture Title');
+  await expect(preview.locator('pre')).toContainText('Hello world');
+  // Binary results get no text preview.
+  await page.goto('/pdf/merge');
+  await page.getByLabel('Select files', { exact: true }).setInputFiles([fixture('one.pdf'), fixture('two.pdf')]);
+  await page.getByRole('button', { name: 'Merge PDF', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'All done. All yours.' })).toBeVisible();
+  await expect(page.locator('.text-preview')).toHaveCount(0);
+  // Same kind of file and smaller: savings are shown.
+  await expect(page.locator('.result-stats')).toContainText('Saved');
+  await expect(page.locator('.result-stats')).toContainText('Reduction');
 });
