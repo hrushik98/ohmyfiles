@@ -876,9 +876,10 @@ test.describe('model manager without a service worker',()=>{
   test('model manager: a running download can be cancelled and leaves nothing half-saved',async({page})=>{
   await page.goto('/models');
   const manifest=await pack(page);
-  // Hold the model files back so the download is still running when Cancel is pressed.
+  // Hold every file of the pack back (model files and the worker bundle) so the download is still running when Cancel is pressed.
   let release=()=>{};const held=new Promise<void>(r=>{release=r;});
-  await page.route('**/engines/models/**',async route=>{await held;await route.continue().catch(()=>{});});
+  const packFiles=new Set<string>(manifest.groups.transcription.assets);
+  await page.route(url=>packFiles.has(url.pathname),async route=>{await held;await route.continue().catch(()=>{});});
   const w=card(page,'Speech to text');
   await w.getByRole('button',{name:'Download',exact:true}).click();
   await expect(w.locator('.model-status')).toHaveText(/^Downloading: 0 of \d+ files$/);
