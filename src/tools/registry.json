@@ -2460,7 +2460,7 @@
     "category": "pdf",
     "name": "Extract PDF Text",
     "shortDescription": "Extract text from PDF documents.",
-    "longDescription": "Extract selectable text from PDF documents into plain text files or directly to your clipboard.",
+    "longDescription": "Extract the selectable text from PDF documents into plain text files, one per PDF or one per page, with line breaks kept.",
     "acceptedMimeTypes": [
       "application/pdf"
     ],
@@ -2484,8 +2484,8 @@
     ],
     "formats": "TXT, ZIP",
     "instructions": [
-      "Select a PDF.",
-      "Choose extraction mode.",
+      "Select one or more PDFs.",
+      "Choose one text file per PDF, or a ZIP with one file per page.",
       "Download the text."
     ],
     "faqs": [
@@ -2529,8 +2529,8 @@
     ],
     "formats": "HTML, ZIP",
     "instructions": [
-      "Select a PDF.",
-      "Export to HTML."
+      "Select one or more PDFs.",
+      "Export each one to a single HTML file that opens offline."
     ],
     "faqs": [
       [

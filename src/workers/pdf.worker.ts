@@ -85,67 +85,49 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
   
   else if (job.toolId === 'pdf-extract-text' || job.toolId === 'pdf-to-html') {
     progress(null, 'Loading PDF renderer');
-    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-    const handler = await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
-    (globalThis as unknown as {pdfjsWorker:unknown}).pdfjsWorker = handler;
-    const task = pdfjs.getDocument({
-      data: new Uint8Array(await job.inputs[0].arrayBuffer()),
-      useWorkerFetch: true, useSystemFonts: false, disableFontFace: true,
-      cMapUrl: '/engines/pdf/cmaps/', cMapPacked: true,
-      standardFontDataUrl: '/engines/pdf/standard_fonts/',
-      wasmUrl: '/engines/pdf/wasm/'
-    });
-    const pdf = await task.promise;
-    
-    if (job.toolId === 'pdf-extract-text') {
-      const isZip = job.options.outputMode === 'zip';
-      const texts: string[] = [];
-      const zipData: Record<string, Uint8Array> = {};
-      
-      for(let n=1; n<=pdf.numPages; n++){
-        progress((n-1)/pdf.numPages, `Extracting text from page ${n} of ${pdf.numPages}`);
-        const page = await pdf.getPage(n);
-        const textContent = await page.getTextContent();
-        const text = textContent.items.map((item: any) => item.str).join(' ');
-        
-        if (isZip) {
-          zipData[`page-${n}.txt`] = new TextEncoder().encode(text);
+    const { zipSync } = await import('fflate');
+    const multiple = job.inputs.length > 1;
+    for (let f = 0; f < job.inputs.length; f++) {
+      const input = job.inputs[f];
+      const name = input.name.replace(/\.[^.]+$/, '');
+      const label = multiple ? `${input.name}: ` : '';
+      const { pdf, task } = await openPdf(input);
+      try {
+        if (job.toolId === 'pdf-extract-text') {
+          const pages: string[] = [];
+          for (let n = 1; n <= pdf.numPages; n++) {
+            progress((f + (n - 1) / pdf.numPages) / job.inputs.length, `${label}Extracting text from page ${n} of ${pdf.numPages}`);
+            const page = await pdf.getPage(n);
+            pages.push(await pageText(page));
+            page.cleanup();
+          }
+          if (!pages.some(text => text.trim())) throw new Error(`${multiple ? input.name + ' has' : 'This PDF has'} no selectable text. It may be a scan or a photo of a page - use OCR PDF to read the text in it.`);
+          if (job.options.outputMode === 'zip') {
+            const entries: Record<string, Uint8Array> = {};
+            pages.forEach((text, i) => { entries[`page-${i + 1}.txt`] = new TextEncoder().encode(text); });
+            files.push({ name: `${name}-text.zip`, blob: new Blob([zipSync(entries)], { type: 'application/zip' }) });
+          } else {
+            files.push({ name: `${name}-text.txt`, blob: new Blob([pages.map((text, i) => `--- Page ${i + 1} ---\n${text}`).join('\n\n')], { type: 'text/plain;charset=utf-8' }) });
+          }
         } else {
-          texts.push(`--- Page ${n} ---
-${text}`);
+          const parts: string[] = [];
+          for (let n = 1; n <= pdf.numPages; n++) {
+            progress((f + (n - 1) / pdf.numPages) / job.inputs.length, `${label}Rendering page ${n} of ${pdf.numPages} to HTML`);
+            const page = await pdf.getPage(n);
+            const size = page.getViewport({ scale: 1 });
+            const { canvas } = await renderPage(page, 2);
+            const image = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.85 });
+            const data = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result as string); reader.onerror = () => reject(reader.error); reader.readAsDataURL(image); });
+            // Pages show at their real size (1 pt = 4/3 CSS px) and shrink to fit narrow screens; the image has twice the pixels for sharp text on high-density displays.
+            parts.push(`<img src="${data}" width="${Math.round(size.width * 4 / 3)}" height="${Math.round(size.height * 4 / 3)}" alt="Page ${n} of ${pdf.numPages}">`);
+            page.cleanup();
+          }
+          const html = `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${escapeHtml(name)}</title>\n<style>body{margin:0;background:#e5e5e5;display:flex;flex-direction:column;align-items:center;gap:24px;padding:24px 12px}img{display:block;max-width:100%;height:auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}</style>\n</head>\n<body>\n${parts.join('\n')}\n</body>\n</html>\n`;
+          files.push({ name: `${name}.html`, blob: new Blob([html], { type: 'text/html;charset=utf-8' }) });
         }
-        page.cleanup();
-      }
-      
-      if (isZip) {
-        const { zipSync } = await import('fflate');
-        const zipped = zipSync(zipData);
-        files.push({name: `${base}-text.zip`, blob: new Blob([zipped], {type: 'application/zip'})});
-      } else {
-        files.push({name: `${base}-text.txt`, blob: new Blob([texts.join('\n\n')], {type: 'text/plain'})});
-      }
-    } else if (job.toolId === 'pdf-to-html') {
-      const htmlParts: string[] = [];
-      htmlParts.push(`<!DOCTYPE html><html><head><title>${base}</title><style>body{background:#ccc;display:flex;flex-direction:column;align-items:center;padding:20px;gap:20px;} img{max-width:100%;box-shadow:0 4px 10px rgba(0,0,0,0.2);}</style></head><body>`);
-      for(let n=1; n<=pdf.numPages; n++){
-        progress((n-1)/pdf.numPages, `Rendering page ${n} of ${pdf.numPages} to HTML`);
-        const page = await pdf.getPage(n);
-        const viewport = page.getViewport({ scale: 1.5 });
-        const canvas = new OffscreenCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
-        const context = canvas.getContext('2d')!;
-        await page.render({ canvas: canvas as unknown as HTMLCanvasElement, canvasContext: context as unknown as CanvasRenderingContext2D, viewport }).promise;
-        const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.8 });
-        
-        const r = new FileReader();
-        const dataUrl = await new Promise<string>(resolve => { r.onload = () => resolve(r.result as string); r.readAsDataURL(blob); });
-        
-        htmlParts.push(`<div><img src="${dataUrl}" alt="Page ${n}" /></div>`);
-        page.cleanup();
-      }
-      htmlParts.push(`</body></html>`);
-      files.push({name: `${base}.html`, blob: new Blob([htmlParts.join('\n')], {type: 'text/html'})});
+      } finally { await task.destroy(); }
     }
-    await task.destroy();
+    engineUsed = 'PDF.js';
   }
 else if (job.toolId === 'pdf-compare-render') {
     progress(null, 'Loading PDF renderer');
@@ -718,6 +700,12 @@ async function renderPage(page: PdfPage, scale: number) {
   return { canvas, context };
 }
 
+/** The page's selectable text with its line breaks. */
+async function pageText(page: PdfPage) {
+  const content = await page.getTextContent();
+  return content.items.map(item => 'str' in item ? item.str + (item.hasEOL ? '\n' : '') : '').join('').replace(/[ \t]+\n/g, '\n').trim();
+}
+
 /** Writes the rendering resolution into a JFIF header, so the image prints at the page's real size. */
 function jpegWithDpi(jpeg: Uint8Array<ArrayBuffer>, dpi: number) {
   const jfif = jpeg[2] === 0xff && jpeg[3] === 0xe0 && String.fromCharCode(...jpeg.subarray(6, 11)) === 'JFIF\0';
@@ -728,3 +716,5 @@ function jpegWithDpi(jpeg: Uint8Array<ArrayBuffer>, dpi: number) {
   out[15] = out[17] = dpi & 255;
   return out;
 }
+
+function escapeHtml(text: string) { return text.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`); }
