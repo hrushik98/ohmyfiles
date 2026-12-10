@@ -2315,7 +2315,7 @@
     "category": "pdf",
     "name": "Extract Images",
     "shortDescription": "Save embedded images from a PDF.",
-    "longDescription": "Extract the underlying image files embedded in a PDF without rendering the entire page.",
+    "longDescription": "Save the images embedded in a PDF at their original resolution, without rendering whole pages.",
     "acceptedMimeTypes": [
       "application/pdf"
     ],
@@ -2324,10 +2324,12 @@
     ],
     "supportsMultipleFiles": false,
     "outputMimeTypes": [
-      "application/zip"
+      "image/jpeg",
+      "image/png"
     ],
     "outputExtensions": [
-      ".zip"
+      ".jpg",
+      ".png"
     ],
     "engine": "pdfjs",
     "workerRequired": true,
@@ -2335,11 +2337,11 @@
     "relatedTools": [
       "pdf-to-jpg"
     ],
-    "formats": "ZIP of JPG/PNG",
+    "formats": "PDF to JPG and PNG",
     "instructions": [
       "Select a PDF.",
       "Extract embedded images.",
-      "Download the extracted files as a ZIP archive."
+      "Save the images one by one, or all of them as a ZIP."
     ],
     "faqs": [
       [
@@ -2348,7 +2350,7 @@
       ],
       [
         "Are extracted images original quality?",
-        "Images are extracted as stored in the PDF, without re-encoding."
+        "JPEG photos are saved exactly as stored in the PDF, with no re-encoding. Other images are decoded and saved as lossless PNG. An image used on several pages is saved once."
       ]
     ]
   },

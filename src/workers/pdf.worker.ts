@@ -413,7 +413,7 @@ else if (job.toolId === 'pdf-compare-render') {
     } finally { await task.destroy(); }
     engineUsed = 'PDF.js';
   }
-  else if(job.toolId==='pdf-redact' || job.toolId==='pdf-extract-images') {
+  else if(['pdf-redact'].includes(job.toolId)) {
    progress(null,'Loading PDF renderer');
    const pdfjs=await import('pdfjs-dist/legacy/build/pdf.mjs');
    const handler=await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
@@ -483,6 +483,48 @@ else if (job.toolId === 'pdf-compare-render') {
       }
     }
    } finally { await task.destroy(); }
+  }
+  else if (job.toolId === 'pdf-extract-images') {
+    progress(null, 'Loading PDF renderer');
+    const bytes = new Uint8Array(await job.inputs[0].arrayBuffer());
+    const { pdfjs, pdf, task } = await openPdf(job.inputs[0]);
+    try {
+      const { PDFName, PDFArray, PDFRawStream, PDFRef } = await import('pdf-lib');
+      // pdf-lib reads the stored image bytes; PDF.js decodes everything else and says which PDF object each image is.
+      const raw = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
+      const storedJpeg = (ref: string) => {
+        const match = /^(\d+)R(\d*)$/.exec(ref);
+        const object = match && raw.context.lookup(PDFRef.of(Number(match[1]), Number(match[2] || 0)));
+        if (!(object instanceof PDFRawStream)) return null;
+        const filter = object.dict.get(PDFName.of('Filter'));
+        const filters = filter instanceof PDFArray ? filter.asArray() : [filter];
+        const plainJpeg = filters.length === 1 && filters[0] === PDFName.of('DCTDecode') && !object.dict.has(PDFName.of('SMask')) && !object.dict.has(PDFName.of('Mask')) && !object.dict.has(PDFName.of('Decode'));
+        return plainJpeg && object.contents[0] === 0xff && object.contents[1] === 0xd8 ? object.contents : null;
+      };
+      const seen = new Set<string>();
+      const imageOps = new Set<number>([pdfjs.OPS.paintImageXObject, pdfjs.OPS.paintImageXObjectRepeat, pdfjs.OPS.paintInlineImageXObject]);
+      for (let n = 1; n <= pdf.numPages; n++) {
+        progress((n - 1) / pdf.numPages, `Looking for images on page ${n} of ${pdf.numPages}`);
+        const page = await pdf.getPage(n);
+        const operators = await page.getOperatorList();
+        let onPage = 0;
+        for (let i = 0; i < operators.fnArray.length; i++) {
+          if (!imageOps.has(operators.fnArray[i])) continue;
+          const arg = operators.argsArray[i][0];
+          const image = (typeof arg === 'string' ? await new Promise(resolve => (arg.startsWith('g_') ? page.commonObjs : page.objs).get(arg, resolve)) : arg) as DecodedImage | null;
+          if (!image || (image.ref && seen.has(image.ref))) continue;
+          if (image.ref) seen.add(image.ref);
+          const jpeg = image.ref ? storedJpeg(image.ref) : null;
+          const blob = jpeg ? new Blob([new Uint8Array(jpeg)], { type: 'image/jpeg' }) : await decodedToPng(image);
+          if (!blob) continue;
+          onPage++;
+          files.push({ name: `${base}-page-${n}-image-${onPage}.${jpeg ? 'jpg' : 'png'}`, blob });
+        }
+        page.cleanup();
+      }
+      if (!files.length) throw new Error('This PDF has no embedded images. To save whole pages as pictures, use PDF to JPG.');
+    } finally { await task.destroy(); }
+    engineUsed = 'PDF.js and pdf-lib';
   } else if (job.toolId === 'pdf-from-images') {
     const { PDFDocument } = await import('pdf-lib');
     const out = await PDFDocument.create();
@@ -715,6 +757,32 @@ function jpegWithDpi(jpeg: Uint8Array<ArrayBuffer>, dpi: number) {
   out[14] = out[16] = dpi >> 8;
   out[15] = out[17] = dpi & 255;
   return out;
+}
+
+/** An image as PDF.js hands it over: an ImageBitmap, or raw pixels of a given kind (1 = 1 bit grey, 2 = RGB, 3 = RGBA). */
+type DecodedImage = { width: number; height: number; ref?: string | null; bitmap?: ImageBitmap; data?: Uint8Array | Uint8ClampedArray; kind?: number };
+async function decodedToPng(image: DecodedImage): Promise<Blob | null> {
+  const { width, height } = image;
+  if (!width || !height) return null;
+  const canvas = new OffscreenCanvas(width, height);
+  const context = canvas.getContext('2d')!;
+  if (image.bitmap) context.drawImage(image.bitmap, 0, 0);
+  else if (image.data) {
+    const src = image.data;
+    const rgba = new Uint8ClampedArray(width * height * 4);
+    if (image.kind === 3) rgba.set(src.subarray(0, rgba.length));
+    else if (image.kind === 2) for (let p = 0, s = 0; p < rgba.length; p += 4, s += 3) { rgba[p] = src[s]; rgba[p + 1] = src[s + 1]; rgba[p + 2] = src[s + 2]; rgba[p + 3] = 255; }
+    else if (image.kind === 1) {
+      const rowBytes = (width + 7) >> 3;
+      for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+        const value = src[y * rowBytes + (x >> 3)] & (128 >> (x & 7)) ? 255 : 0;
+        const p = (y * width + x) * 4;
+        rgba[p] = rgba[p + 1] = rgba[p + 2] = value; rgba[p + 3] = 255;
+      }
+    } else return null;
+    context.putImageData(new ImageData(rgba, width, height), 0, 0);
+  } else return null;
+  return canvas.convertToBlob({ type: 'image/png' });
 }
 
 function escapeHtml(text: string) { return text.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`); }
