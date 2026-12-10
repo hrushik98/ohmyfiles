@@ -34,7 +34,6 @@ import { DocPreview } from './components/doc-preview';
 import { cleanupAbandoned, cleanupJob } from './storage/jobs';
 import { cachedGroups, cacheGroup, getPack } from './offline/engine-cache';
 import { capabilities } from './capabilities/browser';
-import { toolDefaults } from './tools/tool-defaults';
 import { VideoSettings, hasVideoSettings } from './tools/video-settings';
 import './style.css';
 

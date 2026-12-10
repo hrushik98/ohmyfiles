@@ -177,13 +177,17 @@ function gunzipLimited(data: Uint8Array): Uint8Array {
   const chunks: Uint8Array[] = [];
   let total = 0;
   let refusal = '';
+  // Bytes produced by the current gzip member, checked against the size the file records for it.
+  let memberBytes = 0;
   const stream = new Gunzip(chunk => {
     total += chunk.length;
+    memberBytes += chunk.length;
     if (total > LIMITS.maxBytes) refusal = `This archive unpacks to more than ${mb(LIMITS.maxBytes)}, which is over the limit of this tool. Nothing was extracted.`;
     else if (total > LIMITS.ratioFloorBytes && total / data.length > LIMITS.maxRatio) refusal = `This archive grows more than ${LIMITS.maxRatio} times when unpacked. That is the pattern of a decompression bomb, so nothing was extracted.`;
     if (refusal) throw new Error(refusal);
     chunks.push(chunk);
   });
+  stream.onmember = () => { memberBytes = 0; };
   const STEP = 1024 * 1024;
   try {
     for (let at = 0; at < data.length; at += STEP) stream.push(data.subarray(at, Math.min(data.length, at + STEP)), at + STEP >= data.length);
@@ -191,6 +195,10 @@ function gunzipLimited(data: Uint8Array): Uint8Array {
     if (refusal) throw new Error(refusal);
     throw new Error(`CORRUPTED_FILE: This GZIP file is damaged or incomplete${error instanceof Error && /unexpected EOF/i.test(error.message) ? ': it ends too early' : ''}.`);
   }
+  // A gzip member ends with the length of its data. The decoder can miss a cut that happens to fall where it takes
+  // the last bytes for that ending, so the recorded length is compared with what actually came out.
+  const recorded = data.length >= 18 ? new DataView(data.buffer, data.byteOffset + data.length - 4, 4).getUint32(0, true) : -1;
+  if (recorded !== memberBytes >>> 0) throw new Error('CORRUPTED_FILE: This GZIP file is damaged or incomplete: it ends too early.');
   const out = new Uint8Array(total);
   let at = 0;
   for (const chunk of chunks) { out.set(chunk, at); at += chunk.length; }
