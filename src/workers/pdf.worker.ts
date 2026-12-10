@@ -414,7 +414,25 @@ else if (job.toolId === 'pdf-compare-render') {
     });
     return;
   }
-  else if(job.toolId==='pdf-to-jpg' || job.toolId==='pdf-redact' || job.toolId==='pdf-extract-images') {
+  else if (job.toolId === 'pdf-to-jpg') {
+    progress(null, 'Loading PDF renderer');
+    const { pdf, task } = await openPdf(job.inputs[0]);
+    try {
+      const dpi = Number(job.options.dpi) || 150;
+      if (!job.options.preview && pdf.numPages > 100) throw new Error('This version exports up to 100 pages per job. Split the document first.');
+      const count = job.options.preview ? 1 : pdf.numPages;
+      for (let n = 1; n <= count; n++) {
+        progress((n - 1) / count, `Rendering page ${n} of ${count}`);
+        const page = await pdf.getPage(n);
+        const { canvas } = await renderPage(page, dpi / 72);
+        page.cleanup();
+        const jpeg = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.9 })).arrayBuffer());
+        files.push({ name: `${base}-page-${n}.jpg`, blob: new Blob([jpegWithDpi(jpeg, dpi)], { type: 'image/jpeg' }) });
+      }
+    } finally { await task.destroy(); }
+    engineUsed = 'PDF.js';
+  }
+  else if(job.toolId==='pdf-redact' || job.toolId==='pdf-extract-images') {
    progress(null,'Loading PDF renderer');
    const pdfjs=await import('pdfjs-dist/legacy/build/pdf.mjs');
    const handler=await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
@@ -674,4 +692,40 @@ async function openRenderer(data: Uint8Array) {
   const task = pdfjs.getDocument({ data: data.slice(), useWorkerFetch: true, useSystemFonts: false, disableFontFace: true, CanvasFactory: WorkerCanvasFactory as never, cMapUrl: '/engines/pdf/cmaps/', cMapPacked: true, standardFontDataUrl: '/engines/pdf/standard_fonts/', wasmUrl: '/engines/pdf/wasm/' });
   const pdf = await task.promise;
   return { numPages: pdf.numPages, getPage: (n: number) => pdf.getPage(n) as unknown as Promise<RenderablePage>, destroy: () => task.destroy() };
+}
+
+
+/**
+ * Opens a PDF with PDF.js. This file already runs in a web worker, so PDF.js parses on this same thread
+ * (its "fake worker") instead of starting a nested one; verbosity is lowered so it does not warn about that.
+ */
+async function openPdf(input: Blob) {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const handler = await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
+  (globalThis as unknown as { pdfjsWorker: unknown }).pdfjsWorker = handler;
+  const task = pdfjs.getDocument({ data: new Uint8Array(await input.arrayBuffer()), verbosity: pdfjs.VerbosityLevel.ERRORS, useWorkerFetch: true, useSystemFonts: false, disableFontFace: true, CanvasFactory: WorkerCanvasFactory as never, cMapUrl: '/engines/pdf/cmaps/', cMapPacked: true, standardFontDataUrl: '/engines/pdf/standard_fonts/', wasmUrl: '/engines/pdf/wasm/' });
+  try { return { pdfjs, task, pdf: await task.promise }; } catch (error) { await task.destroy(); throw error; }
+}
+
+type PdfPage = Awaited<ReturnType<Awaited<ReturnType<typeof openPdf>>['pdf']['getPage']>>;
+
+/** Renders a page as displayed (rotation applied) on a white background. */
+async function renderPage(page: PdfPage, scale: number) {
+  const viewport = page.getViewport({ scale });
+  if (viewport.width * viewport.height > 32_000_000) throw new Error('INSUFFICIENT_MEMORY: This page is too large for the chosen resolution. Choose a lower DPI.');
+  const canvas = new OffscreenCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
+  const context = canvas.getContext('2d')!;
+  await page.render({ canvas: canvas as unknown as HTMLCanvasElement, canvasContext: context as unknown as CanvasRenderingContext2D, viewport }).promise;
+  return { canvas, context };
+}
+
+/** Writes the rendering resolution into a JFIF header, so the image prints at the page's real size. */
+function jpegWithDpi(jpeg: Uint8Array<ArrayBuffer>, dpi: number) {
+  const jfif = jpeg[2] === 0xff && jpeg[3] === 0xe0 && String.fromCharCode(...jpeg.subarray(6, 11)) === 'JFIF\0';
+  if (!jfif) return jpeg;
+  const out = jpeg.slice();
+  out[13] = 1;
+  out[14] = out[16] = dpi >> 8;
+  out[15] = out[17] = dpi & 255;
+  return out;
 }
