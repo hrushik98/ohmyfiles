@@ -2,6 +2,7 @@ import { Input, ALL_FORMATS, BlobSource, Output, BufferTarget, StreamTarget, Con
 import { jobDirectory } from '../storage/jobs';
 import type { FileJob, OutputFile, WorkerRequest } from '../processing/types';
 import { isVideoTool, processVideoTool } from './video-tools';
+import { isAudioTool, nativeAudio, compatibilityAudio, MediaInputError, NeedsCompatibilityEngine } from './audio-tools';
 self.onmessage=async({data}:MessageEvent<WorkerRequest>)=>{
  const {job}=data;const started=performance.now();
  const progress=(value:number|null,stage:string)=>self.postMessage({type:'progress',jobId:job.id,value:{progress:value,stage}});
@@ -10,14 +11,14 @@ self.onmessage=async({data}:MessageEvent<WorkerRequest>)=>{
   if(isVideoTool(job.toolId)){const done=await processVideoTool(job,progress);self.postMessage({type:'result',jobId:job.id,result:{files:done.files,inputBytes:job.inputs.reduce((sum,f)=>sum+f.size,0),outputBytes:done.files.reduce((sum,f)=>sum+f.blob.size,0),processingTimeMs:performance.now()-started,engineUsed:done.engine}});return;}
   let file:OutputFile;let engine='Mediabunny + browser codecs';
   try {progress(null,'Checking local codecs'); file=await nativeProcess(job,progress);} catch(error) {
-   console.warn('Native media engine:',error); if(job.options.compatibility===false) throw new Error('CODEC_UNAVAILABLE: '+(error instanceof Error?error.message:'Native codec unavailable')+'. Enable compatibility mode to use the local FFmpeg engine.');
+   if(error instanceof MediaInputError)throw error; if(!(error instanceof NeedsCompatibilityEngine))console.warn('Native media engine:',error); if(job.options.compatibility===false) throw new Error('CODEC_UNAVAILABLE: '+(error instanceof Error?error.message:'Native codec unavailable')+'. Enable compatibility mode to use the local FFmpeg engine.');
    progress(null,'Loading local compatibility engine (about 32 MB)');
    file=await compatibilityProcess(job,progress);engine='FFmpeg WASM';
   }
   self.postMessage({type:'result',jobId:job.id,result:{files:[file],inputBytes:job.inputs[0].size,outputBytes:file.blob.size,processingTimeMs:performance.now()-started,engineUsed:engine}});
  }catch(error){self.postMessage({type:'error',jobId:job.id,error:'PROCESSING_FAILED: '+(error instanceof Error?error.message:'The local codec could not process this file.')});}
 };
-async function nativeProcess(job:FileJob,progress:(n:number|null,s:string)=>void):Promise<OutputFile>{ if(job.toolId==='media-create-gif' || job.toolId==='media-gif-extract') throw new Error('Requires FFmpeg');
+async function nativeProcess(job:FileJob,progress:(n:number|null,s:string)=>void):Promise<OutputFile>{ if(isAudioTool(job.toolId))return nativeAudio(job,progress); if(job.toolId==='media-create-gif' || job.toolId==='media-gif-extract') throw new Error('Requires FFmpeg');
  const video=job.toolId.startsWith('video-');const format=String(job.options.format||(video?'mp4':'wav'));
  const input=new Input({formats:ALL_FORMATS,source:new BlobSource(job.inputs[0])});
  let writable:FileSystemWritableFileStream|undefined;
@@ -72,6 +73,7 @@ async function nativeProcess(job:FileJob,progress:(n:number|null,s:string)=>void
  }finally{if(writable)await writable.abort().catch(()=>{});input.dispose();}
 }
 async function compatibilityProcess(job:FileJob,progress:(n:number|null,s:string)=>void):Promise<OutputFile>{
+ if(isAudioTool(job.toolId))return compatibilityAudio(job,progress);
  if(job.inputs.reduce((sum, f) => sum + f.size, 0)>128*1024**2)throw new Error('INSUFFICIENT_MEMORY: The compatibility engine accepts files up to 128 MB. Use a browser with native codec support for larger files.');
  // Direct core invocation keeps FFmpeg inside this dedicated worker, so termination cancels all work.
  const mode=globalThis.crossOriginIsolated&&job.options.multithread===true?'multi':'single';

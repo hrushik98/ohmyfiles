@@ -1,49 +1,164 @@
 import { pipeline, env } from '@xenova/transformers';
+import { Input, ALL_FORMATS, BlobSource, AudioSampleSink } from 'mediabunny';
 
+// Everything Whisper needs is served from this origin: the model files and the ONNX Runtime WebAssembly
+// binaries (copied by scripts/prepare-engines.mjs). Nothing is fetched from a CDN, so it also runs offline.
 env.allowLocalModels = false;
+env.remoteHost = new URL('/engines/models/', self.location.origin).href;
+env.remotePathTemplate = '{model}/';
+env.backends.onnx.wasm.wasmPaths = new URL('/engines/models/onnxruntime/', self.location.origin).href;
+// Only the SIMD builds are shipped. One thread keeps the download to a single 10 MB binary and avoids nested workers.
+env.backends.onnx.wasm.numThreads = 1;
+// The published model carries unused initializers and ONNX Runtime prints one warning for each while it loads.
+// transformers.js 2 gives no way to lower the session log level, so exactly that message is dropped here.
+const warn = console.warn.bind(console);
+console.warn = (...args: unknown[]) => { if (!String(args[0]).includes('CleanUnusedInitializersAndNodeArgs')) warn(...args); };
+
+const MODEL = 'Xenova/whisper-tiny';
+const MODEL_RATE = 16000;
+const WINDOW_SECONDS = 30;
+const STRIDE_SECONDS = 5;
+
+type Say = (progress: number | null, stage: string) => void;
+type Chunk = { timestamp: [number, number | null]; text: string };
 
 let transcriber: any = null;
 
-async function decodeAudioWithFFmpeg(file: File, progress: (p: number, msg: string) => void): Promise<Float32Array> {
-  const mode = 'single';
-  const path = `/engines/ffmpeg/${mode}/`;
+/** Streaming windowed-sinc resampler to the 16 kHz mono signal Whisper expects. */
+class Resampler {
+  private readonly step: number;
+  private readonly half: number;
+  private readonly cutoff: number;
+  private pending = new Float32Array(0);
+  private offset = 0; // absolute input index of pending[0]
+  private next = 0; // index of the next output sample
+  private readonly parts: Float32Array[] = [];
+  constructor(private readonly inputRate: number) {
+    this.step = inputRate / MODEL_RATE;
+    this.cutoff = Math.min(1, MODEL_RATE / inputRate) * 0.95; // relative to the input Nyquist frequency
+    this.half = Math.ceil(8 / this.cutoff);
+  }
+  push(samples: Float32Array) {
+    if (this.inputRate === MODEL_RATE) { this.parts.push(samples); return; }
+    const joined = new Float32Array(this.pending.length + samples.length);
+    joined.set(this.pending); joined.set(samples, this.pending.length);
+    this.pending = joined;
+    this.drain(false);
+  }
+  finish(): Float32Array {
+    if (this.inputRate !== MODEL_RATE) this.drain(true);
+    const total = this.parts.reduce((sum, part) => sum + part.length, 0);
+    const out = new Float32Array(total);
+    let at = 0;
+    for (const part of this.parts) { out.set(part, at); at += part.length; }
+    return out;
+  }
+  private drain(last: boolean) {
+    const end = this.offset + this.pending.length;
+    const out: number[] = [];
+    for (;;) {
+      const centre = this.next * this.step;
+      if (last ? centre >= end : centre + this.half >= end) break;
+      const from = Math.max(this.offset, Math.ceil(centre - this.half));
+      const to = Math.min(end - 1, Math.floor(centre + this.half));
+      let value = 0;
+      for (let index = from; index <= to; index += 1) {
+        const distance = index - centre;
+        const x = Math.PI * distance * this.cutoff;
+        const sinc = x === 0 ? 1 : Math.sin(x) / x;
+        const window = 0.5 + 0.5 * Math.cos(Math.PI * distance / this.half);
+        value += this.pending[index - this.offset] * sinc * window * this.cutoff;
+      }
+      out.push(value);
+      this.next += 1;
+    }
+    this.parts.push(Float32Array.from(out));
+    const keepFrom = Math.max(this.offset, Math.floor(this.next * this.step - this.half));
+    this.pending = this.pending.slice(keepFrom - this.offset);
+    this.offset = keepFrom;
+  }
+}
+
+/** Decodes with the browser's own codecs. Throws when the file has no audio or the codec is not available. */
+async function decodeNative(file: File, say: Say): Promise<Float32Array> {
+  const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(file) });
+  try {
+    const track = await input.getPrimaryAudioTrack();
+    if (!track) throw new Error('NO_AUDIO');
+    if (!(await track.canDecode())) throw new Error('This browser cannot decode the audio track.');
+    const duration = await track.computeDuration();
+    let resampler: Resampler | null = null;
+    for await (const sample of new AudioSampleSink(track).samples()) {
+      try {
+        resampler ??= new Resampler(sample.sampleRate);
+        const frames = sample.numberOfFrames;
+        const mono = new Float32Array(frames);
+        const plane = new Float32Array(frames);
+        for (let channel = 0; channel < sample.numberOfChannels; channel += 1) {
+          sample.copyTo(plane, { planeIndex: channel, format: 'f32-planar' });
+          for (let index = 0; index < frames; index += 1) mono[index] += plane[index] / sample.numberOfChannels;
+        }
+        resampler.push(mono);
+        if (duration > 0) say(Math.min(1, (sample.timestamp + sample.duration) / duration), 'Reading audio');
+      } finally { sample.close(); }
+    }
+    if (!resampler) throw new Error('NO_AUDIO');
+    return resampler.finish();
+  } finally { input.dispose(); }
+}
+
+/** Fallback for formats the browser cannot decode: the local FFmpeg build writes raw 16 kHz mono floats. */
+async function decodeWithFFmpeg(file: File, say: Say): Promise<Float32Array> {
+  if (file.size > 128 * 1024 ** 2) throw new Error('This browser cannot decode the file, and the compatibility engine accepts files up to 128 MB.');
+  say(null, 'Loading local compatibility engine (about 32 MB)');
+  const path = '/engines/ffmpeg/single/';
   const module = await import(/* @vite-ignore */ path + 'ffmpeg-core.js');
   const core = await module.default({
     locateFile: (name: string) => path + name,
     mainScriptUrlOrBlob: new URL(path + 'ffmpeg-core.js', self.location.origin).href + '#' + btoa(JSON.stringify({
       wasmURL: new URL(path + 'ffmpeg-core.wasm', self.location.origin).href,
-      workerURL: new URL(path + 'ffmpeg-core.worker.js', self.location.origin).href
-    }))
+      workerURL: new URL(path + 'ffmpeg-core.worker.js', self.location.origin).href,
+    })),
   });
-  
   try {
-    core.setLogger(() => {});
-    core.setProgress(({ progress: n }: { progress: number }) => {
-      if (Number.isFinite(n) && n >= 0 && n <= 1) {
-        progress(n, 'Decoding audio for transcription');
-      }
-    });
-
+    let log = '';
+    core.setLogger(({ message }: { message: string }) => { log += message + '\n'; });
+    core.setProgress(({ progress: n }: { progress: number }) => say(Number.isFinite(n) && n >= 0 && n <= 1 ? n : null, 'Reading audio with the compatibility engine'));
     const ext = file.name.split('.').pop()?.replace(/[^a-z0-9]/gi, '') || 'bin';
     const source = 'input.' + ext;
     core.FS.writeFile(source, new Uint8Array(await file.arrayBuffer()));
-    
-    // Decode to 16kHz, mono, PCM 16-bit
-    const args = ['-i', source, '-ar', '16000', '-ac', '1', '-f', 'wav', 'output.wav'];
-    core.exec(...args);
-    if (core.ret !== 0) throw new Error('Could not decode audio.');
-    
-    const wavBytes: Uint8Array = core.FS.readFile('output.wav');
-    // Parse WAV (skip 44 byte header)
-    const i16 = new Int16Array(wavBytes.buffer, wavBytes.byteOffset + 44, (wavBytes.length - 44) / 2);
-    const f32 = new Float32Array(i16.length);
-    for (let i = 0; i < i16.length; i++) {
-      f32[i] = i16[i] / 32768.0;
+    core.exec('-nostdin', '-i', source, '-vn', '-map', '0:a:0', '-ar', String(MODEL_RATE), '-ac', '1', '-f', 'f32le', 'output.pcm');
+    if (core.ret !== 0) {
+      if (/does not contain any stream|matches no streams/i.test(log)) throw new Error('NO_AUDIO');
+      throw new Error('This file could not be decoded. It may be corrupted or use an unsupported codec.');
     }
-    return f32;
-  } finally {
-    core.exit?.();
+    const bytes: Uint8Array = core.FS.readFile('output.pcm');
+    return new Float32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength - bytes.byteLength % 4));
+  } finally { core.exit?.(); }
+}
+
+async function decodeAudio(file: File, say: Say): Promise<Float32Array> {
+  try { return await decodeNative(file, say); }
+  catch (error) {
+    if (error instanceof Error && error.message === 'NO_AUDIO') throw error;
+    return decodeWithFFmpeg(file, say);
   }
+}
+
+const clock = (seconds: number, separator: string) => {
+  const ms = Math.max(0, Math.round(seconds * 1000));
+  const pad = (value: number, size = 2) => String(value).padStart(size, '0');
+  return `${pad(Math.floor(ms / 3600000))}:${pad(Math.floor(ms / 60000) % 60)}:${pad(Math.floor(ms / 1000) % 60)}${separator}${pad(ms % 1000, 3)}`;
+};
+
+function subtitles(chunks: Chunk[], duration: number, format: 'srt' | 'vtt') {
+  const cues = chunks.filter(chunk => chunk.text.trim()).map((chunk, index) => {
+    const start = chunk.timestamp[0] ?? 0;
+    const end = Math.max(start + 0.2, chunk.timestamp[1] ?? duration);
+    const separator = format === 'srt' ? ',' : '.';
+    return `${index + 1}\n${clock(start, separator)} --> ${clock(end, separator)}\n${chunk.text.trim()}\n`;
+  });
+  return (format === 'vtt' ? 'WEBVTT\n\n' : '') + cues.join('\n');
 }
 
 self.onmessage = async (e: MessageEvent) => {
@@ -52,90 +167,55 @@ self.onmessage = async (e: MessageEvent) => {
   if (!job || !job.inputs || job.inputs.length === 0) return;
   const jobId: string = job.id;
   const options = job.options ?? {};
-  const file = job.inputs[0];
-  const say = (progress: number | null, stage: string) => self.postMessage({ type: 'progress', jobId, value: { progress, stage } });
+  const file: File = job.inputs[0];
+  const say: Say = (progress, stage) => self.postMessage({ type: 'progress', jobId, value: { progress, stage } });
 
   try {
-    if (!transcriber) {
-      env.remoteHost = new URL('/engines/models/', self.location.origin).href;
-      env.remotePathTemplate = '{model}/';
+    const audio = await decodeAudio(file, say);
+    const duration = audio.length / MODEL_RATE;
+    if (duration < 0.1) throw new Error('NO_AUDIO');
 
-      say(null, 'Downloading transcription model (explicit, one-time, cached for offline use)');
-      transcriber = await pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny', {
+    if (!transcriber) {
+      say(null, 'Loading the transcription model (one-time download, then cached for offline use)');
+      transcriber = await pipeline('automatic-speech-recognition', MODEL, {
         progress_callback: (info: any) => {
-          if (info.status === 'progress') {
-            say(info.progress / 100, `Downloading transcription model (${info.file})`);
-          }
-        }
+          if (info.status === 'progress' && Number.isFinite(info.progress)) say(info.progress / 100, `Loading the transcription model (${info.file})`);
+        },
       });
     }
 
-    const audioData = await decodeAudioWithFFmpeg(file, (p, msg) => {
-      say(p, msg);
-    });
-
-    say(null, 'Transcribing locally in 30s chunks (long audio is processed piece by piece)');
-
-    const language = options?.language === 'auto' ? undefined : options?.language || 'en';
-    
-    // Run Whisper
-    const result = await transcriber(audioData, {
+    const windows = Math.max(1, Math.ceil((duration - 2 * STRIDE_SECONDS) / (WINDOW_SECONDS - 2 * STRIDE_SECONDS)));
+    let done = 0;
+    say(0, 'Transcribing on this device');
+    const language = options.language === 'auto' ? null : String(options.language || 'en');
+    const result = await transcriber(audio, {
       language,
       task: 'transcribe',
       return_timestamps: true,
-      chunk_length_s: 30,
-      stride_length_s: 5,
+      chunk_length_s: WINDOW_SECONDS,
+      stride_length_s: STRIDE_SECONDS,
+      chunk_callback: () => { done += 1; say(Math.min(0.99, done / windows), 'Transcribing on this device'); },
     });
 
-    const format = String(options?.outputFormat || 'txt');
-    let text = result.text;
-    let mime = 'text/plain';
-
-    if (format === 'srt' || format === 'vtt') {
-      const chunks = result.chunks;
-      const formatTime = (time: number, isVtt: boolean) => {
-        const d = new Date(time * 1000);
-        const h = String(d.getUTCHours()).padStart(2, '0');
-        const m = String(d.getUTCMinutes()).padStart(2, '0');
-        const s = String(d.getUTCSeconds()).padStart(2, '0');
-        const ms = String(d.getUTCMilliseconds()).padStart(3, '0');
-        return isVtt ? `${h}:${m}:${s}.${ms}` : `${h}:${m}:${s},${ms}`;
-      };
-
-      if (format === 'srt') {
-        text = chunks.map((c: any, i: number) => {
-          const start = formatTime(c.timestamp[0], false);
-          const end = formatTime(c.timestamp[1] || (c.timestamp[0] + 1), false);
-          return `${i + 1}\n${start} --> ${end}\n${c.text.trim()}\n`;
-        }).join('\n');
-      } else {
-        mime = 'text/vtt';
-        text = 'WEBVTT\n\n' + chunks.map((c: any, i: number) => {
-          const start = formatTime(c.timestamp[0], true);
-          const end = formatTime(c.timestamp[1] || (c.timestamp[0] + 1), true);
-          return `${i + 1}\n${start} --> ${end}\n${c.text.trim()}\n`;
-        }).join('\n');
-      }
-    }
-
-    const langNote = (options?.language === 'auto' || !options?.language)
-      ? '\n\n[Note: language was auto-detected and may be uncertain, especially with background noise, overlapping speakers, accents, music, code-switching or low-quality recordings. No speaker diarization is performed.]'
-      : '';
-    const resultBlob = new Blob([text + (format === 'txt' ? langNote : '')], { type: mime });
+    const format = options.outputFormat === 'srt' || options.outputFormat === 'vtt' ? options.outputFormat : 'txt';
+    const transcript = String(result.text ?? '').trim();
+    if (!transcript) throw new Error('No speech was recognised in this file.');
+    const text = format === 'txt' ? transcript + '\n' : subtitles((result.chunks ?? []) as Chunk[], duration, format);
+    const blob = new Blob([text], { type: format === 'vtt' ? 'text/vtt' : 'text/plain' });
 
     self.postMessage({
       type: 'result',
       jobId,
       result: {
-        files: [{ name: file.name.replace(/\.[^.]+$/, '') + '-transcript.' + format, blob: resultBlob }],
+        files: [{ name: file.name.replace(/\.[^.]+$/, '') + '-transcript.' + format, blob }],
         inputBytes: file.size,
-        outputBytes: resultBlob.size,
+        outputBytes: blob.size,
         processingTimeMs: performance.now() - started,
-        engineUsed: 'whisper-tiny (local, 30s chunks; no translation or diarization claimed)',
-      }
+        engineUsed: 'Whisper tiny (on this device)',
+      },
     });
-
   } catch (error: any) {
-    self.postMessage({ type: 'error', jobId, error: error?.message || 'Transcription failed' });
+    const message = error?.message === 'NO_AUDIO' ? 'This file has no audio track to transcribe.' : error?.message || 'Transcription failed.';
+    self.postMessage({ type: 'error', jobId, error: message });
   }
 };

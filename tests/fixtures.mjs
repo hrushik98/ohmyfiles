@@ -374,11 +374,34 @@ execFileSync('ffmpeg', [
 // Video, audio and GIF clips for tests/qa-c4-video.spec.ts.
 await import('./fixtures-video.mjs');
 
+// Audio fixtures: every signal has a known pitch, level, length and channel count so tests can measure the output.
+const ff = (...args) => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args]);
+// A sweep that rises from 200 Hz to 1400 Hz, so a trimmed or reversed copy is recognisable by its pitch.
+ff('-f', 'lavfi', '-i', "aevalsrc='0.5*sin(2*PI*(200*t+150*t*t))':d=4:s=44100", `${dir}/audio-chirp.wav`);
+ff('-i', `${dir}/audio-chirp.wav`, '-c', 'copy', `${dir}/音频-é.wav`);
+// Quiet 48 kHz stereo: 440 Hz left, 880 Hz right, peaking near -39 dBFS.
+ff('-f', 'lavfi', '-i', 'sine=frequency=440:duration=6:sample_rate=48000', '-f', 'lavfi', '-i', 'sine=frequency=880:duration=6:sample_rate=48000', '-filter_complex', '[0][1]join=inputs=2:channel_layout=stereo,volume=0.1', `${dir}/audio-stereo-quiet.wav`);
+for (const [name, codec] of [['audio-tone.mp3', ['-c:a', 'libmp3lame', '-b:a', '128k']], ['audio-tone.m4a', ['-c:a', 'aac']], ['audio-tone.ogg', ['-c:a', 'libopus']], ['audio-tone.flac', []]]) ff('-i', `${dir}/private-audio.wav`, '-t', '4', ...codec, `${dir}/${name}`);
+ff('-f', 'lavfi', '-i', 'testsrc=size=320x240:rate=24', '-t', '2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', `${dir}/video-silent.mp4`);
+ff('-f', 'lavfi', '-i', 'testsrc=size=320x240:rate=24', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=3:sample_rate=48000', '-t', '3', '-c:v', 'libvpx-vp9', '-c:a', 'libopus', '-ac', '2', `${dir}/video-opus.webm`);
+await writeFile(`${dir}/audio-bad.wav`, 'RIFF\x24\x00\x00\x00WAVEthis is not audio data at all');
+// Real speech for transcription. macOS ships a speech synthesizer; elsewhere espeak-ng does the same job.
+{
+  const sentence = 'The quick brown fox jumps over the lazy dog. Private files stay on this device.';
+  if (process.platform === 'darwin') execFileSync('say', ['-v', 'Samantha', '-o', `${dir}/speech.aiff`, sentence]);
+  else execFileSync('espeak-ng', ['-w', `${dir}/speech.aiff`, sentence]);
+  ff('-i', `${dir}/speech.aiff`, '-ar', '16000', '-ac', '1', `${dir}/speech.wav`);
+  ff('-f', 'lavfi', '-i', 'testsrc=size=320x240:rate=24', '-i', `${dir}/speech.wav`, '-shortest', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', `${dir}/speech-video.mp4`);
+  // ADPCM is a WAV flavour browsers do not decode, so it exercises the FFmpeg fallback.
+  ff('-i', `${dir}/speech.wav`, '-c:a', 'adpcm_ms', `${dir}/speech-adpcm.wav`);
+}
+
 const expected = [
   'ai-doc.txt', 'ai-mask.png', 'ai-src.png', 'corrupted.pdf', 'empty.pdf', 'evil.zip',
   'one.pdf', 'private-audio.wav', 'private-video.mp4', 'sample.csv', 'sample.docx',
   'sample.txt', 'sample.xlsx', 'sample.zip', 'scan-lossless.pdf', 'scan-lossless.png', 'scan.jpg', 'scan.pdf', 'two.pdf', '私密-image.png',
   'form.pdf', 'rotated.pdf', 'long.pdf', 'photo-exif6.jpg', 'transparent.png', 'photo.webp', 'photo.avif', 'signature.png',
+  'audio-bad.wav', 'audio-chirp.wav', 'audio-stereo-quiet.wav', 'audio-tone.flac', 'audio-tone.m4a', 'audio-tone.mp3', 'audio-tone.ogg', 'speech-adpcm.wav', 'speech-video.mp4', 'speech.wav', 'video-opus.webm', 'video-silent.mp4', '音频-é.wav',
 ];
 expected.push(...await (await import('./fixtures-qpdf.mjs')).writeQpdfFixtures(dir));
 for (const name of expected) {
