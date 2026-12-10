@@ -144,3 +144,5 @@ for (const name of expected) {
   if (!file.size && name !== 'empty.pdf') throw new Error(`Fixture ${name} was generated empty.`);
 }
 console.log(`Generated ${expected.length} browser-test fixtures.`);
+
+await import('./fixtures-g2-image.mjs');
