@@ -1510,7 +1510,7 @@
       ],
       [
         "Is the model downloaded?",
-        "Yes, explicitly: about 50 MB the first time you use this tool, then cached for offline use. Your image never leaves the device."
+        "Yes, explicitly: about 95 MB the first time you use this tool, then kept on this device for offline use. Your image never leaves the device."
       ]
     ]
   },

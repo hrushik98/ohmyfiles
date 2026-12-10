@@ -29,8 +29,22 @@ await fetchFile('https://tessdata.projectnaptha.com/4.0.0/spa.traineddata.gz', '
 await fetchFile('https://tessdata.projectnaptha.com/4.0.0/fra.traineddata.gz', 'public/engines/tesseract/fra.traineddata.gz');
 
 
-await mkdir('public/engines/imgly', {recursive:true});
-await cp('node_modules/@imgly/background-removal-data/dist', 'public/engines/imgly', {recursive:true});
+// Background removal model: the data package ships each model as 4 MB chunks listed in resources.json.
+// Join the chunks of the one model the app uses into a single file. Nothing else from the package is served.
+{
+  const dataDir = 'node_modules/@imgly/background-removal-data/dist';
+  const model = JSON.parse(fs.readFileSync(`${dataDir}/resources.json`, 'utf8'))['/models/medium'];
+  const target = 'public/engines/imgly/isnet-fp16.onnx';
+  if (!fs.existsSync(target) || fs.statSync(target).size !== model.size) {
+    fs.rmSync('public/engines/imgly', {recursive:true, force:true});
+    await mkdir('public/engines/imgly', {recursive:true});
+    const bytes = Buffer.concat(model.chunks.map(chunk => fs.readFileSync(`${dataDir}/${chunk.hash}`)));
+    if (bytes.length !== model.size) throw new Error(`Background removal model is ${bytes.length} bytes, expected ${model.size}.`);
+    fs.writeFileSync(target, bytes);
+  }
+  // The onnxruntime-web runtime that runs the model. Served from this origin so the Content-Security-Policy can stay strict.
+  for (const name of ['ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm']) await cp(`node_modules/onnxruntime-web/dist/${name}`, `public/engines/imgly/${name}`);
+}
 
 import { pipeline, env } from '@xenova/transformers';
 env.cacheDir = './public/engines/models';

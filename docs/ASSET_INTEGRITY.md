@@ -20,21 +20,21 @@ The service worker cache name derives from a SHA-256 hash of the full asset list
 | `engines/ffmpeg/multi/ffmpeg-core.js`, `engines/ffmpeg/multi/ffmpeg-core.wasm`, `engines/ffmpeg/multi/ffmpeg-core.worker.js` | Multi-thread FFmpeg WASM core plus its worker | `@ffmpeg/core-mt` |
 | `engines/tesseract/worker.min.js`, `engines/tesseract/tesseract-core.wasm.js`, `engines/tesseract/tesseract-core-simd.wasm.js` | Tesseract worker and WASM cores | `tesseract.js` (cores via transitive `tesseract.js-core`) |
 | `engines/tesseract/eng.traineddata.gz`, `eng.traineddata.gz`, `spa.traineddata.gz`, `fra.traineddata.gz` | OCR language packs, fetched once and then served same-origin | `tessdata.projectnaptha.com/4.0.0` URLs pinned in `scripts/prepare-engines.mjs` |
-| `engines/imgly/<content-hash blobs>` | Background-removal model/data blobs | `@imgly/background-removal-data` (runtime `@imgly/background-removal`, `onnxruntime-web`) |
+| `engines/imgly/isnet-fp16.onnx`, `engines/imgly/ort-wasm-simd-threaded.mjs`, `engines/imgly/ort-wasm-simd-threaded.wasm` | Background-removal model, joined from the package's chunks, and the runtime that runs it | `@imgly/background-removal-data` (model), `onnxruntime-web` (runtime) |
 | `engines/models/Xenova/whisper-tiny/**` | Transcription model (`config.json`, `generation_config.json`, ONNX weights, tokenizer) | `@xenova/transformers` pipeline `Xenova/whisper-tiny` downloaded by `scripts/prepare-engines.mjs` |
 
 ## Worker bundles
 
 Vite builds each worker from `src/workers/*.ts` into a content-hashed bundle under `dist/assets/` (for example `pdf.worker-<hash>.js`).
 The bundle hash changes whenever the worker source or any library it imports changes, which feeds the offline-pack hash described above.
-Mapping: `pdf.worker.ts` imports `pdf-lib`, `pdfjs-dist`, `qpdf-run`, `fflate`, `tesseract.js`; `image.worker.ts` imports `exifr`; `imgly.worker.ts` imports `@imgly/background-removal`; `media.worker.ts` and `inspect.worker.ts` import `mediabunny`; `doc.worker.ts` imports `fflate`; `whisper.worker.ts` imports `@xenova/transformers`.
+Mapping: `pdf.worker.ts` imports `pdf-lib`, `pdfjs-dist`, `qpdf-run`, `fflate`, `tesseract.js`; `image.worker.ts` imports `exifr`; `imgly.worker.ts` imports `onnxruntime-web/wasm`; `media.worker.ts` and `inspect.worker.ts` import `mediabunny`; `doc.worker.ts` imports `fflate`; `whisper.worker.ts` imports `@xenova/transformers`.
 Version source for each bundle is therefore `package.json` plus the worker source file itself.
 
 ## Cache-group mapping
 
 `scripts/prerender.mjs` assigns every built asset to exactly one group in `dist/offline-pack.json`, and `src/offline/engine-cache.ts` (`cacheGroup`, `cachedGroups`, `getPack`) downloads and verifies per group.
-The required groups map as follows: `core` holds shell HTML, JS, CSS, fonts, and manifest assets; `pdf` holds `engines/pdf/*`, `engines/qpdf/*`, and pdf worker bundles; `image` holds the image and imgly worker bundles; `media` holds the media, inspect, and whisper worker bundles; `compatibility` holds `engines/ffmpeg/*`; `transcription` holds `engines/models/*`.
-Two further groups exist in the manifest and follow the same rule: `ocr` holds `engines/tesseract/*` and `background_removal` holds `engines/imgly/*`.
+The required groups map as follows: `core` holds shell HTML, JS, CSS, fonts, and manifest assets; `pdf` holds `engines/pdf/*`, `engines/qpdf/*`, and pdf worker bundles; `image` holds the image worker bundle; `media` holds the media, inspect, and whisper worker bundles; `compatibility` holds `engines/ffmpeg/*`; `transcription` holds `engines/models/*`.
+Two further groups exist in the manifest and follow the same rule: `ocr` holds `engines/tesseract/*` and `background_removal` holds `engines/imgly/*`, the imgly worker bundle and its onnxruntime-web bundle, so that pack alone is enough to remove backgrounds offline.
 `src/main.tsx` resolves the group per tool category (audio/video to `media`, document/archive/text/dev to `core`, otherwise the tool category) and gates the workspace on that group being cached.
 
 ## Mixed-version rule

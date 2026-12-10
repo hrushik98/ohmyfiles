@@ -13,7 +13,7 @@ No engine fetches user files from remote URLs.
 | React | MIT | UI | Core application |
 | DM Sans and Manrope | OFL-1.1 | Self-hosted typography | Core application |
 | Noto Sans Telugu 5.3.0 | OFL-1.1 | Self-hosted Telugu UI font (telugu-400/500) | Core application CSS |
-| @imgly/background-removal 1.7.0 | Apache-2.0 | Local ONNX background matting | imgly worker, explicit ~50 MB model download |
+| @imgly/background-removal-data 1.4.5 | Apache-2.0 | ISNet (fp16) background matting model, run with onnxruntime-web | imgly worker, explicit ~95 MB model and runtime download |
 | @xenova/transformers 2.17.2 | Apache-2.0 | Local whisper-tiny transcription | whisper worker, explicit ~150 MB model download |
 | tesseract.js 7.0.0 | Apache-2.0 | Local OCR + traineddata language packs | OCR pack, explicit per-language download |
 | onnxruntime-web 1.21.0 | MIT | Local model runtime (imgly, transformers) | Bundled with model workers |
