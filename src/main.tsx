@@ -24,6 +24,8 @@ import { download, saveAs, downloadZip } from './processing/download';
 import { cleanupAbandoned, cleanupJob } from './storage/jobs';
 import { cachedGroups, cacheGroup, getPack } from './offline/engine-cache';
 import { capabilities } from './capabilities/browser';
+import { toolDefaults } from './tools/tool-defaults';
+import { VideoSettings, hasVideoSettings } from './tools/video-settings';
 import './style.css';
 
 function Icon({name,size=24}:{name:string;size?:number}){const paths:Record<string,React.ReactNode>={file:<><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></>,image:<><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></>,audio:<><path d="M9 18V5l12-3v13M9 9l12-3"/><ellipse cx="6" cy="18" rx="3" ry="3"/><ellipse cx="18" cy="15" rx="3" ry="3"/></>,video:<><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4z"/></>,search:<><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></>,arrow:<><path d="M5 12h14m-5-5 5 5-5 5"/></>,lock:<><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V6a4 4 0 0 1 8 0v4M12 14v3"/></>,download:<><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></>,upload:<><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></>,check:<path d="m5 12 4 4L19 6"/>,chevron:<path d="m6 9 6 6 6-6"/>,close:<path d="m6 6 12 12M6 18 18 6"/>,offline:<><path d="M3 8a16 16 0 0 1 18 0M6 12a10 10 0 0 1 12 0M9 16a4 4 0 0 1 6 0"/><circle cx="12" cy="20" r=".5"/></>,merge:<><path d="M5 3v4l7 6v8M19 3v4l-7 6m-4 4 4 4 4-4"/></>,resize:<><path d="M3 9V3h6m6 0h6v6M21 15v6h-6M9 21H3v-6M8 8l-5-5m13 13 5 5"/></>,compress:<><path d="M3 3l6 6m0-5v5H4m17 12-6-6m0 5v-5h5M3 21l6-6m-5 0h5v5M21 3l-6 6m5 0h-5V4"/></>};return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]||paths.file}</svg>;}
@@ -251,7 +253,7 @@ return <><header><a className="brand" href="/" aria-label="OhMyFiles home"><span
 }
 function OfflinePanel({close,groups,setGroups,online}:{close:()=>void;groups:Record<string,boolean>;setGroups:(g:Record<string,boolean>)=>void;online:boolean}){const [busy,setBusy]=useState('');const [progress,setProgress]=useState(0);const [error,setError]=useState('');const [bytes,setBytes]=useState<Record<string,number>>({});useEffect(()=>{void getPack().then(pack=>setBytes(Object.fromEntries(Object.entries(pack.groups).map(([k,v])=>[k,v.bytes])))).catch(e=>setError(e.message));},[]);async function cache(name:string){setBusy(name);setError('');try{setGroups(await cacheGroup(name,setProgress));}catch(e){setError(e instanceof Error?e.message:'Download failed.');}finally{setBusy('');}}return <div className="panel-backdrop" onClick={close}><section className="offline-panel" role="dialog" aria-modal="true" aria-labelledby="offline-title" onClick={e=>e.stopPropagation()}><button className="panel-close" aria-label="Close offline status" onClick={close}><Icon name="close"/></button><Icon name="offline" size={32}/><h2 id="offline-title">Take your tools with you.</h2><p>Download engines once. Keep working when the internet doesn’t.</p>{Object.entries({core:'Core app',pdf:'PDF tools',image:'Image tools',media:'Native media tools',compatibility:'Audio/video compatibility',ocr:'OCR Language Packs',transcription:'Transcription Model',background_removal:'Background Removal Model'}).map(([id,label])=><div className="pack-row" key={id}><span className={groups[id]?'pack-check':'pack-pending'}><Icon name={groups[id]?'check':'download'} size={19}/></span><div><strong>{label}</strong><small>{groups[id]?'Cached on this device':bytes[id]?`${size(bytes[id])} download`:'Not downloaded'}</small></div><button disabled={!!busy||groups[id]||!online} onClick={()=>void cache(id)}>{groups[id]?'Ready':'Download'}</button></div>)}{busy&&<p role="status">Downloading engine files: {Math.round(progress*100)}%</p>}{error&&<p role="alert" className="error">{error}</p>}<p className="pack-total">Full offline pack: {size(Object.values(bytes).reduce((a,b)=>a+b,0))}. Includes both FFmpeg builds. Models for transcription and background removal are large but keep your data private.</p><button className="primary" disabled={!!busy||!online} onClick={()=>void cache('all')}>Download Offline Pack <Icon name="download" size={18}/></button><p className="small">{online?'Online':'Offline'} · Cached engines stay in browser storage. Your browser can remove cached data under storage pressure.</p></section></div>;}
 function ToolPage({tool,landing,groups,online,refresh}:{tool:ToolDefinition;landing?:Landing;groups:Record<string,boolean>;online:boolean;refresh:()=>void}){const [recipeSteps, setRecipeSteps] = useState<any[]>([]);
-const [files,setFiles]=useState<File[]>([]);const [state,setState]=useState<JobState>('idle');const [error,setError]=useState('');const [result,setResult]=useState<ProcessingResult|null>(null);const [progress,setProgress]=useState<Progress>({progress:null,stage:''});const [elapsed,setElapsed]=useState(0);const [dragging,setDragging]=useState(false);const [valid,setValid]=useState(false);const [options,setOptions]=useState<Record<string,string|number|boolean>>({format:tool.category==='image'?'webp':tool.category==='video'?'mp4':tool.id==='audio-compress'?'webm':'wav',quality:82,width:1920,height:tool.category==='video'?720:1080,aspect:true,percent:50,resizeMode:'pixels',angle:90,pages:'',dpi:150,splitMode:'range',chunkSize:1,start:0,end:5,bitrate:128,videoBitrate:2000,sampleRate:44100,channels:2,compatibility:true,formPreset:'bank-photo',formWidth:200,formHeight:230,minKb:20,maxKb:50,aadhaarName:'',birthYear:'',targetKb:tool.id==='pdf-compress-size'?200:0,allowRasterize:true,...landing?.options});
+const [files,setFiles]=useState<File[]>([]);const [state,setState]=useState<JobState>('idle');const [error,setError]=useState('');const [result,setResult]=useState<ProcessingResult|null>(null);const [progress,setProgress]=useState<Progress>({progress:null,stage:''});const [elapsed,setElapsed]=useState(0);const [dragging,setDragging]=useState(false);const [valid,setValid]=useState(false);const [options,setOptions]=useState<Record<string,string|number|boolean>>({format:tool.category==='image'?'webp':tool.category==='video'?'mp4':tool.id==='audio-compress'?'webm':'wav',quality:82,width:1920,height:tool.category==='video'?720:1080,aspect:true,percent:50,resizeMode:'pixels',angle:90,pages:'',dpi:150,splitMode:'range',chunkSize:1,start:0,end:5,bitrate:128,videoBitrate:2000,sampleRate:44100,channels:2,compatibility:true,formPreset:'bank-photo',formWidth:200,formHeight:230,minKb:20,maxKb:50,aadhaarName:'',birthYear:'',targetKb:tool.id==='pdf-compress-size'?200:0,allowRasterize:true,...toolDefaults(tool.id),...landing?.options});
 const picker=useRef<HTMLInputElement>(null);const folderPicker=useRef<HTMLInputElement>(null);const jobRef=useRef<FileJob|null>(null);const version=useRef(0);const dragged=useRef<number|null>(null);const group=tool.category==='audio'||tool.category==='video'?'media':tool.category==='document'||tool.category==='archive'||tool.category==='text'||tool.category==='dev'||tool.category==='ai'?'core':tool.category;const ready=groups[group] ?? groups.core;const busy=state==='processing'||state==='validating';
 useEffect(()=>{return()=>{version.current++;if(jobRef.current){void engine.cancel(jobRef.current.id);void cleanupJob(jobRef.current.id);}};},[]);
 useEffect(()=>{if(!consumeHandoffFlag())return;void takeFiles().then(handed=>{if(handed.length)void select(handed);}).catch(()=>setError('The file from the previous step could not be read. Please select it again.'));},[]);
@@ -317,45 +319,63 @@ function AudioWaveform({file,start,end,set}:{file:File;start:number;end:number;s
 
 function VideoCropper({file, options, set}: {file: File; options: Record<string, string|number|boolean>; set: (k: string, v: number) => void}) {
   const [url, setUrl] = useState('');
+  const [frame, setFrame] = useState<{width: number; height: number; duration: number} | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
-  
+  const anchor = useRef<{x: number; y: number} | null>(null);
+
   useEffect(() => {
     const local = URL.createObjectURL(file);
-    setUrl(local);
+    setUrl(local); setFrame(null); setUnavailable(false);
     return () => URL.revokeObjectURL(local);
   }, [file]);
 
+  // A new video starts with the whole frame selected.
   const handleLoadedMetadata = () => {
-    if (!videoRef.current) return;
-    const { videoWidth, videoHeight } = videoRef.current;
-    if (!options.cropWidth) set('cropWidth', videoWidth);
-    if (!options.cropHeight) set('cropHeight', videoHeight);
+    const video = videoRef.current;
+    if (!video || !video.videoWidth) return;
+    setFrame({width: video.videoWidth, height: video.videoHeight, duration: Number.isFinite(video.duration) ? video.duration : 0});
+    set('cropX', 0); set('cropY', 0); set('cropWidth', video.videoWidth); set('cropHeight', video.videoHeight);
+  };
+  const point = (e: React.PointerEvent<HTMLDivElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    return {x: Math.round(Math.min(1, Math.max(0, (e.clientX - box.left) / box.width)) * frame!.width), y: Math.round(Math.min(1, Math.max(0, (e.clientY - box.top) / box.height)) * frame!.height)};
+  };
+  const drag = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!anchor.current || !frame) return;
+    const now = point(e);
+    set('cropX', Math.min(anchor.current.x, now.x)); set('cropY', Math.min(anchor.current.y, now.y));
+    set('cropWidth', Math.max(2, Math.abs(now.x - anchor.current.x))); set('cropHeight', Math.max(2, Math.abs(now.y - anchor.current.y)));
   };
 
-  const vw = Number(options.cropWidth) || 100;
-  const vh = Number(options.cropHeight) || 100;
-  const vx = Number(options.cropX) || 0;
-  const vy = Number(options.cropY) || 0;
+  const vx = Math.max(0, Number(options.cropX) || 0);
+  const vy = Math.max(0, Number(options.cropY) || 0);
+  const vw = Math.max(0, Math.min(Number(options.cropWidth) || 0, (frame?.width ?? 0) - vx));
+  const vh = Math.max(0, Math.min(Number(options.cropHeight) || 0, (frame?.height ?? 0) - vy));
 
   return (
     <div className="waveform-editor">
       <h3>Select crop area.</h3>
-      <div style={{ position: 'relative', display: 'inline-block' }}>
-        <video ref={videoRef} src={url} controls style={{ maxWidth: '100%', display: 'block' }} onLoadedMetadata={handleLoadedMetadata} />
-        {videoRef.current && (
-          <div style={{
+      {unavailable ? <p>This browser cannot preview this video format. Enter the crop area in the fields below.</p> : <>
+      <div style={{ position: 'relative', display: 'inline-block', maxWidth: '100%', overflow: 'hidden', verticalAlign: 'top', touchAction: 'none', cursor: 'crosshair' }} onPointerDown={e => { if (!frame) return; e.currentTarget.setPointerCapture(e.pointerId); anchor.current = point(e); }} onPointerMove={drag} onPointerUp={() => { anchor.current = null; }} onPointerCancel={() => { anchor.current = null; }}>
+        <video ref={videoRef} src={url} muted playsInline preload="auto" aria-label="Crop preview" style={{ maxWidth: '100%', maxHeight: 420, display: 'block' }} onLoadedMetadata={handleLoadedMetadata} onError={() => setUnavailable(true)} />
+        {frame && vw > 0 && vh > 0 && (
+          <div data-testid="crop-box" style={{
             position: 'absolute',
+            boxSizing: 'border-box',
             border: '2px dashed #fff',
             boxShadow: '0 0 0 9999px rgba(0,0,0,0.5)',
-            left: `${(vx / videoRef.current.videoWidth) * 100}%`,
-            top: `${(vy / videoRef.current.videoHeight) * 100}%`,
-            width: `${(vw / videoRef.current.videoWidth) * 100}%`,
-            height: `${(vh / videoRef.current.videoHeight) * 100}%`,
+            left: `${(vx / frame.width) * 100}%`,
+            top: `${(vy / frame.height) * 100}%`,
+            width: `${(vw / frame.width) * 100}%`,
+            height: `${(vh / frame.height) * 100}%`,
             pointerEvents: 'none'
           }} />
         )}
       </div>
-      <p>Fine-tune coordinates below:</p>
+      {frame && frame.duration > 0 && <label>Preview time<input type="range" min={0} max={frame.duration} step={0.01} defaultValue={0} onChange={e => { if (videoRef.current) videoRef.current.currentTime = Number(e.target.value); }} /></label>}
+      <p>{frame ? `Drag on the video to draw the area to keep, or fine-tune it in the fields below. The video is ${frame.width} x ${frame.height} pixels.` : 'Loading preview…'}</p>
+      </>}
     </div>
   );
 }
@@ -593,6 +613,7 @@ const FORM_PRESETS:{id:string;label:string;w?:number;h?:number;min?:number;max?:
   {id:'custom',label:'Custom size'},
 ];
 function Settings({tool,options:o,set}:{tool:ToolDefinition;options:Record<string,string|number|boolean>;set:(k:string,v:string|number|boolean)=>void}){const number=(key:string,label:string,min:number,max:number,step=1)=><label>{label}<input type="number" value={Number(o[key]??0)} min={min} max={max} step={step} onChange={e=>set(key,Number(e.target.value))}/></label>;const select=(key:string,label:string,items:[string,string][])=><label>{label}<select value={String(o[key])} onChange={e=>set(key,e.target.value)}>{items.map(([value,name])=><option value={value} key={value}>{name}</option>)}</select></label>;
+if(hasVideoSettings(tool.id))return <VideoSettings tool={tool} options={o} set={set}/>;
 return <fieldset className="settings"><legend>Make it yours</legend><div className="settings-grid">{tool.category==='image'&&<>
 {tool.id==='image-batch'&&<>
   {select('format','Output format',[['webp','WebP'],['jpg','JPG'],['png','PNG'],['avif','AVIF']])}
@@ -654,16 +675,6 @@ return <fieldset className="settings"><legend>Make it yours</legend><div classNa
   <p className="small">SVG files are rasterized locally. No external resources are loaded.</p>
 </>}
 
-{tool.id==='media-gif-extract'&&<>
-  {select('output', 'Output', [['zip', 'ZIP Archive'], ['images', 'Individual Images']])}
-</>}
-
-{tool.id==='media-create-gif'&&<>
-  {number('fps', 'Frames Per Second', 1, 60)}
-  {number('width', 'Max Width', 10, 1920)}
-  <label className="checkbox"><input type="checkbox" checked={o.loop!==false} onChange={e=>set('loop',e.target.checked)}/>Loop infinitely</label>
-</>}
-
 
 {tool.id==='audio-pitch'&&<>
   {number('semitones', 'Pitch Shift (Semitones)', -24, 24)}
@@ -673,27 +684,6 @@ return <fieldset className="settings"><legend>Make it yours</legend><div classNa
 {tool.id==='audio-reverse'&&<>
   {select('format', 'Output Format', [['mp3', 'MP3'], ['wav', 'WAV'], ['aac', 'AAC']])}
   <p className="small">Reverses the audio stream completely.</p>
-</>}
-
-{tool.id==='video-merge'&&<>
-  {select('format', 'Output Format', [['mp4', 'MP4'], ['webm', 'WebM']])}
-  <p className="small">Videos will be concatenated in the order they were uploaded. Videos should ideally have the same dimensions and frame rate.</p>
-</>}
-
-{tool.id==='video-loop'&&<>
-  {number('count', 'Loop Count', 2, 100)}
-  {select('format', 'Output Format', [['mp4', 'MP4'], ['webm', 'WebM']])}
-</>}
-
-{tool.id==='video-reverse'&&<>
-  <label className="checkbox"><input type="checkbox" checked={o.audio!==false} onChange={e=>set('audio',e.target.checked)}/>Reverse Audio as well</label>
-  {select('format', 'Output Format', [['mp4', 'MP4'], ['webm', 'WebM']])}
-  <p className="small">Note: Reversing video can take a significant amount of memory and time for large files.</p>
-</>}
-
-{tool.id==='video-metadata'&&<>
-  {select('action', 'Action', [['view', 'View Metadata'], ['strip', 'Strip Metadata (Export Clean Video)']])}
-  {o.action==='strip'&&select('format', 'Output Format', [['mp4', 'MP4'], ['webm', 'WebM']])}
 </>}
 
 {tool.id==='image-metadata'&&<p className="small">Re-encoding strips embedded metadata. JPG is lossy; select PNG for lossless pixel encoding.</p>}</>}
@@ -787,15 +777,6 @@ return <fieldset className="settings"><legend>Make it yours</legend><div classNa
   {select('rotate', 'Rotate', [['0', '0°'], ['90', '90° Clockwise'], ['270', '90° Counter-Clockwise'], ['180', '180°']])}
   <label className="checkbox"><input type="checkbox" checked={o.flipH===true} onChange={e=>set('flipH',e.target.checked)}/>Flip Horizontally</label>
 </>}
-{tool.id==='video-rotate'&&<>
-  {select('rotate', 'Rotate', [['0', '0°'], ['90', '90° Clockwise'], ['270', '90° Counter-Clockwise'], ['180', '180°']])}
-  <label className="checkbox"><input type="checkbox" checked={o.flipH===true} onChange={e=>set('flipH',e.target.checked)}/>Flip Horizontally</label>
-  <label className="checkbox"><input type="checkbox" checked={o.flipV===true} onChange={e=>set('flipV',e.target.checked)}/>Flip Vertically</label>
-  <label className="checkbox"><input type="checkbox" checked={o.mute===true} onChange={e=>set('mute',e.target.checked)}/>Remove Audio</label>
-</>}
-{tool.id==='video-thumbnails'&&<>
-  {number('interval', 'Extract a frame every N seconds', 0.1, 3600, 1)}
-</>}
 {tool.id==='audio-fade'&&<>
   {number('fadeIn', 'Fade in (seconds)', 0, 60, 0.1)}
   {number('fadeOut', 'Fade out (seconds)', 0, 60, 0.1)}
@@ -829,23 +810,6 @@ return <fieldset className="settings"><legend>Make it yours</legend><div classNa
 </>}
 
 {tool.id==='audio-trim'&&<>{number('start','Start (seconds)',0,86400,.1)}{number('end','End (seconds)',.1,86400,.1)}</>}{tool.category==='video'&&<>
-{tool.id==='video-convert'&&<label className="checkbox"><input type="checkbox" checked={o.remux===true} onChange={e=>set('remux',e.target.checked)}/>Attempt fast remux (no re-encoding, may fail if codecs are incompatible)</label>}
-
-{tool.id==='video-mix-audio'&&<>
-  {select('mixMode','Audio mode',[['replace','Replace video audio'],['mix','Mix with video audio']])}
-</>}
-
-{tool.id==='video-trim'&&<>
-  {number('start','Start (seconds)',0,86400,.1)}
-  {number('end','End (seconds)',.1,86400,.1)}
-  <label className="checkbox"><input type="checkbox" checked={o.fastTrim===true} onChange={e=>set('fastTrim',e.target.checked)}/>Fast mode (cut at nearest keyframe, no re-encoding)</label>
-</>}
-{tool.id==='video-crop'&&<>
-  {number('cropWidth','Crop width (px)',1,8192)}
-  {number('cropHeight','Crop height (px)',1,8192)}
-  {number('cropX','X offset (px)',0,8192)}
-  {number('cropY','Y offset (px)',0,8192)}
-</>}
 {select('height','Resolution',[['0','Original'],['1080','1080p'],['720','720p'],['480','480p'],['360','360p']])}{number('videoBitrate','Video bitrate (kbps)',100,50000)}</>}<label className="checkbox"><input type="checkbox" checked={o.compatibility===true} onChange={e=>set('compatibility',e.target.checked)}/>Use local compatibility engine if needed</label>{tool.id==='audio-compress'&&o.format==='wav'&&<p className="small">WAV is uncompressed. Choose MP3 or WebM to reduce file size.</p>}</>}
 {tool.id==='xlsx-to-csv'&&<><label>Sheet (name or 0-based index)<input value={String(o.sheet ?? '0')} placeholder="0" onChange={e=>set('sheet',e.target.value)}/></label><label className="checkbox"><input type="checkbox" checked={o.safeExport!==false} onChange={e=>set('safeExport',e.target.checked)}/>Safe-export: neutralize =, +, - and @ to block formula injection</label><p className="small">Values and cached results only. Formatting, charts and macros are ignored. Formulas are never recalculated.</p></>}
 {tool.id==='csv-to-xlsx'&&<>{select('delimiter','Delimiter',[['','Auto-detect'],[',','Comma'],['\t','Tab']])}<label className="checkbox"><input type="checkbox" checked={o.safeExport!==false} onChange={e=>set('safeExport',e.target.checked)}/>Store =,+,-,@ cells as text (never live formulas)</label><p className="small">Every cell is stored as text. Leading zeros and date-like strings are preserved.</p></>}
