@@ -2295,7 +2295,7 @@
     "formats": "PDF",
     "instructions": [
       "Select a PDF.",
-      "Set your numeric margins.",
+      "Set how much to trim from each edge, in millimeters.",
       "Save the cropped document."
     ],
     "faqs": [
@@ -2409,7 +2409,7 @@
     "category": "pdf",
     "name": "Image to PDF",
     "shortDescription": "Convert images into a PDF document.",
-    "longDescription": "Combine multiple images into a single PDF with customizable page sizes, margins, and fitting options.",
+    "longDescription": "Combine images into one PDF with A4, Letter or image-sized pages, margins, a background color and fitting options.",
     "acceptedMimeTypes": [
       "image/jpeg",
       "image/png",
@@ -2436,7 +2436,7 @@
     "relatedTools": [
       "pdf-to-jpg"
     ],
-    "formats": "PDF",
+    "formats": "JPG, PNG, WebP, AVIF",
     "instructions": [
       "Select your images.",
       "Arrange the order.",
@@ -2549,7 +2549,7 @@
     "category": "pdf",
     "name": "Add Blank Pages",
     "shortDescription": "Insert blank pages into a PDF.",
-    "longDescription": "Insert blank pages of any size or match existing page sizes inside a PDF document.",
+    "longDescription": "Insert blank pages at the start, at the end or after any page, sized like the page next to them or as A4 or Letter.",
     "acceptedMimeTypes": [
       "application/pdf"
     ],
@@ -2572,8 +2572,8 @@
     ],
     "formats": "PDF",
     "instructions": [
-      "Select a PDF.",
-      "Choose where to insert blank pages.",
+      "Select one or more PDFs.",
+      "Choose where to insert blank pages and how many.",
       "Download the modified PDF."
     ],
     "faqs": [
@@ -2601,8 +2601,9 @@
       ".pdf"
     ],
     "instructions": [
-      "Select your file.",
-      "Run Add Text/Images to PDF and save the result to your device."
+      "Select a PDF.",
+      "Type your text or choose an image, then set where it goes.",
+      "Save the edited PDF to your device."
     ],
     "faqs": [
       [
@@ -2624,7 +2625,11 @@
     "engine": "local",
     "workerRequired": true,
     "offlineSupported": true,
-    "relatedTools": [],
+    "relatedTools": [
+      "pdf-sign",
+      "pdf-headers-footers",
+      "pdf-watermark"
+    ],
     "formats": "PDF"
   },
   {
@@ -2633,7 +2638,7 @@
     "category": "pdf",
     "name": "Headers and Footers",
     "shortDescription": "Add headers and footers to your PDF pages.",
-    "longDescription": "Apply consistent headers and footers across your entire PDF document, perfectly aligned and localized.",
+    "longDescription": "Add a header, a footer or both to every page, with page numbers and your choice of alignment.",
     "acceptedMimeTypes": [
       "application/pdf"
     ],
@@ -2641,8 +2646,9 @@
       ".pdf"
     ],
     "instructions": [
-      "Select your file.",
-      "Run Headers and Footers and save the result to your device."
+      "Select a PDF.",
+      "Type a header, a footer or both. Use {n} and {total} for page numbers.",
+      "Save the PDF to your device."
     ],
     "faqs": [
       [
@@ -2664,7 +2670,11 @@
     "engine": "local",
     "workerRequired": true,
     "offlineSupported": true,
-    "relatedTools": [],
+    "relatedTools": [
+      "pdf-page-numbers",
+      "pdf-watermark",
+      "pdf-annotate"
+    ],
     "formats": "PDF"
   },
   {
@@ -2672,8 +2682,8 @@
     "slug": "pdf/export-options",
     "category": "pdf",
     "name": "PDF Export Options",
-    "shortDescription": "Export PDF to specific standards.",
-    "longDescription": "Export your PDF as flattened, grayscale, or specific standards to ensure compatibility.",
+    "shortDescription": "Save a flattened or grayscale copy of a PDF.",
+    "longDescription": "Export a copy of your PDF with forms and annotations flattened into the page, or converted to grayscale for printing. Grayscale pages are redrawn as images, so their text is no longer selectable.",
     "acceptedMimeTypes": [
       "application/pdf"
     ],
@@ -2681,8 +2691,9 @@
       ".pdf"
     ],
     "instructions": [
-      "Select your file.",
-      "Run PDF Export Options and save the result to your device."
+      "Select a PDF.",
+      "Choose a flattened or grayscale copy.",
+      "Save the new PDF to your device."
     ],
     "faqs": [
       [
@@ -2704,7 +2715,11 @@
     "engine": "local",
     "workerRequired": true,
     "offlineSupported": true,
-    "relatedTools": [],
+    "relatedTools": [
+      "pdf-flatten",
+      "pdf-compress",
+      "pdf-to-jpg"
+    ],
     "formats": "PDF"
   },
   {
