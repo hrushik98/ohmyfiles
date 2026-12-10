@@ -2163,8 +2163,8 @@
     "formats": "PDF",
     "instructions": [
       "Select two PDFs to compare.",
-      "View the differences.",
-      "No download required."
+      "Page through them side by side, with the differences marked, or as text changes.",
+      "Download a PDF report with the differences on every page marked, if you need one."
     ],
     "faqs": [
       [
@@ -2173,7 +2173,7 @@
       ],
       [
         "Does comparison modify my PDFs?",
-        "No. Both documents are rendered locally for visual side-by-side review only."
+        "No. Both documents are only read. The report is a new PDF."
       ]
     ]
   },

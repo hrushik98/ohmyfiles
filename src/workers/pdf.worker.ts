@@ -142,54 +142,87 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
       page.cleanup();
     } finally { await task.destroy(); }
   }
-else if (job.toolId === 'pdf-compare-render') {
-    progress(null, 'Loading PDF renderer');
-    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-    const handler = await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
-    (globalThis as unknown as {pdfjsWorker:unknown}).pdfjsWorker = handler;
+  else if (job.toolId === 'pdf-compare-render') {
+    // Internal job for the comparison view: one page of each PDF, a difference image and the pages' text.
+    if (job.inputs.length < 2) throw new Error('Choose two PDFs to compare.');
     const dpi = Number(job.options.dpi) || 150;
-    
-    const meta: any = { numPages1: 0, numPages2: 0, text1: '', text2: '' };
-    const p1 = Number(job.options.page1) || 1;
-    const p2 = Number(job.options.page2) || 1;
-    
+    const meta = { numPages1: 0, numPages2: 0, text1: '', text2: '', changedRatio: 0, changed: false };
+    const canvases: (OffscreenCanvas | null)[] = [null, null];
     for (let i = 0; i < 2; i++) {
-      if (!job.inputs[i]) continue;
-      const task = pdfjs.getDocument({
-        data: new Uint8Array(await job.inputs[i].arrayBuffer()),
-        useWorkerFetch: true, useSystemFonts: false, disableFontFace: true,
-        CanvasFactory: WorkerCanvasFactory as never,
-        cMapUrl: '/engines/pdf/cmaps/', cMapPacked: true,
-        standardFontDataUrl: '/engines/pdf/standard_fonts/',
-        wasmUrl: '/engines/pdf/wasm/'
-      });
-      const pdf = await task.promise;
-      if (i === 0) meta.numPages1 = pdf.numPages;
-      if (i === 1) meta.numPages2 = pdf.numPages;
-      
-      const targetPageNum = i === 0 ? p1 : p2;
-      if (targetPageNum > 0 && targetPageNum <= pdf.numPages) {
-        const page = await pdf.getPage(targetPageNum);
-        
-        // Extract text
-        const textContent = await page.getTextContent();
-        const text = textContent.items.map((item: any) => item.str).join(' ');
-        if (i === 0) meta.text1 = text;
-        if (i === 1) meta.text2 = text;
-        
-        // Render image
-        const viewport = page.getViewport({ scale: dpi / 72 });
-        const canvas = new OffscreenCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
-        const context = canvas.getContext('2d')!;
-        await page.render({ canvas: canvas as unknown as HTMLCanvasElement, canvasContext: context as unknown as CanvasRenderingContext2D, viewport }).promise;
-        const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.9 });
-        files.push({ name: `page${i+1}.jpg`, blob });
-        page.cleanup();
-      }
-      await task.destroy();
+      const { pdf, task } = await openPdf(job.inputs[i]);
+      try {
+        if (i === 0) meta.numPages1 = pdf.numPages; else meta.numPages2 = pdf.numPages;
+        const n = Number(i === 0 ? job.options.page1 : job.options.page2) || 1;
+        if (n >= 1 && n <= pdf.numPages) {
+          const page = await pdf.getPage(n);
+          const text = await pageText(page);
+          if (i === 0) meta.text1 = text; else meta.text2 = text;
+          const { canvas } = await renderPage(page, dpi / 72);
+          canvases[i] = canvas;
+          files.push({ name: `page${i + 1}.jpg`, blob: await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.9 }) });
+          page.cleanup();
+        }
+      } finally { await task.destroy(); }
     }
-    
+    const diff = diffPages(canvases[0], canvases[1]);
+    meta.changedRatio = diff.changedRatio;
+    meta.changed = diff.changed;
+    files.push({ name: 'diff.png', blob: await diff.canvas.convertToBlob({ type: 'image/png' }) });
     files.push({ name: 'meta.json', blob: new Blob([JSON.stringify(meta)], { type: 'application/json' }) });
+  }
+  else if (job.toolId === 'pdf-compare') {
+    if (job.inputs.length < 2) throw new Error('Choose two PDFs to compare.');
+    const { StandardFonts, rgb } = await import('pdf-lib');
+    const dpi = 100;
+    const [a, b] = await Promise.all(job.inputs.slice(0, 2).map(input => openPdf(input)));
+    try {
+      const report = await PDFDocument.create();
+      const font = await report.embedFont(StandardFonts.Helvetica);
+      const bold = await report.embedFont(StandardFonts.HelveticaBold);
+      const [nameA, nameB] = job.inputs.slice(0, 2).map(input => winAnsi(input.name));
+      const total = Math.max(a.pdf.numPages, b.pdf.numPages);
+      if (total > 200) throw new Error('This version compares up to 200 pages. Split the documents first.');
+      const statuses: string[] = [];
+      const pages: { image: Uint8Array; width: number; height: number; status: string }[] = [];
+      for (let n = 1; n <= total; n++) {
+        progress((n - 1) / total, `Comparing page ${n} of ${total}`);
+        const rendered: (OffscreenCanvas | null)[] = [];
+        for (const doc of [a.pdf, b.pdf]) {
+          if (n > doc.numPages) { rendered.push(null); continue; }
+          const page = await doc.getPage(n);
+          rendered.push((await renderPage(page, dpi / 72)).canvas);
+          page.cleanup();
+        }
+        const diff = diffPages(rendered[0], rendered[1]);
+        const status = !rendered[1] ? `Only in ${nameA}` : !rendered[0] ? `Only in ${nameB}` : diff.changed ? `Differences found (${formatRatio(diff.changedRatio)} of the page changed)` : 'No visible differences';
+        statuses.push(status);
+        pages.push({ image: new Uint8Array(await (await diff.canvas.convertToBlob({ type: 'image/png' })).arrayBuffer()), width: diff.canvas.width * 72 / dpi, height: diff.canvas.height * 72 / dpi, status });
+      }
+      const summary = report.addPage([595.28, 841.89]);
+      let y = 780;
+      const fit = (text: string, size: number, face: typeof font, width: number) => { if (face.widthOfTextAtSize(text, size) <= width) return text; let cut = text; while (cut.length > 1 && face.widthOfTextAtSize(cut + '...', size) > width) cut = cut.slice(0, -1); return cut + '...'; };
+      const line = (text: string, size = 11, face = font, color = rgb(0.13, 0.13, 0.13)) => { summary.drawText(fit(text, size, face, 483), { x: 56, y, size, font: face, color }); y -= size + 9; };
+      line('PDF comparison', 22, bold); y -= 6;
+      line(`A: ${nameA} (${a.pdf.numPages} ${a.pdf.numPages === 1 ? 'page' : 'pages'})`);
+      line(`B: ${nameB} (${b.pdf.numPages} ${b.pdf.numPages === 1 ? 'page' : 'pages'})`); y -= 8;
+      line('Red marks content only in A (removed). Blue marks content only in B (added). Grey is unchanged.', 10, font, rgb(0.35, 0.35, 0.35)); y -= 10;
+      const changedCount = statuses.filter(status => status !== 'No visible differences').length;
+      line(changedCount ? `${changedCount} of ${total} ${total === 1 ? 'page differs' : 'pages differ'}.` : 'No visible differences.', 13, bold); y -= 4;
+      for (const [i, status] of statuses.entries()) {
+        if (y < 80) { line(`...and ${statuses.length - i} more. Every page follows with its differences marked.`, 10); break; }
+        line(`Page ${i + 1}: ${status}`, 11, font, status === 'No visible differences' ? rgb(0.35, 0.35, 0.35) : rgb(0.75, 0.1, 0.1));
+      }
+      for (const [i, item] of pages.entries()) {
+        const header = 34;
+        const page = report.addPage([item.width, item.height + header]);
+        page.drawImage(await report.embedPng(item.image), { x: 0, y: 0, width: item.width, height: item.height });
+        page.drawRectangle({ x: 0, y: item.height, width: item.width, height: header, color: rgb(0.96, 0.96, 0.94) });
+        page.drawText(fit(`Page ${i + 1}: ${item.status}`, 11, bold, item.width - 28), { x: 14, y: item.height + 12, size: 11, font: bold, color: rgb(0.13, 0.13, 0.13) });
+      }
+      report.setTitle(`Comparison of ${nameA} and ${nameB}`);
+      files.push({ name: `${base}-comparison.pdf`, blob: new Blob([new Uint8Array(await report.save())], { type: 'application/pdf' }) });
+    } finally { await Promise.all([a.task.destroy(), b.task.destroy()]); }
+    engineUsed = 'PDF.js and pdf-lib';
   }
   else if (job.toolId === 'pdf-ocr') {
     progress(null, 'Loading OCR engine');
@@ -771,4 +804,45 @@ async function decodedToPng(image: DecodedImage): Promise<Blob | null> {
   return canvas.convertToBlob({ type: 'image/png' });
 }
 
+/**
+ * Lays two rendered pages over each other from the top left. Content only in the first is red, content only in the
+ * second is blue, and unchanged content is light grey. A missing page counts as blank.
+ */
+function diffPages(a: OffscreenCanvas | null, b: OffscreenCanvas | null) {
+  const width = Math.max(a?.width ?? 0, b?.width ?? 0, 1), height = Math.max(a?.height ?? 0, b?.height ?? 0, 1);
+  const pixels = (source: OffscreenCanvas | null) => {
+    const context = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true })!;
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, width, height);
+    if (source) context.drawImage(source, 0, 0);
+    return context.getImageData(0, 0, width, height).data;
+  };
+  const pa = pixels(a), pb = pixels(b);
+  const canvas = new OffscreenCanvas(width, height);
+  const context = canvas.getContext('2d')!;
+  const out = context.createImageData(width, height);
+  let changed = 0;
+  for (let p = 0; p < pa.length; p += 4) {
+    const la = pa[p] * 0.299 + pa[p + 1] * 0.587 + pa[p + 2] * 0.114, lb = pb[p] * 0.299 + pb[p + 1] * 0.587 + pb[p + 2] * 0.114;
+    const delta = Math.max(Math.abs(pa[p] - pb[p]), Math.abs(pa[p + 1] - pb[p + 1]), Math.abs(pa[p + 2] - pb[p + 2]));
+    if (delta > 48) {
+      changed++;
+      const [r, g, bl] = la <= lb ? [220, 38, 38] : [37, 99, 235];
+      out.data[p] = r; out.data[p + 1] = g; out.data[p + 2] = bl;
+    } else {
+      out.data[p] = out.data[p + 1] = out.data[p + 2] = 255 - (255 - Math.min(la, lb)) * 0.35;
+    }
+    out.data[p + 3] = 255;
+  }
+  context.putImageData(out, 0, 0);
+  const changedRatio = changed / (width * height);
+  // A few stray pixels are anti-aliasing noise, not a change a person would notice.
+  return { canvas, changedRatio, changed: changed > Math.max(16, width * height * 0.00002) };
+}
+
+function formatRatio(ratio: number) { return ratio < 0.001 ? 'under 0.1%' : `${(ratio * 100).toFixed(1)}%`; }
+
 function escapeHtml(text: string) { return text.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`); }
+
+/** Text for pdf-lib's standard fonts, which only cover Windows-1252: other characters become "?". */
+function winAnsi(text: string) { return text.replace(/[^\x20-\x7e\xa0-\xff]/g, '?'); }

@@ -19,6 +19,7 @@ import type { ToolCategory, ToolDefinition } from './tools/registry';
 import type { FileJob, JobState, OutputFile, ProcessingResult, Progress } from './processing/types';
 import { validateFiles } from './processing/validation';
 import { pdfPreview } from './processing/pdf-preview';
+import { PdfComparer } from './components/pdf-compare';
 import { PdfRedactor } from './components/pdf-redactor';
 import { toolDefaults } from './tools/tool-defaults';
 import { engine } from './processing/engine-registry';
@@ -400,102 +401,6 @@ function RecipeBuilder({steps, setSteps}: {steps: {toolId: string, options: any}
           }}>+ {t.name}</button>
         ))}
       </div>
-    </div>
-  );
-}
-
-function PdfComparer({files}: {files: File[]}) {
-  const [page1, setPage1] = useState(1);
-  const [page2, setPage2] = useState(1);
-  const [meta, setMeta] = useState<{numPages1: number, numPages2: number, text1: string, text2: string}|null>(null);
-  const [img1, setImg1] = useState<string|null>(null);
-  const [img2, setImg2] = useState<string|null>(null);
-  const [mode, setMode] = useState<'side-by-side'|'overlay'|'text'>('side-by-side');
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-    if (files.length < 2) return;
-    setLoading(true);
-    const id = Date.now() + '-' + crypto.randomUUID();
-    engine.process({
-      id,
-      toolId: 'pdf-compare-render',
-      inputs: [files[0], files[1]],
-      options: { page1, page2, dpi: 150 }
-    }, () => {}).then(async result => {
-      if (!active) return;
-      const metaFile = result.files.find(f => f.name === 'meta.json');
-      if (metaFile) {
-        const metadata = JSON.parse(await metaFile.blob.text());
-        setMeta(metadata);
-      }
-      const p1File = result.files.find(f => f.name === 'page1.jpg');
-      const p2File = result.files.find(f => f.name === 'page2.jpg');
-      if (p1File) setImg1(URL.createObjectURL(p1File.blob));
-      if (p2File) setImg2(URL.createObjectURL(p2File.blob));
-      setLoading(false);
-    }).catch(console.error);
-
-    return () => { active = false; };
-  }, [files, page1, page2]);
-
-  if (files.length < 2) return <p className="device-note">Please select two PDFs to compare.</p>;
-
-  return (
-    <div className="pdf-comparer" style={{marginTop: '20px', marginBottom: '20px'}}>
-      <div style={{display: 'flex', gap: '10px', marginBottom: '15px', justifyContent: 'center'}}>
-        <button className={mode === 'side-by-side' ? 'primary' : 'secondary'} onClick={() => setMode('side-by-side')}>Side by Side</button>
-        <button className={mode === 'overlay' ? 'primary' : 'secondary'} onClick={() => setMode('overlay')}>Overlay</button>
-        <button className={mode === 'text' ? 'primary' : 'secondary'} onClick={() => setMode('text')}>Text Diff</button>
-      </div>
-
-      {loading && <p style={{textAlign: 'center'}}>Rendering pages...</p>}
-
-      <div style={{display: 'flex', gap: '20px', alignItems: 'flex-start'}}>
-        <div style={{flex: 1, textAlign: 'center'}}>
-          <div style={{marginBottom: '10px'}}>
-            <strong>{files[0].name}</strong> (Page {page1} of {meta?.numPages1 || '?'})<br/>
-            <button disabled={page1 <= 1} onClick={() => setPage1(p => p - 1)}>Prev</button>
-            <button disabled={page1 >= (meta?.numPages1 || 1)} onClick={() => setPage1(p => p + 1)}>Next</button>
-          </div>
-        </div>
-        <div style={{flex: 1, textAlign: 'center'}}>
-          <div style={{marginBottom: '10px'}}>
-            <strong>{files[1].name}</strong> (Page {page2} of {meta?.numPages2 || '?'})<br/>
-            <button disabled={page2 <= 1} onClick={() => setPage2(p => p - 1)}>Prev</button>
-            <button disabled={page2 >= (meta?.numPages2 || 1)} onClick={() => setPage2(p => p + 1)}>Next</button>
-          </div>
-        </div>
-      </div>
-
-      {!loading && (
-        <div style={{position: 'relative', width: '100%', overflow: 'hidden', border: '1px solid var(--border)', background: 'var(--surface)'}}>
-          {mode === 'side-by-side' && (
-            <div style={{display: 'flex', width: '100%'}}>
-              <div style={{flex: 1, borderRight: '1px solid var(--border)'}}>
-                {img1 ? <img src={img1} style={{width: '100%', display: 'block'}} /> : <p>No page</p>}
-              </div>
-              <div style={{flex: 1}}>
-                {img2 ? <img src={img2} style={{width: '100%', display: 'block'}} /> : <p>No page</p>}
-              </div>
-            </div>
-          )}
-          {mode === 'overlay' && (
-            <div style={{position: 'relative', width: '100%', minHeight: '500px'}}>
-               {img1 && <img src={img1} style={{width: '100%', position: 'absolute', top: 0, left: 0, opacity: 0.5, mixBlendMode: 'multiply'}} />}
-               {img2 && <img src={img2} style={{width: '100%', position: 'absolute', top: 0, left: 0, opacity: 0.5, mixBlendMode: 'multiply', filter: 'hue-rotate(180deg)'}} />}
-            </div>
-          )}
-          {mode === 'text' && (
-            <div style={{display: 'flex', width: '100%', textAlign: 'left', padding: '15px'}}>
-              <div style={{flex: 1, borderRight: '1px solid var(--border)', paddingRight: '10px', whiteSpace: 'pre-wrap', wordBreak: 'break-word'}}>{meta?.text1}</div>
-              <div style={{flex: 1, paddingLeft: '10px', whiteSpace: 'pre-wrap', wordBreak: 'break-word'}}>{meta?.text2}</div>
-            </div>
-          )}
-        </div>
-      )}
-      <p className="device-note" style={{marginTop: '15px'}}>Comparison is visual and entirely local. No download required.</p>
     </div>
   );
 }
