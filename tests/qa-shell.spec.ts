@@ -220,3 +220,38 @@ test('results that grow show the size change and file count, never a negative re
   const [all, zip] = [await page.getByRole('button', { name: 'Download All' }).boundingBox(), await page.getByRole('button', { name: 'Download ZIP' }).boundingBox()];
   expect(zip!.x - (all!.x + all!.width)).toBeGreaterThanOrEqual(8);
 });
+
+test('Download ZIP keeps the file names shown in the result list', async ({ page }) => {
+  const { unzipSync } = await import('fflate');
+  (page as unknown as { problems: string[] }).problems.length = 0;
+  await page.goto('/pdf/pdf-to-jpg');
+  await page.getByLabel('Select files', { exact: true }).setInputFiles(fixture('two.pdf'));
+  await page.getByRole('button', { name: 'PDF to JPG', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'All done. All yours.' })).toBeVisible();
+  const shown = await page.locator('.output-file strong').allTextContents();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download ZIP' }).click();
+  const entries = unzipSync(new Uint8Array(await readFile((await (await download).path())!)));
+  expect(Object.keys(entries)).toEqual(shown);
+  expect(shown).toHaveLength(3);
+  for (const bytes of Object.values(entries)) expect(Buffer.from(bytes.subarray(0, 3))).toEqual(Buffer.from([255, 216, 255]));
+});
+
+test('a tool that needs a model pack is offline-ready only when that pack is cached too', async ({ page }) => {
+  (page as unknown as { problems: string[] }).problems.length = 0;
+  const cache = (groups: string[]) => page.evaluate(async names => {
+    await navigator.serviceWorker.ready;
+    const pack = await (await fetch('/offline-pack.json')).json();
+    const store = await caches.open(pack.cacheName);
+    for (const name of names) await store.addAll(pack.groups[name].assets);
+  }, groups);
+  await page.goto('/pdf/ocr');
+  await cache(['core', 'pdf']);
+  await page.reload();
+  await expect(page.locator('.engine-status')).toHaveText('Online - engine not cached');
+  await page.goto('/pdf/merge');
+  await expect(page.locator('.engine-status')).toHaveText('Online - engine cached');
+  await cache(['ocr']);
+  await page.goto('/pdf/ocr');
+  await expect(page.locator('.engine-status')).toHaveText('Online - engine cached');
+});

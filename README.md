@@ -86,8 +86,8 @@ The compatibility engine also limits input to 128 MB because its virtual filesys
 Animated GIF input becomes a single still frame.
 Image output supports JPG, PNG and WebP; AVIF input requires browser decoding support.
 Audio output supports WAV, MP3 and WebM; video output supports MP4 and WebM.
-Offline packs include the app, PDF resources, image workers, native media workers and both FFmpeg builds.
-OCR, password tools, PDF compression and the other later milestones are not implemented.
+Offline packs cover the app, PDF resources, image workers, native media workers, both FFmpeg builds, the OCR language data, the transcription model and the background removal model.
+Each pack downloads separately from the Offline panel, and a tool reports itself offline-ready only when every pack it needs is cached.
 Cached files can be removed by the browser under storage pressure.
 
 ## Architecture
