@@ -1,11 +1,13 @@
 import { Input, ALL_FORMATS, BlobSource, Output, BufferTarget, StreamTarget, Conversion, Mp4OutputFormat, WebMOutputFormat, WavOutputFormat, Mp3OutputFormat } from 'mediabunny';
 import { jobDirectory } from '../storage/jobs';
 import type { FileJob, OutputFile, WorkerRequest } from '../processing/types';
+import { isVideoTool, processVideoTool } from './video-tools';
 self.onmessage=async({data}:MessageEvent<WorkerRequest>)=>{
  const {job}=data;const started=performance.now();
  const progress=(value:number|null,stage:string)=>self.postMessage({type:'progress',jobId:job.id,value:{progress:value,stage}});
  try {
   if(job.toolId==='audio-trim' && (Number(job.options.start)<0 || Number(job.options.end)<=Number(job.options.start))) throw new Error('Choose an end time greater than the start time.');
+  if(isVideoTool(job.toolId)){const done=await processVideoTool(job,progress);self.postMessage({type:'result',jobId:job.id,result:{files:done.files,inputBytes:job.inputs.reduce((sum,f)=>sum+f.size,0),outputBytes:done.files.reduce((sum,f)=>sum+f.blob.size,0),processingTimeMs:performance.now()-started,engineUsed:done.engine}});return;}
   let file:OutputFile;let engine='Mediabunny + browser codecs';
   try {progress(null,'Checking local codecs'); file=await nativeProcess(job,progress);} catch(error) {
    console.warn('Native media engine:',error); if(job.options.compatibility===false) throw new Error('CODEC_UNAVAILABLE: '+(error instanceof Error?error.message:'Native codec unavailable')+'. Enable compatibility mode to use the local FFmpeg engine.');
