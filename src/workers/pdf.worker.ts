@@ -197,79 +197,78 @@ else if (job.toolId === 'pdf-compare-render') {
     files.push({ name: 'meta.json', blob: new Blob([JSON.stringify(meta)], { type: 'application/json' }) });
   }
   else if (job.toolId === 'pdf-ocr') {
-    progress(null, 'Loading OCR and PDF renderers');
-    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-    const handler = await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
-    (globalThis as unknown as {pdfjsWorker:unknown}).pdfjsWorker = handler;
+    progress(null, 'Loading OCR engine');
+    const language = String(job.options.language || 'eng');
+    if (!['eng', 'spa', 'fra'].includes(language)) throw new Error('Choose English, Spanish or French.');
+    const input = job.inputs[0];
+    const isPdf = input.type === 'application/pdf' || /\.pdf$/i.test(input.name);
+    // Open the document before loading the OCR engine so a damaged or locked PDF fails fast.
+    const source = isPdf ? await openPdf(input) : null;
     const { createWorker } = await import('tesseract.js');
-    const tesseract = await createWorker(String(job.options.language || 'eng'), 1, {
-      workerPath: '/engines/tesseract/worker.min.js',
-      corePath: '/engines/tesseract',
-      langPath: '/engines/tesseract'
+    // Tesseract runs in its own worker; it needs absolute URLs because relative ones do not resolve inside it.
+    const engineUrl = new URL('/engines/tesseract', self.location.origin).href;
+    let pageProgress = (_value: number) => {};
+    const tesseract = await createWorker(language, 1, {
+      workerPath: `${engineUrl}/worker.min.js`, corePath: engineUrl, langPath: engineUrl, workerBlobURL: false,
+      logger: message => { if (message.status === 'recognizing text') pageProgress(message.progress); }
     });
-    
     try {
-      
-      const isPdf = job.inputs[0].type === 'application/pdf' || job.inputs[0].name.toLowerCase().endsWith('.pdf');
-      const merged = await PDFDocument.create();
-      
-      if (isPdf) {
-        const task = pdfjs.getDocument({
-          data: new Uint8Array(await job.inputs[0].arrayBuffer()),
-          useWorkerFetch: true, useSystemFonts: false, disableFontFace: true,
-          CanvasFactory: WorkerCanvasFactory as never,
-          cMapUrl: '/engines/pdf/cmaps/', cMapPacked: true,
-          standardFontDataUrl: '/engines/pdf/standard_fonts/',
-          wasmUrl: '/engines/pdf/wasm/'
-        });
-        const pdf = await task.promise;
-        const dpi = 150;
-        if (!job.options.preview && pdf.numPages > 50) throw new Error('OCR is limited to 50 pages per job in this version.');
-        
-        for (let n = 1; n <= (job.options.preview ? 1 : pdf.numPages); n++) {
-          progress((n - 1) / pdf.numPages, `Rendering and recognizing page ${n} of ${pdf.numPages}`);
+      const out = await PDFDocument.create();
+      // Places Tesseract's invisible text layer exactly over a page as it is displayed, whatever the page's rotation.
+      const overlay = async (page: import('pdf-lib').PDFPage, image: Blob, rotation: number) => {
+        const { data } = await tesseract.recognize(image, { pdfTitle: base, pdfTextOnly: true }, { pdf: true });
+        const [layer] = await out.embedPdf(new Uint8Array(data.pdf!), [0]);
+        const box = page.getCropBox();
+        const turned = rotation === 90 || rotation === 270;
+        const xScale = (turned ? box.height : box.width) / layer.width;
+        const yScale = (turned ? box.width : box.height) / layer.height;
+        const origin = rotation === 90 ? { x: box.x + box.width, y: box.y } : rotation === 180 ? { x: box.x + box.width, y: box.y + box.height } : rotation === 270 ? { x: box.x, y: box.y + box.height } : { x: box.x, y: box.y };
+        page.drawPage(layer, { ...origin, xScale, yScale, rotate: degrees(rotation) });
+      };
+      if (source) {
+        const { pdf } = source;
+        if (pdf.numPages > 50) throw new Error('OCR is limited to 50 pages per job in this version. Split the document first.');
+        const original = await PDFDocument.load(await input.arrayBuffer(), { updateMetadata: false });
+        const copied = await out.copyPages(original, original.getPageIndices());
+        for (let n = 1; n <= pdf.numPages; n++) {
+          pageProgress = value => progress((n - 1 + value) / pdf.numPages, `Reading text on page ${n} of ${pdf.numPages}`);
+          pageProgress(0);
           const page = await pdf.getPage(n);
-          const viewport = page.getViewport({ scale: dpi / 72 });
-          if (viewport.width * viewport.height > 32_000_000) throw new Error('INSUFFICIENT_MEMORY: Choose a lower DPI.');
-          const canvas = new OffscreenCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
-          const context = canvas.getContext('2d')!;
-          await page.render({ canvas: canvas as unknown as HTMLCanvasElement, canvasContext: context as unknown as CanvasRenderingContext2D, viewport }).promise;
-          const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.9 });
+          // 300 DPI is what Tesseract is tuned for; very large pages are read at a lower resolution to stay within memory.
+          const display = page.getViewport({ scale: 1 });
+          const scale = Math.min(300 / 72, Math.sqrt(30_000_000 / (display.width * display.height)));
+          const { canvas } = await renderPage(page, scale);
           page.cleanup();
-          
-          const { data } = await tesseract.recognize(blob, { pdfTitle: base }, { pdf: true });
-          const pageDoc = await PDFDocument.load(new Uint8Array(data.pdf!));
-          const copied = await merged.copyPages(pageDoc, [0]);
-          merged.addPage(copied[0]);
+          const target = out.addPage(copied[n - 1]);
+          await overlay(target, await canvas.convertToBlob({ type: 'image/png' }), ((target.getRotation().angle % 360) + 360) % 360);
         }
       } else {
-        progress(0, `Recognizing image`);
-        const { data } = await tesseract.recognize(job.inputs[0], { pdfTitle: base }, { pdf: true });
-        const pageDoc = await PDFDocument.load(new Uint8Array(data.pdf!));
-        const copied = await merged.copyPages(pageDoc, [0]);
-        merged.addPage(copied[0]);
+        pageProgress = value => progress(value, 'Reading text in the image');
+        pageProgress(0);
+        const bitmap = await createImageBitmap(input).catch(() => { throw new Error('This image could not be read. Choose a JPG, PNG or WebP file.'); });
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        const context = canvas.getContext('2d')!;
+        context.fillStyle = '#ffffff';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(bitmap, 0, 0);
+        bitmap.close();
+        // The page keeps the photo as it is (JPG and PNG bytes untouched) unless the photo needs turning upright or is WebP.
+        const bytes = new Uint8Array(await input.arrayBuffer());
+        const isJpeg = bytes[0] === 0xff && bytes[1] === 0xd8;
+        const isPng = bytes[0] === 0x89 && bytes[1] === 0x50;
+        const upright = isJpeg ? (await import('exifr')).orientation(input).then(value => !value || value === 1).catch(() => true) : Promise.resolve(true);
+        const image = isPng ? await out.embedPng(bytes) : isJpeg && await upright ? await out.embedJpg(bytes) : await out.embedJpg(await (await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.92 })).arrayBuffer());
+        // Size the page as a 300 DPI scan, the usual resolution for documents.
+        const page = out.addPage([canvas.width * 72 / 300, canvas.height * 72 / 300]);
+        page.drawImage(image, { x: 0, y: 0, width: page.getWidth(), height: page.getHeight() });
+        await overlay(page, await canvas.convertToBlob({ type: 'image/png' }), 0);
       }
-
-      
-      files.push({
-        name: `${base}-searchable.pdf`,
-        blob: new Blob([new Uint8Array(await merged.save())], { type: 'application/pdf' })
-      });
-      
-      self.postMessage({
-        type: 'result',
-        jobId: job.id,
-        result: {
-          files,
-          inputBytes: job.inputs[0].size,
-          outputBytes: files[0].blob.size,
-          processingTimeMs: performance.now() - started,
-          engineUsed: 'Tesseract & PDF.js'
-        }
-      });
-      return;
+      out.setTitle(base);
+      files.push({ name: `${base}-searchable.pdf`, blob: new Blob([new Uint8Array(await out.save())], { type: 'application/pdf' }) });
+      engineUsed = 'Tesseract and PDF.js';
     } finally {
       await tesseract.terminate();
+      await source?.task.destroy();
     }
   }
 

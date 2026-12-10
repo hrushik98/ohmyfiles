@@ -11,8 +11,8 @@ await cp('node_modules/qpdf-run/vendor/qpdf/lib/qpdf.wasm', 'public/engines/qpdf
 
 await mkdir('public/engines/tesseract', {recursive:true});
 await cp('node_modules/tesseract.js/dist/worker.min.js', 'public/engines/tesseract/worker.min.js');
-await cp('node_modules/tesseract.js-core/tesseract-core.wasm.js', 'public/engines/tesseract/tesseract-core.wasm.js');
-await cp('node_modules/tesseract.js-core/tesseract-core-simd.wasm.js', 'public/engines/tesseract/tesseract-core-simd.wasm.js');
+// OCR runs Tesseract's LSTM engine only (oem 1), so only the LSTM builds are shipped; Tesseract picks one by the device's SIMD support.
+for (const core of ['tesseract-core-lstm.wasm.js', 'tesseract-core-simd-lstm.wasm.js', 'tesseract-core-relaxedsimd-lstm.wasm.js']) await cp(`node_modules/tesseract.js-core/${core}`, `public/engines/tesseract/${core}`);
 
 import https from 'https';
 const fetchFile = (url, dest) => new Promise((resolve, reject) => {
