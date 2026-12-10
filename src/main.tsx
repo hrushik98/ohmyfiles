@@ -23,6 +23,7 @@ import { engine } from './processing/engine-registry';
 import { download, saveAs, downloadZip } from './processing/download';
 import { cleanupAbandoned, cleanupJob } from './storage/jobs';
 import { cachedGroups, cacheGroup, getPack } from './offline/engine-cache';
+import { toolDefaults } from './tools/tool-defaults';
 import { capabilities } from './capabilities/browser';
 import './style.css';
 
@@ -251,7 +252,7 @@ return <><header><a className="brand" href="/" aria-label="OhMyFiles home"><span
 }
 function OfflinePanel({close,groups,setGroups,online}:{close:()=>void;groups:Record<string,boolean>;setGroups:(g:Record<string,boolean>)=>void;online:boolean}){const [busy,setBusy]=useState('');const [progress,setProgress]=useState(0);const [error,setError]=useState('');const [bytes,setBytes]=useState<Record<string,number>>({});useEffect(()=>{void getPack().then(pack=>setBytes(Object.fromEntries(Object.entries(pack.groups).map(([k,v])=>[k,v.bytes])))).catch(e=>setError(e.message));},[]);async function cache(name:string){setBusy(name);setError('');try{setGroups(await cacheGroup(name,setProgress));}catch(e){setError(e instanceof Error?e.message:'Download failed.');}finally{setBusy('');}}return <div className="panel-backdrop" onClick={close}><section className="offline-panel" role="dialog" aria-modal="true" aria-labelledby="offline-title" onClick={e=>e.stopPropagation()}><button className="panel-close" aria-label="Close offline status" onClick={close}><Icon name="close"/></button><Icon name="offline" size={32}/><h2 id="offline-title">Take your tools with you.</h2><p>Download engines once. Keep working when the internet doesn’t.</p>{Object.entries({core:'Core app',pdf:'PDF tools',image:'Image tools',media:'Native media tools',compatibility:'Audio/video compatibility',ocr:'OCR Language Packs',transcription:'Transcription Model',background_removal:'Background Removal Model'}).map(([id,label])=><div className="pack-row" key={id}><span className={groups[id]?'pack-check':'pack-pending'}><Icon name={groups[id]?'check':'download'} size={19}/></span><div><strong>{label}</strong><small>{groups[id]?'Cached on this device':bytes[id]?`${size(bytes[id])} download`:'Not downloaded'}</small></div><button disabled={!!busy||groups[id]||!online} onClick={()=>void cache(id)}>{groups[id]?'Ready':'Download'}</button></div>)}{busy&&<p role="status">Downloading engine files: {Math.round(progress*100)}%</p>}{error&&<p role="alert" className="error">{error}</p>}<p className="pack-total">Full offline pack: {size(Object.values(bytes).reduce((a,b)=>a+b,0))}. Includes both FFmpeg builds. Models for transcription and background removal are large but keep your data private.</p><button className="primary" disabled={!!busy||!online} onClick={()=>void cache('all')}>Download Offline Pack <Icon name="download" size={18}/></button><p className="small">{online?'Online':'Offline'} · Cached engines stay in browser storage. Your browser can remove cached data under storage pressure.</p></section></div>;}
 function ToolPage({tool,landing,groups,online,refresh}:{tool:ToolDefinition;landing?:Landing;groups:Record<string,boolean>;online:boolean;refresh:()=>void}){const [recipeSteps, setRecipeSteps] = useState<any[]>([]);
-const [files,setFiles]=useState<File[]>([]);const [state,setState]=useState<JobState>('idle');const [error,setError]=useState('');const [result,setResult]=useState<ProcessingResult|null>(null);const [progress,setProgress]=useState<Progress>({progress:null,stage:''});const [elapsed,setElapsed]=useState(0);const [dragging,setDragging]=useState(false);const [valid,setValid]=useState(false);const [options,setOptions]=useState<Record<string,string|number|boolean>>({format:tool.category==='image'?'webp':tool.category==='video'?'mp4':tool.id==='audio-compress'?'webm':'wav',quality:82,width:1920,height:tool.category==='video'?720:1080,aspect:true,percent:50,resizeMode:'pixels',angle:90,pages:'',dpi:150,splitMode:'range',chunkSize:1,start:0,end:5,bitrate:128,videoBitrate:2000,sampleRate:44100,channels:2,compatibility:true,formPreset:'bank-photo',formWidth:200,formHeight:230,minKb:20,maxKb:50,aadhaarName:'',birthYear:'',targetKb:tool.id==='pdf-compress-size'?200:0,allowRasterize:true,...landing?.options});
+const [files,setFiles]=useState<File[]>([]);const [state,setState]=useState<JobState>('idle');const [error,setError]=useState('');const [result,setResult]=useState<ProcessingResult|null>(null);const [progress,setProgress]=useState<Progress>({progress:null,stage:''});const [elapsed,setElapsed]=useState(0);const [dragging,setDragging]=useState(false);const [valid,setValid]=useState(false);const [options,setOptions]=useState<Record<string,string|number|boolean>>({format:tool.category==='image'?'webp':tool.category==='video'?'mp4':tool.id==='audio-compress'?'webm':'wav',quality:82,width:1920,height:tool.category==='video'?720:1080,aspect:true,percent:50,resizeMode:'pixels',angle:90,pages:'',dpi:150,splitMode:'range',chunkSize:1,start:0,end:5,bitrate:128,videoBitrate:2000,sampleRate:44100,channels:2,compatibility:true,formPreset:'bank-photo',formWidth:200,formHeight:230,minKb:20,maxKb:50,aadhaarName:'',birthYear:'',targetKb:tool.id==='pdf-compress-size'?200:0,allowRasterize:true,...toolDefaults(tool.id),...landing?.options});
 const picker=useRef<HTMLInputElement>(null);const folderPicker=useRef<HTMLInputElement>(null);const jobRef=useRef<FileJob|null>(null);const version=useRef(0);const dragged=useRef<number|null>(null);const group=tool.category==='audio'||tool.category==='video'?'media':tool.category==='document'||tool.category==='archive'||tool.category==='text'||tool.category==='dev'||tool.category==='ai'?'core':tool.category;const ready=groups[group] ?? groups.core;const busy=state==='processing'||state==='validating';
 useEffect(()=>{return()=>{version.current++;if(jobRef.current){void engine.cancel(jobRef.current.id);void cleanupJob(jobRef.current.id);}};},[]);
 useEffect(()=>{if(!consumeHandoffFlag())return;void takeFiles().then(handed=>{if(handed.length)void select(handed);}).catch(()=>setError('The file from the previous step could not be read. Please select it again.'));},[]);
@@ -665,16 +666,6 @@ return <fieldset className="settings"><legend>Make it yours</legend><div classNa
 </>}
 
 
-{tool.id==='audio-pitch'&&<>
-  {number('semitones', 'Pitch Shift (Semitones)', -24, 24)}
-  {select('format', 'Output Format', [['mp3', 'MP3'], ['wav', 'WAV'], ['aac', 'AAC']])}
-</>}
-
-{tool.id==='audio-reverse'&&<>
-  {select('format', 'Output Format', [['mp3', 'MP3'], ['wav', 'WAV'], ['aac', 'AAC']])}
-  <p className="small">Reverses the audio stream completely.</p>
-</>}
-
 {tool.id==='video-merge'&&<>
   {select('format', 'Output Format', [['mp4', 'MP4'], ['webm', 'WebM']])}
   <p className="small">Videos will be concatenated in the order they were uploaded. Videos should ideally have the same dimensions and frame rate.</p>
@@ -815,9 +806,12 @@ return <fieldset className="settings"><legend>Make it yours</legend><div classNa
   {number('width', 'Width (px)', 10, 1000, 10)}
 </>}
 
-{(tool.category==='audio'||tool.category==='video')&&tool.id!=='audio-transcribe'&&<>{select('format','Output format',tool.category==='video'?[['mp4','MP4 (H.264)'],['webm','WebM (VP9)']]:[['wav','WAV (uncompressed)'],['mp3','MP3 (compatibility engine)'],['webm','WebM (Opus)']])}{o.format!=='wav'&&select('bitrate','Audio bitrate',[['64','64 kbps'],['96','96 kbps'],['128','128 kbps'],['192','192 kbps'],['256','256 kbps'],['320','320 kbps']])}{select('sampleRate','Sample rate',[['44100','44.1 kHz'],['48000','48 kHz']])}{select('channels','Channels',[['1','Mono'],['2','Stereo']])}
+{(tool.category==='audio'||tool.category==='video')&&tool.id!=='audio-transcribe'&&<>{select('format','Output format',tool.category==='video'?[['mp4','MP4 (H.264)'],['webm','WebM (VP9)']]:[['wav','WAV (uncompressed)'],['mp3','MP3 (compatibility engine)'],['webm','WebM (Opus)']])}{o.format!=='wav'&&select('bitrate','Audio bitrate',[['64','64 kbps'],['96','96 kbps'],['128','128 kbps'],['192','192 kbps'],['256','256 kbps'],['320','320 kbps']])}{select('sampleRate','Sample rate',[...(tool.category==='audio'?[['0','Same as source']] as [string,string][]:[]),['44100','44.1 kHz'],['48000','48 kHz']])}{select('channels','Channels',[...(tool.category==='audio'?[['0','Same as source']] as [string,string][]:[]),['1','Mono'],['2','Stereo']])}
 {tool.id==='audio-merge'&&<label className="checkbox"><input type="checkbox" checked={o.crossfade===true} onChange={e=>set('crossfade',e.target.checked)}/>Add crossfade between tracks</label>}
-{tool.id==='audio-normalize'&&select('normalizeLevel','Normalization Level',[['peak','Peak Normalization (0dB)'],['loudness','Loudness Normalization (-14 LUFS)']])}
+{tool.id==='audio-merge'&&o.crossfade===true&&number('crossfadeSeconds','Crossfade length (seconds)',0.1,30,0.1)}
+{tool.id==='audio-normalize'&&select('normalizeLevel','Normalization Level',[['peak','Peak normalization (-1 dBFS)'],['loudness','Loudness normalization (-14 LUFS)']])}
+{tool.id==='audio-pitch'&&number('semitones','Pitch shift (semitones)',-24,24)}
+{tool.id==='audio-reverse'&&<p className="small">The whole track is reversed, start to end.</p>}
 {tool.id==='audio-speed'&&<>
   {number('speed','Speed multiplier (e.g. 1.5)',0.5,2.0,0.1)}
   <label className="checkbox"><input type="checkbox" checked={o.preservePitch!==false} onChange={e=>set('preservePitch',e.target.checked)}/>Preserve pitch</label>

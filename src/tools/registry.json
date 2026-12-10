@@ -498,10 +498,12 @@
     "supportsMultipleFiles": false,
     "outputMimeTypes": [
       "audio/wav",
+      "audio/mpeg",
       "audio/webm"
     ],
     "outputExtensions": [
       ".wav",
+      ".mp3",
       ".webm"
     ],
     "engine": "webcodecs",
@@ -553,12 +555,14 @@
     ],
     "supportsMultipleFiles": false,
     "outputMimeTypes": [
-      "audio/webm",
-      "audio/wav"
+      "audio/wav",
+      "audio/mpeg",
+      "audio/webm"
     ],
     "outputExtensions": [
-      ".webm",
-      ".wav"
+      ".wav",
+      ".mp3",
+      ".webm"
     ],
     "engine": "webcodecs",
     "workerRequired": true,
@@ -609,10 +613,12 @@
     "supportsMultipleFiles": false,
     "outputMimeTypes": [
       "audio/wav",
+      "audio/mpeg",
       "audio/webm"
     ],
     "outputExtensions": [
       ".wav",
+      ".mp3",
       ".webm"
     ],
     "engine": "webcodecs",
@@ -631,7 +637,7 @@
     "faqs": [
       [
         "Can I trim without re-encoding?",
-        "That depends on the source format and browser support."
+        "No. The selected section is encoded again. Choose WAV as the output format to keep it lossless."
       ]
     ]
   },
@@ -1178,7 +1184,7 @@
     "formats": "MP3, WAV, M4A, AAC, FLAC, OGG, Opus",
     "instructions": [
       "Select an audio file.",
-      "Choose the normalization level.",
+      "Choose peak normalization (loudest point at -1 dBFS) or loudness normalization (-14 LUFS).",
       "Save the normalized file."
     ],
     "faqs": [
@@ -3100,10 +3106,13 @@
       ".m4a",
       ".ogg",
       ".aac",
-      ".flac"
+      ".flac",
+      ".opus",
+      ".webm"
     ],
     "instructions": [
-      "Select your file.",
+      "Select an audio file.",
+      "Set the pitch shift in semitones: positive is higher, negative is lower.",
       "Run Change Pitch and save the result to your device."
     ],
     "faqs": [
@@ -3118,16 +3127,24 @@
     ],
     "supportsMultipleFiles": false,
     "outputMimeTypes": [
-      "audio/wav"
+      "audio/wav",
+      "audio/mpeg",
+      "audio/webm"
     ],
     "outputExtensions": [
-      ".wav"
+      ".wav",
+      ".mp3",
+      ".webm"
     ],
     "engine": "local",
     "workerRequired": true,
     "offlineSupported": true,
-    "relatedTools": [],
-    "formats": "Audio"
+    "relatedTools": [
+      "audio-speed",
+      "audio-reverse",
+      "audio-convert"
+    ],
+    "formats": "MP3, WAV, M4A, AAC, FLAC, OGG, Opus"
   },
   {
     "id": "audio-reverse",
@@ -3145,10 +3162,12 @@
       ".m4a",
       ".ogg",
       ".aac",
-      ".flac"
+      ".flac",
+      ".opus",
+      ".webm"
     ],
     "instructions": [
-      "Select your file.",
+      "Select an audio file.",
       "Run Reverse Audio and save the result to your device."
     ],
     "faqs": [
@@ -3163,16 +3182,24 @@
     ],
     "supportsMultipleFiles": false,
     "outputMimeTypes": [
-      "audio/wav"
+      "audio/wav",
+      "audio/mpeg",
+      "audio/webm"
     ],
     "outputExtensions": [
-      ".wav"
+      ".wav",
+      ".mp3",
+      ".webm"
     ],
     "engine": "local",
     "workerRequired": true,
     "offlineSupported": true,
-    "relatedTools": [],
-    "formats": "Audio"
+    "relatedTools": [
+      "audio-pitch",
+      "audio-speed",
+      "audio-trim"
+    ],
+    "formats": "MP3, WAV, M4A, AAC, FLAC, OGG, Opus"
   },
   {
     "id": "video-merge",
