@@ -73,11 +73,13 @@ async function loadModel(say: (progress: number | null, stage: string) => void):
   let offset = 0;
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
   if (total && received !== total) throw new Error(unavailable);
-  // Keep the model in the same cache the Offline status panel fills, so the next run needs no network.
+  // Keep the model and the rest of the Background Removal pack in the cache the Offline status panel fills,
+  // so the next run needs no network and the panel shows the pack as ready.
   try {
     const pack = await (await fetch('/offline-pack.json')).json();
     const cache = await caches.open(String(pack.cacheName));
     await cache.put(MODEL_URL, new Response(bytes.slice(), { headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(bytes.length) } }));
+    for (const asset of (pack.groups?.background_removal?.assets ?? []) as string[]) if (asset !== MODEL_URL && !(await caches.match(asset))) await cache.add(asset);
   } catch { /* No offline manifest (development server) or no storage: the model still works for this run. */ }
   return bytes;
 }
