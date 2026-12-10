@@ -1,0 +1,17 @@
+.mask-editor{margin-top:25px;padding:18px;background:#f3f6ec;border-radius:8px}
+.mask-editor h3{font-family:var(--display);font-size:16px;margin:0 0 8px}
+.mask-editor p{font-size:11px;line-height:1.7;color:#5e6c54;margin:0 0 14px}
+.mask-stage{text-align:center;background:#e7ecdf;border-radius:6px;line-height:0}
+.mask-frame{position:relative;display:inline-block;max-width:100%}
+.mask-frame canvas{display:block;max-width:100%;max-height:70vh}
+.mask-frame .mask-paint{position:absolute;inset:0;width:100%;height:100%;opacity:.6;touch-action:none}
+.mask-tools{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;margin-top:14px}
+.mask-tools label{display:flex;align-items:center;gap:8px;font-size:11px;color:#3e4c36}
+.mask-brush input[type=range]{width:150px;accent-color:#597d3c}
+.mask-brush input[type=number]{width:64px;border:1px solid #d5ddcd;background:#fbfcf8;border-radius:5px;padding:7px;color:#303b2a;font-size:12px}
+.mask-tools input[type=checkbox]{accent-color:#416732;width:16px;height:16px}
+.mask-tools .secondary{width:auto}
+.mask-tools .secondary:disabled{opacity:.5;cursor:default}
+.mask-editor p.mask-keys{margin:12px 0 0;font-size:10px}
+@media(max-width:650px){.mask-brush{flex:1 1 100%}.mask-brush input[type=range]{flex:1;width:auto;min-width:0}}
+@media(pointer:coarse){.mask-editor p.mask-keys{display:none}}

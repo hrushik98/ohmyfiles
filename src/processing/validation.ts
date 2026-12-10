@@ -42,6 +42,11 @@ export async function validateFiles(files: File[], tool: ToolDefinition) {
     }
     continue;
   }
+  if (tool.id === 'image-svg-rasterizer') {
+   // SVG is text, so it has no magic bytes. The root element can sit after a long XML prolog or comment.
+   if (!/<svg[\s>]/i.test(await file.slice(0, 262144).text())) throw new Error('UNSUPPORTED_FORMAT: This does not look like an SVG file. Choose a valid SVG file.');
+   continue;
+  }
   const bytes = new Uint8Array(await file.slice(0, 512).arrayBuffer());
   const text = new TextDecoder('latin1').decode(bytes);
   const pdf = text.includes('%PDF-');

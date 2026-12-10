@@ -1,69 +1,13 @@
 import exifr from 'exifr';
 import type { FileJob, OutputFile, WorkerRequest } from '../processing/types';
+import { EFFECT_TOOLS, processEffect } from './image-effects';
 self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
  const job = data.job; const started = performance.now(); const files: OutputFile[] = []; const failures: string[] = [];let processedInputBytes=0;
  try {
   if (!('OffscreenCanvas' in self)) throw new Error('CODEC_UNAVAILABLE: This browser needs OffscreenCanvas for private image processing. Try a current desktop browser.');
-  if (job.toolId === 'image-collage' || job.toolId === 'image-sprite-sheet') {
-    const o = job.options;
-    const padding = Number(o.padding) || 0;
-    const gap = Number(o.gap) || 0;
-    
-    // Load all bitmaps
-    const bitmaps = [];
-    for (let i = 0; i < job.inputs.length; i++) {
-      self.postMessage({ jobId: job.id, type: 'progress', value: { progress: i / job.inputs.length, stage: `Loading image ${i + 1}` } });
-      bitmaps.push(await createImageBitmap(job.inputs[i]));
-      processedInputBytes += job.inputs[i].size;
-    }
-    
-    let cols = Number(o.cols);
-    if (job.toolId === 'image-collage') {
-      cols = cols || 1;
-    } else {
-      cols = cols || Math.ceil(Math.sqrt(bitmaps.length)); // sprite sheet auto cols
-    }
-    const rows = Math.ceil(bitmaps.length / cols);
-    
-    // Calculate cell dimensions (using max for simplicity)
-    let cellW = 0;
-    let cellH = 0;
-    for (const b of bitmaps) {
-      if (b.width > cellW) cellW = b.width;
-      if (b.height > cellH) cellH = b.height;
-    }
-    
-    const outW = padding * 2 + cols * cellW + (cols - 1) * gap;
-    const outH = padding * 2 + rows * cellH + (rows - 1) * gap;
-    
-    if (outW * outH > 50_000_000) throw new Error('INSUFFICIENT_MEMORY: Output exceeds 50 megapixels.');
-    
-    const canvas = new OffscreenCanvas(outW, outH);
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Canvas unavailable');
-    
-    if (job.toolId === 'image-collage') {
-      ctx.fillStyle = String(o.bgColor || '#ffffff');
-      ctx.fillRect(0, 0, outW, outH);
-    } // sprite sheet is transparent by default
-    
-    for (let i = 0; i < bitmaps.length; i++) {
-      const b = bitmaps[i];
-      const r = Math.floor(i / cols);
-      const c = i % cols;
-      const x = padding + c * (cellW + gap);
-      const y = padding + r * (cellH + gap);
-      // center in cell
-      const cx = x + (cellW - b.width) / 2;
-      const cy = y + (cellH - b.height) / 2;
-      ctx.drawImage(b, cx, cy);
-      b.close();
-    }
-    
-    const format = job.toolId === 'image-sprite-sheet' ? 'png' : 'webp';
-    const mime = 'image/' + format;
-    const blob = await canvas.convertToBlob({ type: mime, quality: 0.9 });
-    files.push({ name: `${job.inputs[0].name.replace(/\.[^.]+$/, '')}-${job.toolId.replace('image-', '')}.${format}`, blob });
+  if (EFFECT_TOOLS.has(job.toolId)) {
+    files.push(...await processEffect(job, (progress, stage) => self.postMessage({ jobId: job.id, type: 'progress', value: { progress, stage } })));
+    processedInputBytes = job.inputs.reduce((sum, file) => sum + file.size, 0);
   } else {
     for (let i = 0; i < job.inputs.length; i++) {
       const file = job.inputs[i];
@@ -91,39 +35,6 @@ async function processImage(file: File, job: FileJob): Promise<OutputFile> {
   let width = bitmap.width; let height = bitmap.height;
   
 
-  if (job.toolId === 'image-palette') {
-    const canvas = new OffscreenCanvas(50, 50);
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Canvas unavailable');
-    ctx.drawImage(bitmap, 0, 0, 50, 50);
-    const imgData = ctx.getImageData(0, 0, 50, 50).data;
-    
-    const count = Number(o.count || 5);
-    const colors = new Map<string, number>();
-    for (let i = 0; i < imgData.length; i += 4) {
-      if (imgData[i+3] < 128) continue; // ignore transparent
-      const r = Math.round(imgData[i] / 16) * 16;
-      const g = Math.round(imgData[i+1] / 16) * 16;
-      const b = Math.round(imgData[i+2] / 16) * 16;
-      const hex = '#' + [r,g,b].map(x => Math.min(255, x).toString(16).padStart(2, '0')).join('');
-      colors.set(hex, (colors.get(hex) || 0) + 1);
-    }
-    const sorted = Array.from(colors.entries()).sort((a, b) => b[1] - a[1]).slice(0, count).map(e => e[0]);
-    
-    if (o.format === 'json') {
-      const text = JSON.stringify({ palette: sorted }, null, 2);
-      return { name: file.name.replace(/\.[^.]+$/, '') + '-palette.json', blob: new Blob([text], { type: 'application/json' }) };
-    } else {
-      const text = sorted.join('\n');
-      return { name: file.name.replace(/\.[^.]+$/, '') + '-palette.txt', blob: new Blob([text], { type: 'text/plain' }) };
-    }
-  }
-  
-  if (job.toolId === 'image-svg-rasterizer') {
-    // If we reach here, createImageBitmap worked! We just resize if needed
-    width = Number(o.width) || width;
-    height = Math.round(bitmap.height * width / bitmap.width);
-  }
   if (job.toolId === 'image-resize' || (job.toolId === 'image-batch' && o.resizeMode && o.resizeMode !== 'none')) {
     if (o.resizeMode === 'percentage') { width = Math.round(width * Number(o.percent) / 100); height = Math.round(height * Number(o.percent) / 100); }
     else { width = Number(o.width) || width; height = o.aspect !== false ? Math.round(bitmap.height * width / bitmap.width) : Number(o.height) || height; }
@@ -159,70 +70,7 @@ async function processImage(file: File, job: FileJob): Promise<OutputFile> {
     }
   } else {
 
-    if (job.toolId === 'image-blur-pixelate') {
       ctx.drawImage(bitmap, 0, 0, width, height);
-      const bx = Number(o.x) || 0;
-      const by = Number(o.y) || 0;
-      const bw = Number(o.width) || 100;
-      const bh = Number(o.height) || 100;
-      const strength = Number(o.strength) || 10;
-      
-      const regionCanvas = new OffscreenCanvas(bw, bh);
-      const regionCtx = regionCanvas.getContext('2d');
-      if (regionCtx) {
-        regionCtx.drawImage(canvas, bx, by, bw, bh, 0, 0, bw, bh);
-        if (o.effect === 'blur') {
-          ctx.filter = `blur(${strength}px)`;
-          ctx.drawImage(regionCanvas, bx, by);
-          ctx.filter = 'none';
-        } else {
-          // Pixelate
-          const smallCanvas = new OffscreenCanvas(Math.max(1, bw / strength), Math.max(1, bh / strength));
-          const smallCtx = smallCanvas.getContext('2d');
-          if (smallCtx) {
-            smallCtx.drawImage(regionCanvas, 0, 0, smallCanvas.width, smallCanvas.height);
-            ctx.imageSmoothingEnabled = false;
-            ctx.drawImage(smallCanvas, 0, 0, smallCanvas.width, smallCanvas.height, bx, by, bw, bh);
-            ctx.imageSmoothingEnabled = true;
-          }
-        }
-      }
-    } else if (job.toolId === 'image-borders') {
-      const radius = Number(o.radius) || 0;
-      const borderWidth = Number(o.borderWidth) || 0;
-      
-      ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = String(o.bgColor || '#ffffff');
-      ctx.fillRect(0, 0, width, height);
-      
-      ctx.save();
-      if (radius > 0) {
-        ctx.beginPath();
-        ctx.moveTo(radius, 0);
-        ctx.lineTo(width - radius, 0);
-        ctx.quadraticCurveTo(width, 0, width, radius);
-        ctx.lineTo(width, height - radius);
-        ctx.quadraticCurveTo(width, height, width - radius, height);
-        ctx.lineTo(radius, height);
-        ctx.quadraticCurveTo(0, height, 0, height - radius);
-        ctx.lineTo(0, radius);
-        ctx.quadraticCurveTo(0, 0, radius, 0);
-        ctx.closePath();
-        ctx.clip();
-      }
-      ctx.drawImage(bitmap, 0, 0, width, height);
-      ctx.restore();
-      
-      if (borderWidth > 0) {
-        ctx.lineWidth = borderWidth;
-        ctx.strokeStyle = String(o.borderColor || '#000000');
-        ctx.stroke(); // It draws on the boundary, so half is outside (clipped) and half inside
-        // To draw fully inside:
-        ctx.strokeRect(borderWidth / 2, borderWidth / 2, width - borderWidth, height - borderWidth);
-      }
-    } else {
-      ctx.drawImage(bitmap, 0, 0, width, height);
-    }
 
   }
 

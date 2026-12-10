@@ -1,11 +1,13 @@
 import { AppError, normalizeError, ERROR_CODES } from './errors';
 import type { FileJob, ProcessingEngine, ProcessingResult, Progress, WorkerResponse } from './types';
 import { cleanupJob, checkStorage } from '../storage/jobs';
+import { rasterizeSvg } from './svg-raster';
 class WorkerEngine implements ProcessingEngine {
  private active = new Map<string, { worker: Worker; reject: (reason: Error) => void }>();
  async supports() { return typeof Worker !== 'undefined'; }
  async process(job: FileJob, onProgress: (value: Progress) => void): Promise<ProcessingResult> {
   await checkStorage(job.inputs.reduce((sum, f) => sum + f.size, 0));
+  if (job.toolId === 'image-svg-rasterizer') return rasterizeSvg(job, onProgress);
   const isDoc = job.toolId.startsWith('docx-') || job.toolId.startsWith('doc-') || job.toolId.startsWith('sheet-') || job.toolId.startsWith('xlsx-') || job.toolId.startsWith('csv-') || job.toolId.startsWith('archive-') || job.toolId.startsWith('text-') || job.toolId.startsWith('hash-') || job.toolId.startsWith('hex-') || job.toolId.startsWith('base64-') || job.toolId.startsWith('mime-') || job.toolId.startsWith('ai-');
   const worker = job.toolId.startsWith('pdf-') ? new Worker(new URL('../workers/pdf.worker.ts', import.meta.url), { type: 'module' }) : job.toolId === 'image-remove-background' ? new Worker(new URL('../workers/imgly.worker.ts', import.meta.url), { type: 'module' }) : job.toolId === 'audio-transcribe' ? new Worker(new URL('../workers/whisper.worker.ts', import.meta.url), { type: 'module' }) : job.toolId.startsWith('image-') ? new Worker(new URL('../workers/image.worker.ts', import.meta.url), { type: 'module' }) : job.toolId.startsWith('ai-') ? new Worker(new URL('../workers/ai-local.worker.ts', import.meta.url), { type: 'module' }) : isDoc ? new Worker(new URL('../workers/doc.worker.ts', import.meta.url), { type: 'module' }) : new Worker(new URL('../workers/media.worker.ts', import.meta.url), { type: 'module' });
   return new Promise((resolve, reject) => {
