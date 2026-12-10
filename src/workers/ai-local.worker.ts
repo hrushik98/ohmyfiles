@@ -1,7 +1,7 @@
 import type { OutputFile, WorkerRequest } from '../processing/types';
 
 /**
- * ai-local.worker.ts — bounded, dependency-free local-AI fallbacks.
+ * ai-local.worker.ts - bounded, dependency-free local-AI fallbacks.
  *
  * ToolIds handled: ai-upscale | ai-object-remove | ai-doc-search | ai-doc-summarize | ai-doc-classify
  *
@@ -114,7 +114,7 @@ function paeth(a: number, b: number, c: number): number {
 async function decodePng(bytes: Uint8Array): Promise<DecodedImage> {
   const SIG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
   if (bytes.length < 33 || !SIG.every((v, i) => bytes[i] === v)) {
-    fail('UNSUPPORTED_FORMAT: ai-upscale / ai-object-remove expect PNG input. Convert to PNG locally and retry (JPEG/WebP decode is intentionally not bundled).');
+    fail('UNSUPPORTED_FORMAT: This file is not a PNG picture. Convert it to PNG with Image Converter and try again.');
   }
   let off = 8;
   let width = 0;
@@ -164,7 +164,7 @@ async function decodePng(bytes: Uint8Array): Promise<DecodedImage> {
     fail(`LIMIT_EXCEEDED: Image is ${width}x${height} (limit ${MAX_IMAGE_PIXELS_IN} pixels for local CPU tools).`);
   }
   if (interlace !== 0) {
-    fail('UNSUPPORTED_FORMAT: Interlaced PNG is not supported by the local CPU engine. Re-save as non-interlaced PNG and retry.');
+    fail('UNSUPPORTED_FORMAT: This PNG is saved as interlaced, which this tool cannot read. Run it through Image Converter (PNG to PNG) and try again.');
   }
   if (![0, 2, 3, 4, 6].includes(colorType)) {
     fail(`UNSUPPORTED_FORMAT: PNG color type ${colorType} is not supported locally.`);
@@ -501,11 +501,32 @@ function bicubicRow(
 
 function parseMaskDataUrl(s: string): Uint8Array {
   const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(s.trim());
-  if (!m) fail('UNSUPPORTED_FORMAT: options.maskDataUrl must be a data:image/png;base64,... URL.');
+  if (!m) fail('The painted mask could not be read. Clear the mask and paint it again.');
   const bin = atob(m[1]);
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
+}
+
+/**
+ * A mask painted in the editor is smaller than a large picture, so it is scaled to the picture
+ * (nearest pixel, the mask stays pure black and white). A mask with a different shape is refused.
+ */
+function fitMask(mask: DecodedImage, width: number, height: number): DecodedImage {
+  if (mask.width === width && mask.height === height) return mask;
+  if (Math.abs(mask.width / mask.height - width / height) > 0.02) {
+    fail(`The mask is ${mask.width} x ${mask.height} pixels but the picture is ${width} x ${height}. Use a mask with the same shape as the picture.`);
+  }
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    const sy = Math.min(mask.height - 1, Math.floor((y + 0.5) * mask.height / height));
+    for (let x = 0; x < width; x++) {
+      const sx = Math.min(mask.width - 1, Math.floor((x + 0.5) * mask.width / width));
+      const from = (sy * mask.width + sx) * 4, to = (y * width + x) * 4;
+      data[to] = mask.data[from]; data[to + 1] = mask.data[from + 1]; data[to + 2] = mask.data[from + 2]; data[to + 3] = mask.data[from + 3];
+    }
+  }
+  return { width, height, data };
 }
 
 function maskIsFilled(mask: DecodedImage, x: number, y: number): boolean {
@@ -560,7 +581,7 @@ async function loadTextDocs(files: File[]): Promise<{ docs: TextDoc[]; inputByte
     const buf = await f.arrayBuffer();
     const { text, encoding, uncertain } = decodeTextWithFallback(buf);
     if (looksBinary(text.slice(0, 8192))) {
-      fail(`UNSUPPORTED_FORMAT: ${f.name} looks binary. ai-doc-* tools accept UTF-8 text (.txt/.md/.json/.csv). Convert or extract text first.`);
+      fail(`UNSUPPORTED_FORMAT: ${f.name} is not a text file. Extract its text first, for example with the DOCX or PDF text tools.`);
     }
     docs.push({ name: f.name, text, encoding, uncertain });
   }
@@ -628,138 +649,82 @@ async function runObjectRemove(
   imageName: string,
   maskBytes: Uint8Array | null,
 ): Promise<OutputFile> {
-  if (!maskBytes) fail('CORRUPTED_FILE: ai-object-remove needs a mask: pass a second PNG input or options.maskDataUrl (data:image/png;base64,...).');
+  if (!maskBytes) fail('Paint over the part you want to remove first, or add a black and white mask PNG as a second file.');
   progress(jobId, 0.05, 'Decoding image + mask (local CPU, no uploads)');
-  const [img, mask] = await Promise.all([decodePng(new Uint8Array(imageBuf)), decodePng(maskBytes)]);
-  if (mask.width !== img.width || mask.height !== img.height) {
-    fail(`UNSUPPORTED_FORMAT: Mask is ${mask.width}x${mask.height} but image is ${img.width}x${img.height}. Provide a same-size mask PNG.`);
-  }
+  const [img, sourceMask] = await Promise.all([decodePng(new Uint8Array(imageBuf)), decodePng(maskBytes)]);
+  const mask = fitMask(sourceMask, img.width, img.height);
   const w = img.width;
   const h = img.height;
   const out = new Uint8ClampedArray(img.data);
-  const filled = new Uint8Array(w * h); // 1 = known/usable
+  // slot[i] is -1 for a pixel that is kept, otherwise the position of that pixel in the list of pixels to fill.
+  const slot = new Int32Array(w * h).fill(-1);
   let maskedCount = 0;
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      if (maskIsFilled(mask, x, y)) {
-        maskedCount++;
-        filled[y * w + x] = 0;
-      } else {
-        filled[y * w + x] = 1;
-      }
-    }
-  }
-  if (!maskedCount) fail('CORRUPTED_FILE: Mask is empty (no bright/transparent pixels found). Paint the area to reconstruct in white.');
-  if (maskedCount === w * h) fail('LIMIT_EXCEEDED: Mask covers the whole image. Nothing to diffuse from - mask a smaller region.');
-  progress(jobId, 0.15, `Diffusing surrounding pixels into ${maskedCount} masked pixels (reconstructed, not recovered)`);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (maskIsFilled(mask, x, y)) slot[y * w + x] = maskedCount++;
+  if (!maskedCount) fail('The mask is empty. Paint over the part you want to remove. In a mask file, that part must be white.');
+  if (maskedCount === w * h) fail('The mask covers the whole picture, so there is nothing left to rebuild it from. Mark a smaller part.');
+  progress(jobId, 0.15, `Filling ${maskedCount} marked pixels from their surroundings (reconstructed, not recovered)`);
+  const pixels = new Int32Array(maskedCount);
+  for (let i = 0; i < w * h; i++) if (slot[i] >= 0) pixels[slot[i]] = i;
+  // One value per marked pixel and channel (red, green, blue, alpha).
+  const value = new Float32Array(maskedCount * 4);
 
-  // Iterative 4-neighbour diffusion fill. Bounded iterations; tiled progress.
-  const maxIter = Math.min(512, Math.max(w, h));
-  const accR = new Float32Array(w * h);
-  const accG = new Float32Array(w * h);
-  const accB = new Float32Array(w * h);
-  let remaining = maskedCount;
-  for (let iter = 0; iter < maxIter && remaining > 0; iter++) {
-    let filledThisPass = 0;
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const idx = y * w + x;
-        if (filled[idx]) continue;
-        let r = 0;
-        let g = 0;
-        let b = 0;
-        let n = 0;
-        if (x > 0 && filled[idx - 1]) {
-          const o = idx * 4;
-          void o;
-          const q = (y * w + x - 1) * 4;
-          r += out[q];
-          g += out[q + 1];
-          b += out[q + 2];
-          n++;
-        }
-        if (x + 1 < w && filled[idx + 1]) {
-          const q = (y * w + x + 1) * 4;
-          r += out[q];
-          g += out[q + 1];
-          b += out[q + 2];
-          n++;
-        }
-        if (y > 0 && filled[idx - w]) {
-          const q = ((y - 1) * w + x) * 4;
-          r += out[q];
-          g += out[q + 1];
-          b += out[q + 2];
-          n++;
-        }
-        if (y + 1 < h && filled[idx + w]) {
-          const q = ((y + 1) * w + x) * 4;
-          r += out[q];
-          g += out[q + 1];
-          b += out[q + 2];
-          n++;
-        }
-        if (n > 0) {
-          accR[idx] = r / n;
-          accG[idx] = g / n;
-          accB[idx] = b / n;
-          filledThisPass++;
-        }
-      }
-      if ((y & 255) === 0) await new Promise((r) => setTimeout(r, 0));
+  // Step 1: a first guess. Work inwards from the edge of the marked area, layer by layer.
+  // Each pixel takes the average of the neighbours that are already known.
+  const known = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) known[i] = slot[i] < 0 ? 1 : 0;
+  const read = (i: number, c: number) => (slot[i] < 0 ? out[i * 4 + c] : value[slot[i] * 4 + c]);
+  let layer: number[] = [];
+  const touchesKnown = (i: number) => {
+    const x = i % w;
+    return (x > 0 && known[i - 1]) || (x + 1 < w && known[i + 1]) || (i >= w && known[i - w]) || (i + w < w * h && known[i + w]);
+  };
+  for (let k = 0; k < maskedCount; k++) if (touchesKnown(pixels[k])) layer.push(pixels[k]);
+  let placed = 0;
+  while (layer.length) {
+    for (const i of layer) {
+      const x = i % w;
+      const around = [x > 0 ? i - 1 : -1, x + 1 < w ? i + 1 : -1, i >= w ? i - w : -1, i + w < w * h ? i + w : -1];
+      let n = 0;
+      const sum = [0, 0, 0, 0];
+      for (const j of around) if (j >= 0 && known[j] === 1) { n++; for (let c = 0; c < 4; c++) sum[c] += read(j, c); }
+      for (let c = 0; c < 4; c++) value[slot[i] * 4 + c] = sum[c] / n;
     }
-    if (!filledThisPass) break;
-    for (let i = 0; i < w * h; i++) {
-      if (!filled[i] && (accR[i] !== 0 || accG[i] !== 0 || accB[i] !== 0 || true)) {
-        // Only commit pixels that actually gathered neighbours this pass.
-      }
+    // Only now do the pixels of this layer count as known, so a layer never feeds on itself.
+    for (const i of layer) known[i] = 1;
+    placed += layer.length;
+    const next: number[] = [];
+    for (const i of layer) {
+      const x = i % w;
+      for (const j of [x > 0 ? i - 1 : -1, x + 1 < w ? i + 1 : -1, i >= w ? i - w : -1, i + w < w * h ? i + w : -1]) if (j >= 0 && known[j] === 0) { known[j] = 2; next.push(j); }
     }
-    // Commit: re-scan to apply (keeps diffusion frontier honest per-sweep).
-    let committed = 0;
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const idx = y * w + x;
-        if (filled[idx]) continue;
-        // recompute neighbour-known check cheaply via acc buffers is stale; use fill frontier:
-        // a pixel is committable if any neighbour is known.
-        const knownNeighbour =
-          (x > 0 && filled[idx - 1]) || (x + 1 < w && filled[idx + 1]) || (y > 0 && filled[idx - w]) || (y + 1 < h && filled[idx + w]);
-        if (knownNeighbour && filledThisPass > 0) {
-          // value already staged in acc buffers for pixels with n>0 this pass
-          const hasValue =
-            (x > 0 && filled[idx - 1]) || (x + 1 < w && filled[idx + 1]) || (y > 0 && filled[idx - w]) || (y + 1 < h && filled[idx + w]);
-          void hasValue;
-          const o = idx * 4;
-          // Fallback: if acc is zero because neighbours are black, still commit black.
-          out[o] = Math.round(accR[idx]);
-          out[o + 1] = Math.round(accG[idx]);
-          out[o + 2] = Math.round(accB[idx]);
-          out[o + 3] = 255;
-          filled[idx] = 2; // stage as newly known
-          committed++;
-        }
-      }
-    }
-    for (let i = 0; i < w * h; i++) if (filled[i] === 2) filled[i] = 1;
-    remaining -= committed;
-    progress(jobId, 0.15 + (0.7 * (iter + 1)) / maxIter, `Diffusing fill sweep ${iter + 1}/${maxIter} - reconstructed, not recovered (${Math.max(0, remaining)} left)`);
-    if (committed === 0) break;
+    layer = next;
+    progress(jobId, 0.15 + 0.3 * (placed / maskedCount), `Filling from the edges inwards (${maskedCount - placed} pixels left)`);
     await new Promise((r) => setTimeout(r, 0));
   }
-  if (remaining > 0) {
-    // Fallback for isolated holes: nearest-known fill is already partial; leave rest as mid-grey
-    // rather than failing, but say so honestly in the stage label.
-    progress(jobId, 0.88, `Finishing ${remaining} isolated pixels with neighbour average (approximate fill)`);
-    for (let i = 0; i < w * h; i++) {
-      if (!filled[i]) {
-        const o = i * 4;
-        out[o] = Math.round(accR[i]);
-        out[o + 1] = Math.round(accG[i]);
-        out[o + 2] = Math.round(accB[i]);
-        out[o + 3] = 255;
+
+  // Step 2: smooth the guess. Repeatedly replacing each marked pixel with the average of its four
+  // neighbours blends the surrounding colours across the area, so gradients continue through it.
+  const sweeps = Math.max(20, Math.min(300, Math.round(120_000_000 / (maskedCount * 4))));
+  const relax = 1.7;
+  for (let sweep = 0; sweep < sweeps; sweep++) {
+    for (let k = 0; k < maskedCount; k++) {
+      const i = pixels[k];
+      const x = i % w;
+      const around = [x > 0 ? i - 1 : -1, x + 1 < w ? i + 1 : -1, i >= w ? i - w : -1, i + w < w * h ? i + w : -1];
+      for (let c = 0; c < 4; c++) {
+        let n = 0;
+        let sum = 0;
+        for (const j of around) if (j >= 0) { n++; sum += read(j, c); }
+        const at = k * 4 + c;
+        value[at] += relax * (sum / n - value[at]);
       }
     }
+    if (sweep % 10 === 9) {
+      progress(jobId, 0.45 + 0.45 * ((sweep + 1) / sweeps), `Blending the fill (pass ${sweep + 1} of ${sweeps})`);
+      await new Promise((r) => setTimeout(r, 0));
+    }
   }
+  for (let k = 0; k < maskedCount; k++) for (let c = 0; c < 4; c++) out[pixels[k] * 4 + c] = Math.round(value[k * 4 + c]);
   progress(jobId, 0.95, 'Encoding PNG (transparency outside mask preserved)');
   const blob = await encodePng({ width: w, height: h, data: out });
   return { name: `${base(imageName)}-object-removed.png`, blob };
@@ -771,8 +736,10 @@ async function runDocSearch(
   options: Record<string, string | number | boolean>,
 ): Promise<OutputFile> {
   const query = String(options.query ?? '').trim();
-  if (!query) fail('CORRUPTED_FILE: ai-doc-search needs options.query (non-empty search string).');
-  if (query.length > 500) fail('LIMIT_EXCEEDED: Query is too long (limit 500 characters).');
+  if (!query) fail('Type a search term first.');
+  if (query.length > 500) fail('The search term is too long. Keep it under 500 characters.');
+  const wholeWord = options.wholeWord === true;
+  const wordChar = /[\p{L}\p{N}_]/u;
   const caseSensitive = options.caseSensitive === true;
   const contextChars = Math.min(300, Math.max(0, Number(options.context ?? 80)));
   const hits: { file: string; line: number; column: number; offset: number; excerpt: string }[] = [];
@@ -789,6 +756,10 @@ async function runDocSearch(
     while (hits.length < MAX_TEXT_MATCHES) {
       const at = hay.indexOf(q, from);
       if (at < 0) break;
+      if (wholeWord && ((at > 0 && wordChar.test(doc.text[at - 1])) || (at + q.length < doc.text.length && wordChar.test(doc.text[at + q.length])))) {
+        from = at + 1;
+        continue;
+      }
       // binary-search line number
       let lo = 0;
       let hi = lineStarts.length - 1;
@@ -810,6 +781,7 @@ async function runDocSearch(
     tool: 'ai-doc-search',
     query,
     caseSensitive,
+    wholeWord,
     filesScanned: docs.map((d) => ({ file: d.name, encoding: d.encoding, uncertain: d.uncertain })),
     matchCount: hits.length,
     cappedAt: capped ? MAX_TEXT_MATCHES : null,
@@ -835,7 +807,7 @@ async function runDocSummarize(
     progress(jobId, 0.2, `Scoring ${parts.length} sentences in ${doc.name}`);
     await new Promise((r) => setTimeout(r, 0));
   }
-  if (!all.length) fail('CORRUPTED_FILE: No sentences found (inputs may be too short or not prose).');
+  if (!all.length) fail('No full sentences were found. The text may be too short, or it may not be written in sentences.');
   // Word frequencies (skip stopwords).
   const freq = new Map<string, number>();
   const wordsOf = (s: string): string[] =>
@@ -936,13 +908,14 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
       const first = job.inputs[0];
       if (!first) fail('CORRUPTED_FILE: ai-upscale needs one PNG image input.');
       if (!/\.png$/i.test(first.name)) {
-        fail('UNSUPPORTED_FORMAT: ai-upscale accepts PNG only in this bounded build. Convert to PNG locally and retry.');
+        fail('UNSUPPORTED_FORMAT: Upscale Image works with PNG pictures. Convert the file to PNG with Image Converter and try again.');
       }
       const buf = await first.arrayBuffer();
       files.push(await runUpscale(job.id, buf, first.name, o));
     } else if (toolId === 'ai-object-remove') {
       const first = job.inputs[0];
       if (!first) fail('CORRUPTED_FILE: ai-object-remove needs an image plus a mask.');
+      if (job.inputs.length > 2) fail('Select one picture, and at most one mask picture as the second file.');
       const imageBuf = await first.arrayBuffer();
       let maskBytes: Uint8Array | null = null;
       if (job.inputs[1]) {
@@ -970,7 +943,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
         inputBytes,
         outputBytes: files.reduce((n, f) => n + f.blob.size, 0),
         processingTimeMs: performance.now() - started,
-        engineUsed: 'ai-local cpu (dependency-free, no downloads; upscale detail inferred / fills reconstructed)',
+        engineUsed: toolId === 'ai-upscale' ? 'Interpolation on your device (no model)' : toolId === 'ai-object-remove' ? 'Fill from surrounding pixels on your device (no model)' : 'Text rules on your device (no model)',
       },
     });
   } catch (e) {
