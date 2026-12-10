@@ -1,6 +1,6 @@
 import { createCanvas } from '@napi-rs/canvas';
 import { zipSync, strToU8, unzipSync } from 'fflate';
-import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFRawStream, PDFString, StandardFonts, degrees } from 'pdf-lib';
+import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFRawStream, PDFString, StandardFonts, degrees } from 'pdf-lib';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -282,11 +282,103 @@ execFileSync('ffmpeg', [
   }
 }
 
+// PDF editing fixtures: a filled form with annotations, rotated and offset pages, a long document.
+{
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const formPage = pdf.addPage([595.28, 841.89]);
+  formPage.drawText('FORM PAGE', { x: 50, y: 790, size: 14, font });
+  const form = pdf.getForm();
+  const name = form.createTextField('name');
+  name.setText('Filled by hand');
+  name.addToPage(formPage, { x: 50, y: 700, width: 250, height: 30 });
+  const agree = form.createCheckBox('agree');
+  agree.addToPage(formPage, { x: 50, y: 640, width: 20, height: 20 });
+  agree.check();
+  const city = form.createDropdown('city');
+  city.addOptions(['Hyderabad', 'Pune']);
+  city.select('Pune');
+  city.addToPage(formPage, { x: 50, y: 580, width: 150, height: 25 });
+  const notePage = pdf.addPage([595.28, 841.89]);
+  notePage.drawText('NOTE PAGE', { x: 50, y: 790, size: 14, font });
+  const appearance = (text, color) => pdf.context.register(pdf.context.flateStream(
+    `q ${color} rg 0 0 200 40 re f Q BT /F1 12 Tf 0 0 0 rg 10 14 Td (${text}) Tj ET`,
+    { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 200, 40], Resources: { Font: { F1: font.ref } } },
+  ));
+  const annots = [
+    pdf.context.obj({ Type: 'Annot', Subtype: 'Square', Rect: [50, 600, 250, 640], F: 4, AP: { N: appearance('STAMPED NOTE', '1 0.8 0.8') } }),
+    pdf.context.obj({ Type: 'Annot', Subtype: 'Square', Rect: [50, 500, 250, 540], F: 2, AP: { N: appearance('HIDDEN NOTE', '0.8 0.8 1') } }),
+    pdf.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [50, 400, 250, 420], Border: [0, 0, 0], A: { S: 'URI', URI: PDFString.of('https://example.com/') } }),
+  ];
+  notePage.node.set(PDFName.of('Annots'), pdf.context.obj(annots.map(a => pdf.context.register(a))));
+  await writeFile(`${dir}/form.pdf`, await pdf.save());
+}
+{
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const rotated = pdf.addPage([595.28, 841.89]);
+  rotated.setRotation(degrees(90));
+  rotated.drawText('ROTATED PAGE', { x: 50, y: 400, size: 24, font });
+  pdf.addPage([841.89, 595.28]).drawText('LANDSCAPE PAGE', { x: 50, y: 300, size: 24, font });
+  const offset = pdf.addPage([400, 600]);
+  offset.setMediaBox(100, 100, 400, 600);
+  offset.drawText('OFFSET PAGE', { x: 150, y: 400, size: 24, font });
+  await writeFile(`${dir}/rotated.pdf`, await pdf.save());
+}
+{
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  for (let index = 0; index < 120; index += 1) pdf.addPage([612, 792]).drawText(`LONG PAGE ${index + 1}`, { x: 50, y: 700, size: 18, font });
+  await writeFile(`${dir}/long.pdf`, await pdf.save());
+}
+// Images for Image to PDF and signatures: a phone photo stored sideways with EXIF orientation 6, transparency, WebP and AVIF.
+{
+  const canvas = createCanvas(400, 200);
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#ff0000';
+  context.fillRect(0, 0, 200, 200);
+  context.fillStyle = '#0000ff';
+  context.fillRect(200, 0, 200, 200);
+  const jpeg = canvas.toBuffer('image/jpeg');
+  // APP1 Exif segment with one IFD entry: Orientation (0x0112) = 6, "rotate 90 degrees clockwise to display".
+  const tiff = Buffer.from([0x4d, 0x4d, 0x00, 0x2a, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0]);
+  const payload = Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), tiff]);
+  const app1 = Buffer.concat([Buffer.from([0xff, 0xe1, (payload.length + 2) >> 8, (payload.length + 2) & 0xff]), payload]);
+  await writeFile(`${dir}/photo-exif6.jpg`, Buffer.concat([jpeg.subarray(0, 2), app1, jpeg.subarray(2)]));
+}
+{
+  const canvas = createCanvas(300, 200);
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#000000';
+  context.fillRect(100, 50, 100, 100);
+  await writeFile(`${dir}/transparent.png`, canvas.toBuffer('image/png'));
+  const photo = createCanvas(320, 240);
+  const photoContext = photo.getContext('2d');
+  photoContext.fillStyle = '#2f7d32';
+  photoContext.fillRect(0, 0, 320, 240);
+  photoContext.fillStyle = '#ffeb3b';
+  photoContext.fillRect(80, 60, 160, 120);
+  await writeFile(`${dir}/photo.webp`, photo.toBuffer('image/webp'));
+  await writeFile(`${dir}/photo.avif`, photo.toBuffer('image/avif'));
+  const signature = createCanvas(300, 100);
+  const signatureContext = signature.getContext('2d');
+  signatureContext.strokeStyle = '#102a6b';
+  signatureContext.lineWidth = 6;
+  signatureContext.beginPath();
+  signatureContext.moveTo(20, 70);
+  signatureContext.bezierCurveTo(80, 0, 120, 100, 180, 40);
+  signatureContext.lineTo(280, 60);
+  signatureContext.stroke();
+  await writeFile(`${dir}/signature.png`, signature.toBuffer('image/png'));
+}
+
 const expected = [
   'ai-doc.txt', 'ai-mask.png', 'ai-src.png', 'corrupted.pdf', 'empty.pdf', 'evil.zip',
   'one.pdf', 'private-audio.wav', 'private-video.mp4', 'sample.csv', 'sample.docx',
   'sample.txt', 'sample.xlsx', 'sample.zip', 'scan-lossless.pdf', 'scan-lossless.png', 'scan.jpg', 'scan.pdf', 'two.pdf', '私密-image.png',
+  'form.pdf', 'rotated.pdf', 'long.pdf', 'photo-exif6.jpg', 'transparent.png', 'photo.webp', 'photo.avif', 'signature.png',
 ];
+expected.push(...await (await import('./fixtures-qpdf.mjs')).writeQpdfFixtures(dir));
 for (const name of expected) {
   const file = await import('node:fs/promises').then(({ stat }) => stat(`${dir}/${name}`));
   if (!file.size && name !== 'empty.pdf') throw new Error(`Fixture ${name} was generated empty.`);

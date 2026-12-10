@@ -51,7 +51,8 @@ test('signature preset and custom limits', async ({ page }) => {
 test('Aadhaar PDF unlocks from name and birth year', async ({ page }, info) => {
   await page.goto('/pdf/protect');
   await page.getByLabel('Select files', { exact: true }).setInputFiles(fixture('one.pdf'));
-  await page.getByLabel('Password').fill('SURE1990');
+  await page.getByLabel('Password', { exact: true }).fill('SURE1990');
+  await page.getByLabel('Confirm password').fill('SURE1990');
   await run(page, 'Protect PDF');
   const locked = info.outputPath('EAadhaar_locked.pdf');
   await (await import('node:fs/promises')).writeFile(locked, await download(page));

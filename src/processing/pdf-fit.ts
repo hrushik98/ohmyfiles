@@ -16,12 +16,15 @@ export interface RenderablePage {
   cleanup(): void;
 }
 
+// Fine quality steps first, so a loose limit keeps most of the quality instead of jumping straight to 0.75.
 const IMAGE_LADDER = [
-  { scale: 1, quality: 0.75 }, { scale: 1, quality: 0.6 }, { scale: 0.8, quality: 0.6 }, { scale: 0.65, quality: 0.55 },
+  { scale: 1, quality: 0.95 }, { scale: 1, quality: 0.9 }, { scale: 1, quality: 0.85 }, { scale: 1, quality: 0.8 },
+  { scale: 1, quality: 0.75 }, { scale: 1, quality: 0.7 }, { scale: 1, quality: 0.65 }, { scale: 1, quality: 0.6 },
+  { scale: 0.8, quality: 0.6 }, { scale: 0.65, quality: 0.55 },
   { scale: 0.5, quality: 0.5 }, { scale: 0.4, quality: 0.45 }, { scale: 0.3, quality: 0.4 }, { scale: 0.22, quality: 0.35 },
 ];
 const RASTER_LADDER = [
-  { dpi: 150, quality: 0.7 }, { dpi: 120, quality: 0.6 }, { dpi: 100, quality: 0.55 }, { dpi: 85, quality: 0.5 },
+  { dpi: 200, quality: 0.85 }, { dpi: 150, quality: 0.85 }, { dpi: 150, quality: 0.7 }, { dpi: 120, quality: 0.6 }, { dpi: 100, quality: 0.55 }, { dpi: 85, quality: 0.5 },
   { dpi: 72, quality: 0.45 }, { dpi: 60, quality: 0.4 }, { dpi: 50, quality: 0.35 },
 ];
 const MAX_RASTER_PIXELS = 12_000_000;
@@ -100,7 +103,7 @@ async function recompressImages(original: Uint8Array, step: { scale: number; qua
 async function rasterize(renderer: Awaited<ReturnType<FitOptions['loadRenderer']>>, step: { dpi: number; quality: number }, progress: FitOptions['progress']): Promise<Uint8Array> {
   const out = await PDFDocument.create();
   for (let n = 1; n <= renderer.numPages; n++) {
-    progress((n - 1) / renderer.numPages, `Rendering page ${n} of ${renderer.numPages} at ${step.dpi} DPI`);
+    progress((n - 1) / renderer.numPages, `Rendering page ${n} of ${renderer.numPages} at ${Math.round(step.dpi)} DPI`);
     const page = await renderer.getPage(n);
     const points = page.getViewport({ scale: 1 });
     const scale = Math.min(step.dpi / 72, Math.sqrt(MAX_RASTER_PIXELS / (points.width * points.height)));
@@ -117,18 +120,33 @@ async function rasterize(renderer: Awaited<ReturnType<FitOptions['loadRenderer']
   return save(out);
 }
 
-/** Lowest ladder index whose output fits, assuming output shrinks as the index grows. */
-async function searchLadder<T>(ladder: T[], target: number, attempt: (step: T) => Promise<Uint8Array>, record: (bytes: Uint8Array) => void): Promise<Uint8Array | null> {
+/** Blends two ladder steps: t = 0 gives a, t = 1 gives b. */
+const mix = <T extends Record<string, number>>(a: T, b: T, t: number) => Object.fromEntries(Object.keys(a).map(key => [key, a[key] + (b[key] - a[key]) * t])) as T;
+const REFINE_STEPS = 4;
+
+/**
+ * Lowest ladder index whose output fits, assuming output shrinks as the index grows,
+ * then a few bisection steps between that step and the one before it so the result lands close under the target.
+ */
+async function searchLadder<T extends Record<string, number>>(ladder: T[], target: number, attempt: (step: T) => Promise<Uint8Array>, record: (bytes: Uint8Array) => void): Promise<Uint8Array | null> {
   const smallest = await attempt(ladder[ladder.length - 1]);
   record(smallest);
   if (smallest.length > target) return null;
-  let best = smallest;
+  let best = smallest, bestIndex = ladder.length - 1;
   let lo = 0, hi = ladder.length - 2;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
     const bytes = await attempt(ladder[mid]);
     record(bytes);
-    if (bytes.length <= target) { best = bytes; hi = mid - 1; } else lo = mid + 1;
+    if (bytes.length <= target) { best = bytes; bestIndex = mid; hi = mid - 1; } else lo = mid + 1;
+  }
+  if (bestIndex === 0) return best;
+  let tooBig = 0, fits = 1;
+  for (let i = 0; i < REFINE_STEPS; i++) {
+    const t = (tooBig + fits) / 2;
+    const bytes = await attempt(mix(ladder[bestIndex - 1], ladder[bestIndex], t));
+    record(bytes);
+    if (bytes.length <= target) { best = bytes; fits = t; } else tooBig = t;
   }
   return best;
 }

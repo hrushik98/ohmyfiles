@@ -1,88 +1,46 @@
-import { createBrowserQpdfRunner } from 'qpdf-run';
+import { loadQpdf } from '../processing/qpdf';
+import { compress, metadata, organize, protect, repair, unlock, unlockAadhaar, type QpdfToolOutput } from '../processing/qpdf-tools';
+import { addPageNumbers, addWatermark } from '../processing/pdf-stamp';
 import { PDFDocument, degrees } from 'pdf-lib';
-class WorkerCanvasFactory { create(width:number,height:number){const canvas=new OffscreenCanvas(width,height);return {canvas,context:canvas.getContext('2d')!};} reset(item:{canvas:OffscreenCanvas},width:number,height:number){item.canvas.width=width;item.canvas.height=height;} destroy(item:{canvas:OffscreenCanvas|null;context:OffscreenCanvasRenderingContext2D|null}){if(item.canvas){item.canvas.width=0;item.canvas.height=0;}item.canvas=null;item.context=null;} }
+import { WorkerCanvasFactory } from './pdf-render';
+import { PDF_EDIT_TOOLS, runPdfEditTool } from './pdf-edit';
 import type { OutputFile, WorkerRequest } from '../processing/types';
-import { fitPdfToSize, type FitMethod, type RenderablePage } from '../processing/pdf-fit';
-export function pageRanges(value: string, count: number) { if (!value.trim()) return Array.from({length:count},(_,i)=>i); const selected: number[] = []; for(const part of value.split(',')) { const match = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(part); if(!match) throw new Error('Enter page ranges such as 1-3, 6, 9-12.'); const start=Number(match[1]); const end=Number(match[2]||match[1]); if(start<1||end>count||end<start) throw new Error(`Page ranges must be between 1 and ${count}.`); for(let n=start;n<=end;n++) if(!selected.includes(n-1)) selected.push(n-1); } return selected; }
+/** Tools whose whole job runs in the qpdf branch (page numbers and watermark draw with pdf-lib, the rest use qpdf). */
+const QPDF_TOOLS = new Set(['pdf-protect', 'pdf-unlock', 'pdf-unlock-aadhaar', 'pdf-compress', 'pdf-repair', 'pdf-organize', 'pdf-metadata', 'pdf-page-numbers', 'pdf-watermark']);
+/** pdf-lib refuses every encrypted PDF, including ones that open without a password but restrict editing. */
+function encryptedHint(error: unknown): never {
+  if (error instanceof Error && /encrypted/i.test(error.message) && !/^[A-Z_]+: /.test(error.message)) throw new Error('PASSWORD_REQUIRED: This PDF is password protected or has editing restrictions. Remove them with Unlock PDF first (no password is needed for restrictions only).');
+  throw error;
+}
 self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
  const {job} = data; const started=performance.now(); const files:OutputFile[]=[]; let engineUsed:string|undefined;
  const progress=(n:number|null,stage:string)=>self.postMessage({type:'progress',jobId:job.id,value:{progress:n,stage}});
  try {
   const base=job.inputs[0].name.replace(/\.[^.]+$/,'');
   
-  if (['pdf-protect', 'pdf-unlock', 'pdf-unlock-aadhaar', 'pdf-compress', 'pdf-repair'].includes(job.toolId)) {
-    progress(null, 'Loading QPDF engine');
-    const runner = await createBrowserQpdfRunner({
-      workerUrl: '/engines/qpdf/worker.js',
-      qpdfJsUrl: '/engines/qpdf/qpdf.js',
-      wasmUrl: '/engines/qpdf/qpdf.wasm'
-    });
-    
-    try {
-      for (let i = 0; i < job.inputs.length; i++) {
-        progress(i / job.inputs.length, `Processing document ${i + 1} of ${job.inputs.length}`);
-        const inputName = `input-${i}.pdf`;
-        const outputName = `output-${i}.pdf`;
-        let args: string[] = [];
-        const password = String(job.options.password || '');
-        
-        if (job.toolId === 'pdf-protect') {
-          if (!password) throw new Error('A password is required.');
-          args = ['--encrypt', password, password, '256', '--', inputName, outputName];
-        } else if (job.toolId === 'pdf-unlock') {
-          if (!password) throw new Error('A password is required.');
-          args = ['--password=' + password, '--decrypt', inputName, outputName];
-        } else if (job.toolId === 'pdf-compress') {
-          const level = job.options.level || 'balanced';
-          args = ['--linearize', '--stream-data=compress'];
-          if (level === 'strong') args.push('--recompress-flate');
-          args.push(inputName, outputName);
-        } else if (job.toolId === 'pdf-repair') {
-          args = ['--qdf', inputName, outputName];
-        }
-        
-        let outputBytes: Uint8Array | ArrayBuffer;
-        if (job.toolId === 'pdf-unlock-aadhaar') {
-          const input = await job.inputs[i].arrayBuffer();
-          let opened: Uint8Array | ArrayBuffer | null = null;
-          for (const candidate of aadhaarPasswords(String(job.options.aadhaarName || ''), String(job.options.birthYear || ''))) {
-            try { opened = await runner.runOne({ input: input.slice(0), inputName, outputName, args: ['--password=' + candidate, '--decrypt', inputName, outputName] }); break; } catch { /* try the next likely password */ }
-          }
-          if (!opened) throw new Error('This name and year of birth did not open the PDF. Check that the name matches your Aadhaar exactly, including spelling, and that the year is right.');
-          outputBytes = opened;
-        } else {
-          outputBytes = await runner.runOne({
-            input: await job.inputs[i].arrayBuffer(),
-            inputName,
-            outputName,
-            args
-          });
-        }
-        
-        let finalName = `${base}-${job.toolId.split('-')[1]}.pdf`;
-        if (job.inputs.length > 1) finalName = `${job.inputs[i].name.replace(/\.[^.]+$/, '')}-${job.toolId.split('-')[1]}.pdf`;
-        
-        files.push({ name: finalName, blob: new Blob([new Uint8Array(outputBytes)], { type: 'application/pdf' }) });
-      }
-      self.postMessage({
-        type: 'result',
-        jobId: job.id,
-        result: {
-          files,
-          inputBytes: job.inputs.reduce((n, f) => n + f.size, 0),
-          outputBytes: files.reduce((n, f) => n + f.blob.size, 0),
-          processingTimeMs: performance.now() - started,
-          engineUsed: 'qpdf'
-        }
-      });
-      return;
-    } finally {
-      await runner.destroy();
+  if (QPDF_TOOLS.has(job.toolId)) {
+    const input = new Uint8Array(await job.inputs[0].arrayBuffer());
+    let output: QpdfToolOutput;
+    if (job.toolId === 'pdf-page-numbers' || job.toolId === 'pdf-watermark') {
+      progress(null, job.toolId === 'pdf-watermark' ? 'Adding the watermark' : 'Numbering pages');
+      const bytes = await (job.toolId === 'pdf-watermark' ? addWatermark : addPageNumbers)(input, job.options).catch(encryptedHint);
+      output = { name: `${base}-${job.toolId === 'pdf-watermark' ? 'watermarked' : 'numbered'}.pdf`, bytes, mimeType: 'application/pdf' };
+    } else {
+      progress(null, 'Loading the PDF engine');
+      const qpdf = await loadQpdf();
+      progress(null, 'Working on your PDF');
+      const tool = { 'pdf-protect': protect, 'pdf-unlock': unlock, 'pdf-unlock-aadhaar': unlockAadhaar, 'pdf-compress': compress, 'pdf-repair': repair, 'pdf-organize': organize, 'pdf-metadata': metadata }[job.toolId]!;
+      output = await tool(qpdf, input, base, job.options);
     }
+    files.push({ name: output.name, blob: new Blob([new Uint8Array(output.bytes)], { type: output.mimeType }) });
+    self.postMessage({ type: 'result', jobId: job.id, result: { files, inputBytes: job.inputs[0].size, outputBytes: output.bytes.length, processingTimeMs: performance.now() - started, engineUsed: [job.toolId === 'pdf-page-numbers' || job.toolId === 'pdf-watermark' ? 'pdf-lib' : 'qpdf', output.note].filter(Boolean).join(' · ') } });
+    return;
   }
-
-  
-  
+  else if (PDF_EDIT_TOOLS.has(job.toolId)) {
+    const edited = await runPdfEditTool(job, progress);
+    files.push(...edited.files);
+    engineUsed = edited.engineUsed;
+  }
   else if (job.toolId === 'pdf-extract-text' || job.toolId === 'pdf-to-html') {
     progress(null, 'Loading PDF renderer');
     const { zipSync } = await import('fflate');
@@ -299,148 +257,6 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
       await source?.task.destroy();
     }
   }
-
-  
-  
-  else if (job.toolId === 'pdf-page-numbers' || job.toolId === 'pdf-watermark' || job.toolId === 'pdf-sign' || job.toolId === 'pdf-headers-footers' || job.toolId === 'pdf-annotate') {
-    const { rgb, degrees, StandardFonts } = await import('pdf-lib');
-    const doc = await PDFDocument.load(await job.inputs[0].arrayBuffer());
-    const font = await doc.embedFont(StandardFonts.Helvetica);
-    const pages = doc.getPages();
-    
-    for (let i = 0; i < pages.length; i++) {
-      const page = pages[i];
-      const { width, height } = page.getSize();
-      
-      if (job.toolId === 'pdf-page-numbers' || job.toolId === 'pdf-headers-footers') {
-        const format = String(job.options.format || 'Page {n} of {total}');
-        const text = format.replace('{n}', String(i + 1)).replace('{total}', String(pages.length));
-        const pos = String(job.options.position || 'bottom-center');
-        const fontSize = Number(job.options.size || 12);
-        let x = width / 2 - font.widthOfTextAtSize(text, 12) / 2;
-        let y = 30;
-        if (pos === 'bottom-right') { x = width - 50 - font.widthOfTextAtSize(text, 12); y = 30; }
-        else if (pos === 'top-center') { y = height - 30; }
-        else if (pos === 'top-right') { x = width - 50 - font.widthOfTextAtSize(text, 12); y = height - 30; }
-        page.drawText(text, { x, y, size: fontSize, font, color: rgb(0, 0, 0) });
-      } 
-      else if (job.toolId === 'pdf-watermark') {
-        const text = String(job.options.watermarkText || 'CONFIDENTIAL');
-        const opacity = Number(job.options.opacity || 50) / 100;
-        const angle = Number(job.options.angle || 45);
-        const size = 60;
-        const textWidth = font.widthOfTextAtSize(text, size);
-        page.drawText(text, {
-          x: width / 2 - textWidth / 2,
-          y: height / 2,
-          size,
-          font,
-          color: rgb(0.5, 0.5, 0.5),
-          opacity,
-          rotate: degrees(angle)
-        });
-      }
-    }
-
-    if (job.toolId === 'pdf-sign' && job.options.signatureImage) {
-      const targetPageNum = Math.max(1, Math.min(pages.length, Number(job.options.page) || 1));
-      const targetPage = pages[targetPageNum - 1];
-      const sigDataUrl = String(job.options.signatureImage);
-      const isPng = sigDataUrl.startsWith('data:image/png');
-      const base64 = sigDataUrl.split(',')[1];
-      const imgBytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
-      const sigImage = isPng ? await doc.embedPng(imgBytes) : await doc.embedJpg(imgBytes);
-      const imgDims = sigImage.scale(1);
-      const targetWidth = Number(job.options.width) || 150;
-      const targetHeight = (imgDims.height / imgDims.width) * targetWidth;
-      const posX = Number(job.options.x) || 50;
-      const posY = Number(job.options.y) || 50;
-      targetPage.drawImage(sigImage, {
-        x: posX,
-        y: targetPage.getHeight() - posY - targetHeight, // PDF coordinate system is bottom-left, invert Y
-        width: targetWidth,
-        height: targetHeight
-      });
-    }
-    
-        if (job.toolId === 'pdf-annotate') {
-      const type = String(job.options.type || 'text');
-      const posX = Number(job.options.x) || 50;
-      // In PDF, origin is bottom-left, so we might want to invert Y if it's from top, but let's stick to standard math
-      // Or just map Y from top to bottom
-      const targetPagesStr = String(job.options.pages || '');
-      
-      const targetIndices = targetPagesStr ? pageRanges(targetPagesStr, pages.length) : pages.map((_, i: number) => i);
-      
-      let imgObj: any = null;
-      let imgDims: any = null;
-      if (type === 'image' && job.options.image) {
-        const sigDataUrl = String(job.options.image);
-        const isPng = sigDataUrl.startsWith('data:image/png');
-        const base64 = sigDataUrl.split(',')[1];
-        const imgBytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
-        imgObj = isPng ? await doc.embedPng(imgBytes) : await doc.embedJpg(imgBytes);
-        imgDims = imgObj.scale(1);
-      }
-      
-      for (const i of targetIndices) {
-        if (i < 0 || i >= pages.length) continue;
-        const page = pages[i];
-        const posY = Number(job.options.y) || 50;
-        const mappedY = page.getHeight() - posY; // invert Y
-
-        if (type === 'text') {
-          const text = String(job.options.text || '');
-          const size = Number(job.options.size || 12);
-          page.drawText(text, { x: posX, y: mappedY - size, size, font, color: rgb(0, 0, 0) });
-        } else if (type === 'image' && imgObj) {
-          page.drawImage(imgObj, { x: posX, y: mappedY - imgDims.height, width: imgDims.width, height: imgDims.height });
-        }
-      }
-    }
-    
-    files.push({ name: base + '-modified.pdf', blob: new Blob([new Uint8Array(await doc.save())], { type: 'application/pdf' }) });
-    self.postMessage({
-      type: 'result',
-      jobId: job.id,
-      result: {
-        files,
-        inputBytes: job.inputs[0].size,
-        outputBytes: files[0].blob.size,
-        processingTimeMs: performance.now() - started,
-        engineUsed: 'pdf-lib'
-      }
-    });
-    return;
-  }
-
-  else if (job.toolId === 'pdf-metadata') {
-    const doc = await PDFDocument.load(await job.inputs[0].arrayBuffer());
-    const metadata = {
-      title: doc.getTitle(),
-      author: doc.getAuthor(),
-      subject: doc.getSubject(),
-      creator: doc.getCreator(),
-      keywords: doc.getKeywords(),
-      producer: doc.getProducer(),
-      creationDate: doc.getCreationDate()?.toISOString(),
-      modificationDate: doc.getModificationDate()?.toISOString()
-    };
-    const text = JSON.stringify(metadata, null, 2);
-    files.push({ name: base + '-metadata.txt', blob: new Blob([text], { type: 'text/plain' }) });
-    self.postMessage({
-      type: 'result',
-      jobId: job.id,
-      result: {
-        files,
-        inputBytes: job.inputs[0].size,
-        outputBytes: files[0].blob.size,
-        processingTimeMs: performance.now() - started,
-        engineUsed: 'pdf-lib'
-      }
-    });
-    return;
-  }
   else if (job.toolId === 'pdf-to-jpg') {
     progress(null, 'Loading PDF renderer');
     const { pdf, task } = await openPdf(job.inputs[0]);
@@ -531,198 +347,10 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
       if (!files.length) throw new Error('This PDF has no embedded images. To save whole pages as pictures, use PDF to JPG.');
     } finally { await task.destroy(); }
     engineUsed = 'PDF.js and pdf-lib';
-  } else if (job.toolId === 'pdf-from-images') {
-    const { PDFDocument } = await import('pdf-lib');
-    const out = await PDFDocument.create();
-    for (let i = 0; i < job.inputs.length; i++) {
-      progress(i / job.inputs.length, `Processing image ${i + 1} of ${job.inputs.length}`);
-      const input = job.inputs[i];
-      const bytes = new Uint8Array(await input.arrayBuffer());
-      
-      let image;
-      const sizeTarget = Number(job.options.targetKb) > 0;
-      if (sizeTarget && (input.type === 'image/png' || input.name.toLowerCase().endsWith('.png'))) {
-        image = await out.embedJpg(await toJpeg(input));
-      } else if (input.type === 'image/png' || input.name.toLowerCase().endsWith('.png')) {
-        image = await out.embedPng(bytes);
-      } else if (bytes[0] === 0xff && bytes[1] === 0xd8) {
-        image = await out.embedJpg(bytes);
-      } else {
-        // WebP, AVIF and others: pdf-lib embeds only JPEG and PNG.
-        image = await out.embedJpg(await toJpeg(input));
-      }
-      
-      const dims = image.scale(1);
-      const pageSize = String(job.options.pageSize || 'original');
-      let pgWidth = dims.width;
-      let pgHeight = dims.height;
-      
-      if (pageSize === 'a4') { pgWidth = 595.28; pgHeight = 841.89; }
-      else if (pageSize === 'letter') { pgWidth = 612; pgHeight = 792; }
-
-      const page = out.addPage([pgWidth, pgHeight]);
-      
-      const fit = String(job.options.fit || 'contain');
-      let drawWidth = pgWidth;
-      let drawHeight = pgHeight;
-      let x = 0;
-      let y = 0;
-      
-      const imgRatio = dims.width / dims.height;
-      const pageRatio = pgWidth / pgHeight;
-      
-      if (fit === 'contain') {
-        if (imgRatio > pageRatio) {
-          drawWidth = pgWidth;
-          drawHeight = drawWidth / imgRatio;
-          y = (pgHeight - drawHeight) / 2;
-        } else {
-          drawHeight = pgHeight;
-          drawWidth = drawHeight * imgRatio;
-          x = (pgWidth - drawWidth) / 2;
-        }
-      } else if (fit === 'cover') {
-        if (imgRatio > pageRatio) {
-          drawHeight = pgHeight;
-          drawWidth = drawHeight * imgRatio;
-          x = (pgWidth - drawWidth) / 2;
-        } else {
-          drawWidth = pgWidth;
-          drawHeight = drawWidth / imgRatio;
-          y = (pgHeight - drawHeight) / 2;
-        }
-      } else if (fit === 'fill') {
-        drawWidth = pgWidth;
-        drawHeight = pgHeight;
-      }
-      
-      page.drawImage(image, { x, y, width: drawWidth, height: drawHeight });
-    }
-    const baseName = job.inputs[0].name.replace(/\.[^/.]+$/, "");
-    let pdfBytes = await out.save();
-    if (Number(job.options.targetKb) > 0) {
-      const fitted = await fitPdfToSize(pdfBytes, Math.round(Number(job.options.targetKb) * 1024), { allowRasterize: true, progress, loadRenderer: () => openRenderer(pdfBytes) });
-      pdfBytes = fitted.bytes; engineUsed = fitDescription(fitted.method);
-    }
-    files.push({ name: `${baseName}-from-images.pdf`, blob: new Blob([new Uint8Array(pdfBytes)], { type: 'application/pdf' }) });
-  } else if (job.toolId === 'pdf-compress-size') {
-    const targetKb = Number(job.options.targetKb);
-    if (!(targetKb > 0)) throw new Error('Enter the target size in KB.');
-    const original = new Uint8Array(await job.inputs[0].arrayBuffer());
-    const fitted = await fitPdfToSize(original, Math.round(targetKb * 1024), { allowRasterize: job.options.allowRasterize !== false, progress, loadRenderer: () => openRenderer(original) });
-    engineUsed = fitDescription(fitted.method);
-    files.push({ name: `${base}-under-${targetKb}kb.pdf`, blob: new Blob([new Uint8Array(fitted.bytes)], { type: 'application/pdf' }) });
-  } else {
-   const merged=await PDFDocument.create();
-   for(let i=0;i<job.inputs.length;i++) {
-    progress(i/job.inputs.length,`Reading document ${i+1} of ${job.inputs.length}`);
-    const doc=await PDFDocument.load(await job.inputs[i].arrayBuffer());
-    if(job.toolId==='pdf-merge') { const pages=await merged.copyPages(doc,doc.getPageIndices()); pages.forEach(page=>merged.addPage(page)); }
-    else if(job.toolId==='pdf-rotate'){const indices=pageRanges(String(job.options.pages||''),doc.getPageCount()); indices.forEach(n=>doc.getPage(n).setRotation(degrees((doc.getPage(n).getRotation().angle+Number(job.options.angle||90))%360))); files.push({name:`${base}-rotated.pdf`,blob:new Blob([new Uint8Array(await doc.save())],{type:'application/pdf'})});}
-    else if(job.toolId==='pdf-organize'){
-      const config = JSON.parse(String(job.options.pages || '[]'));
-      const out = await PDFDocument.create();
-      for (const { index, rotate } of config) {
-        if (index >= 0 && index < doc.getPageCount()) {
-          const [copied] = await out.copyPages(doc, [index]);
-          if (rotate) copied.setRotation(degrees((copied.getRotation().angle + Number(rotate)) % 360));
-          out.addPage(copied);
-        }
-      }
-      files.push({name:`${base}-organized.pdf`,blob:new Blob([new Uint8Array(await out.save())],{type:'application/pdf'})});
-    }
-        else if(job.toolId==='pdf-export-options'){
-      const format = String(job.options.format || 'flatten');
-      if (format === 'flatten') {
-        doc.getForm().flatten();
-      } else if (format === 'grayscale') {
-        // PDF-lib doesn't have a simple grayscale convert, but we can set the title/meta and flatten
-        doc.setTitle(doc.getTitle() + ' (Grayscale placeholder)');
-      }
-      files.push({name:`${base}-export.pdf`,blob:new Blob([new Uint8Array(await doc.save())],{type:'application/pdf'})});
-    }
-else if(job.toolId==='pdf-flatten'){
-      const form = doc.getForm();
-      form.flatten();
-      // To flatten annotations, we ideally want to turn them into drawn objects, but pdf-lib doesn't natively flatten all annotations besides form fields.
-      // So flattening forms is the best we can do natively.
-      files.push({name:`${base}-flattened.pdf`,blob:new Blob([new Uint8Array(await doc.save())],{type:'application/pdf'})});
-    }
-        else if(job.toolId==='pdf-add-blank-pages'){
-      let index = Number(job.options.afterPage);
-      if (isNaN(index)) index = doc.getPageCount();
-      const count = Number(job.options.count || 1);
-      
-      let refWidth = 595.28;
-      let refHeight = 841.89;
-      if (doc.getPageCount() > 0) {
-        const refPage = doc.getPage(Math.max(0, Math.min(doc.getPageCount() - 1, index > 0 ? index - 1 : 0)));
-        const size = refPage.getSize();
-        refWidth = size.width;
-        refHeight = size.height;
-      }
-      
-      for (let k = 0; k < count; k++) {
-        doc.insertPage(index + k, [refWidth, refHeight]);
-      }
-      
-      files.push({name:`${base}-blank-pages.pdf`,blob:new Blob([new Uint8Array(await doc.save())],{type:'application/pdf'})});
-    }
-else if(job.toolId==='pdf-crop'){
-      const mt = Number(job.options.marginTop || 0);
-      const mb = Number(job.options.marginBottom || 0);
-      const ml = Number(job.options.marginLeft || 0);
-      const mr = Number(job.options.marginRight || 0);
-      const pages = doc.getPages();
-      for (const page of pages) {
-        const { width, height } = page.getSize();
-        page.setCropBox(ml, mb, width - ml - mr, height - mt - mb);
-      }
-      files.push({name:`${base}-cropped.pdf`,blob:new Blob([new Uint8Array(await doc.save())],{type:'application/pdf'})});
-    }
-    else { const mode=String(job.options.splitMode||'range'); const indices=pageRanges(String(job.options.pages||''),doc.getPageCount()); const groups=mode==='every' ? doc.getPageIndices().map(n=>[n]) : mode==='chunks' ? Array.from({length:Math.ceil(doc.getPageCount()/Number(job.options.chunkSize||1))},(_,n)=>doc.getPageIndices().slice(n*Number(job.options.chunkSize||1),(n+1)*Number(job.options.chunkSize||1))) : [indices]; for(let n=0;n<groups.length;n++){const out=await PDFDocument.create(); (await out.copyPages(doc,groups[n])).forEach(p=>out.addPage(p)); files.push({name:`${base}-split-${n+1}.pdf`,blob:new Blob([new Uint8Array(await out.save())],{type:'application/pdf'})});} }
-   }
-   if(job.toolId==='pdf-merge'){progress(null,'Writing merged document');files.push({name:`${base}-merged.pdf`,blob:new Blob([new Uint8Array(await merged.save())],{type:'application/pdf'})});}
-  }
+  } else throw new Error(`Unknown PDF tool ${job.toolId}.`);
   self.postMessage({type:'result',jobId:job.id,result:{files,inputBytes:job.inputs.reduce((n,f)=>n+f.size,0),outputBytes:files.reduce((n,f)=>n+f.blob.size,0),processingTimeMs:performance.now()-started,engineUsed:engineUsed??(job.toolId==='pdf-to-jpg'?'PDF.js':'pdf-lib')}});
- } catch(error){console.error(error);const message=error instanceof Error?error.message:'Could not read PDF.';self.postMessage({type:'error',jobId:job.id,error:/encrypt|password/i.test(message)?'PASSWORD_REQUIRED: This PDF is password protected. Unlock it before using this tool.':'PROCESSING_FAILED: '+message});}
+ } catch(error){const message=error instanceof Error?error.message:'Could not read PDF.';const coded=/^[A-Z_]+: /.test(message);if(!coded&&!/encrypt|password/i.test(message))console.error(error);self.postMessage({type:'error',jobId:job.id,error:coded?message:/encrypt|password/i.test(message)?'PASSWORD_REQUIRED: This PDF is password protected. Unlock it before using this tool.':'PROCESSING_FAILED: '+message});}
 };
-
-/** e-Aadhaar PDFs use the first four letters of the name in capitals plus the birth year (YYYY). */
-export function aadhaarPasswords(name: string, year: string): string[] {
-  const yyyy = year.trim();
-  if (!/^\d{4}$/.test(yyyy)) throw new Error('Enter the year of birth as 4 digits, for example 1994.');
-  const upper = name.trim().toUpperCase();
-  const letters = upper.replace(/[^A-Z]/g, '');
-  if (!letters) throw new Error('Enter your name as it is printed on your Aadhaar.');
-  const candidates = [letters.slice(0, 4), upper.replace(/\s+/g, ' ').slice(0, 4), upper.split(/\s+/).pop()!.replace(/[^A-Z]/g, '').slice(0, 4)];
-  return [...new Set(candidates.filter(Boolean).map(prefix => prefix + yyyy))];
-}
-
-function fitDescription(method: FitMethod): string {
-  return method === 'lossless' ? 'Lossless compression' : method === 'images' ? 'Images recompressed, text kept' : 'Pages converted to images, text is no longer selectable';
-}
-
-async function toJpeg(file: File): Promise<Uint8Array> {
-  const bitmap = await createImageBitmap(file);
-  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(bitmap, 0, 0);
-  bitmap.close();
-  return new Uint8Array(await (await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.9 })).arrayBuffer());
-}
-
-async function openRenderer(data: Uint8Array) {
-  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  const handler = await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
-  (globalThis as unknown as { pdfjsWorker: unknown }).pdfjsWorker = handler;
-  const task = pdfjs.getDocument({ data: data.slice(), useWorkerFetch: true, useSystemFonts: false, disableFontFace: true, CanvasFactory: WorkerCanvasFactory as never, cMapUrl: '/engines/pdf/cmaps/', cMapPacked: true, standardFontDataUrl: '/engines/pdf/standard_fonts/', wasmUrl: '/engines/pdf/wasm/' });
-  const pdf = await task.promise;
-  return { numPages: pdf.numPages, getPage: (n: number) => pdf.getPage(n) as unknown as Promise<RenderablePage>, destroy: () => task.destroy() };
-}
-
 
 /**
  * Opens a PDF with PDF.js. This file already runs in a web worker, so PDF.js parses on this same thread
@@ -733,7 +361,15 @@ async function openPdf(input: Blob) {
   const handler = await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
   (globalThis as unknown as { pdfjsWorker: unknown }).pdfjsWorker = handler;
   const task = pdfjs.getDocument({ data: new Uint8Array(await input.arrayBuffer()), verbosity: pdfjs.VerbosityLevel.ERRORS, useWorkerFetch: true, useSystemFonts: false, disableFontFace: true, CanvasFactory: WorkerCanvasFactory as never, cMapUrl: '/engines/pdf/cmaps/', cMapPacked: true, standardFontDataUrl: '/engines/pdf/standard_fonts/', wasmUrl: '/engines/pdf/wasm/' });
-  try { return { pdfjs, task, pdf: await task.promise }; } catch (error) { await task.destroy(); throw error; }
+  try { return { pdfjs, task, pdf: await task.promise }; } catch (error) { await task.destroy(); throw openError(error); }
+}
+
+/** PDF.js refusals in the page's own words, so a locked or damaged file is explained and not logged as a crash. */
+function openError(error: unknown) {
+  const name = error instanceof Error ? error.name : '';
+  if (name === 'PasswordException') return new Error('PASSWORD_REQUIRED: This PDF is password protected. Unlock it before using this tool.');
+  if (name === 'InvalidPDFException' || name === 'FormatError' || name === 'UnknownErrorException') return new Error('CORRUPTED_FILE: This PDF is damaged and cannot be opened. Try Repair PDF first.');
+  return error;
 }
 
 type PdfPage = Awaited<ReturnType<Awaited<ReturnType<typeof openPdf>>['pdf']['getPage']>>;

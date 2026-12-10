@@ -103,8 +103,6 @@ test('PDF to JPG: a single page, a non-ASCII name and the default resolution', a
 });
 
 test('every slice tool refuses a password-protected PDF with a clear message', async ({ page }) => {
-  // The shared worker error handler logs the PDF.js PasswordException object; its minified class name is all the console shows.
-  allowedErrors = [/password/i, /^error: \w{1,3}$/];
   for (const [slug, button] of [['pdf-to-jpg', 'PDF to JPG'], ['redact', 'Redact PDF'], ['extract-images', 'Extract Images'], ['extract-text', 'Extract PDF Text'], ['to-html', 'PDF to HTML'], ['ocr', 'OCR PDF'], ['compare', 'Compare PDF']]) {
     await open(page, slug, slug === 'compare' ? ['encrypted.pdf', 'one.pdf'] : ['encrypted.pdf']);
     if (slug === 'redact') await expect(page.getByRole('alert')).toContainText('password protected');
@@ -125,6 +123,18 @@ test('every slice tool rejects corrupted, empty and non-PDF files before process
     await open(page, slug, ['sample.txt']);
     await expect(page.getByRole('alert')).toContainText('UNSUPPORTED_FORMAT');
   }
+});
+
+test('a damaged PDF that passes the type check is explained, with a clean console', async ({ page }) => {
+  const cut = { name: 'cut-short.pdf', mimeType: 'application/pdf', buffer: (await readFile(fixture('two.pdf'))).subarray(0, 400) };
+  for (const [slug, button] of [['pdf-to-jpg', 'PDF to JPG'], ['extract-text', 'Extract PDF Text'], ['ocr', 'OCR PDF']]) {
+    await page.goto('/pdf/' + slug);
+    await page.getByLabel('Select files', { exact: true }).setInputFiles(cut);
+    await expect(await failure(page, button)).toContainText('This PDF is damaged and cannot be opened');
+  }
+  await page.goto('/pdf/redact');
+  await page.getByLabel('Select files', { exact: true }).setInputFiles(cut);
+  await expect(page.getByRole('alert')).toContainText('This PDF is damaged and cannot be opened');
 });
 
 test('OCR makes an English image searchable, at 300 DPI page size', async ({ page }) => {
