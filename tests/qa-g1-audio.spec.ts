@@ -20,7 +20,9 @@ let expectedProblems: RegExp[] = [];
 test.setTimeout(300000);
 test.beforeEach(async ({ context, page }) => {
   problems = []; expectedProblems = [];
-  page.setDefaultTimeout(20000);
+  // Fail fast on a missing control, but give page loads room: other builds and browsers share this machine.
+  page.setDefaultTimeout(30000);
+  page.setDefaultNavigationTimeout(120000);
   await context.route('**/*', async route => {
     const r = route.request(); const url = new URL(r.url());
     if (url.protocol === 'http:' || url.protocol === 'https:') { expect(url.origin).toBe(ORIGIN); expect(r.method()).toBe('GET'); expect(r.postData()).toBeNull(); expect(url.search).toBe(''); }
