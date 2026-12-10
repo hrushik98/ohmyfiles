@@ -7,6 +7,7 @@ No engine fetches user files from remote URLs.
 | --- | --- | --- | --- |
 | pdf-lib 1.17.1 | MIT | PDF page manipulation | PDF worker |
 | PDF.js 6.4.299 | Apache-2.0 | PDF rendering | PDF worker, lazy operation |
+| qpdf 12.4.2 (@wasm-zoo/qpdf 0.1.1) | Apache-2.0, with zlib and libjpeg notices | Encryption, decryption, compression, page assembly, metadata removal and repair | PDF worker, lazy operation, about 2.2 MB WebAssembly; license notices served in /engines/qpdf/ |
 | Mediabunny 1.61.3 | MPL-2.0 | Browser codec media conversion | Media worker |
 | FFmpeg core 0.12.10 | GPL-2.0-or-later | Compatibility transcoding | Explicit fallback, about 32 MB per build |
 | fflate | MIT | Batch ZIP output | Lazy-loaded, asynchronous worker compression |

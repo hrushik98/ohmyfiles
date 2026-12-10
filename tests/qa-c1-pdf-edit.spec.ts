@@ -13,6 +13,8 @@ const mimeTypes: Record<string, string> = { '.pdf': 'application/pdf', '.jpg': '
 
 let problems: string[] = [];
 let expected: string[] = [];
+// Console errors raised inside the PDF worker, kept apart so a test can wait for one it knows is coming.
+let workerErrors: string[] = [];
 test.beforeEach(async ({ context, page }) => {
   await context.route('**/*', async route => {
     const request = route.request();
@@ -27,7 +29,12 @@ test.beforeEach(async ({ context, page }) => {
   });
   problems = [];
   expected = [];
-  page.on('console', message => { if (message.type() === 'error' || message.type() === 'warning') problems.push(message.text()); });
+  workerErrors = [];
+  page.on('console', message => {
+    if (message.type() !== 'error' && message.type() !== 'warning') return;
+    problems.push(message.text());
+    if (message.type() === 'error' && /\/pdf\.worker-[^/]*\.js$/.test(message.location().url)) workerErrors.push(message.text());
+  });
   page.on('pageerror', error => problems.push(error.message));
 });
 test.afterEach(() => {
@@ -131,7 +138,8 @@ test('merge asks for a second file, and reports a password-protected PDF clearly
   await fails(page, 'Merge PDF', 'Select at least two PDFs to merge.');
   // Make a protected PDF with the Protect PDF tool, then merge it.
   await open(page, 'pdf/protect', ['two.pdf']);
-  await page.getByLabel('Password').fill('secret-123');
+  await page.getByRole('textbox', { name: 'Password', exact: true }).fill('secret-123');
+  await page.getByRole('textbox', { name: 'Confirm password', exact: true }).fill('secret-123');
   await run(page, 'Protect PDF');
   const locked = await only(page);
   await open(page, 'pdf/merge', ['one.pdf', { name: 'locked.pdf', mimeType: 'application/pdf', buffer: locked.bytes }]);
@@ -556,9 +564,11 @@ test('empty, corrupted and truncated PDFs show a clear message and leave the pag
   }
   const whole = await readFile(fixture('two.pdf'));
   await open(page, 'pdf/rotate', [{ name: 'cut-short.pdf', mimeType: 'application/pdf', buffer: whole.subarray(0, 400) }]);
-  // The selected-file thumbnail (PDF.js, owned by c3-pdf-read) also warns about the damaged file.
-  expected.push('Failed to parse', 'Invalid object ref', 'Trying to parse invalid object', 'Indexing all PDF objects', 'K_');
-  await fails(page, 'Rotate PDF', 'PROCESSING_FAILED');
+  // The selected-file thumbnail (a pdf-to-jpg preview job, owned by c3-pdf-read) fails on the damaged file, and the
+  // worker logs the PDF.js exception by its minified class name. Wait for that error and allow it, whatever its name.
+  await expect.poll(() => workerErrors.length).toBeGreaterThan(0);
+  expected.push(...workerErrors, 'Indexing all PDF objects', 'Failed to parse', 'Invalid object ref', 'Trying to parse invalid object');
+  await fails(page, 'Rotate PDF', 'couldn’t process this file');
   await page.getByRole('button', { name: 'Clear files' }).click();
   await page.getByLabel('Select files', { exact: true }).setInputFiles(fixture('two.pdf'));
   await run(page, 'Rotate PDF');

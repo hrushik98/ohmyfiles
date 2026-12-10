@@ -9,5 +9,12 @@ export const TOOL_DEFAULTS: Record<string, Record<string, string | number | bool
   'pdf-annotate': { type: 'text', text: '', image: '', pages: '', x: 50, y: 50, size: 14, imageWidth: 150 },
   'pdf-headers-footers': { headerText: '', footerText: 'Page {n} of {total}', align: 'center', fontSize: 10 },
   'pdf-export-options': { exportMode: 'flatten' },
+  'pdf-protect': { password: '', confirmPassword: '' },
+  'pdf-unlock': { password: '' },
+  'pdf-compress': { level: 'balanced' },
+  'pdf-metadata': { action: 'view' },
+  'pdf-organize': { pages: '' },
+  'pdf-page-numbers': { position: 'bottom-center', format: 'Page {n} of {total}', size: 12 },
+  'pdf-watermark': { watermarkText: 'CONFIDENTIAL', opacity: 30, angle: 45 },
 };
 export const toolDefaults = (id: string) => TOOL_DEFAULTS[id] ?? {};

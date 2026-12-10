@@ -788,7 +788,7 @@
     "category": "pdf",
     "name": "Unlock PDF",
     "shortDescription": "Remove password protection from a PDF.",
-    "longDescription": "Decrypt a PDF locally in your browser. You must know the password to remove it.",
+    "longDescription": "Decrypt a PDF locally in your browser. You must know the password to remove it. PDFs that open without a password but block printing, copying or editing are unlocked with no password at all.",
     "acceptedMimeTypes": [
       "application/pdf"
     ],
@@ -913,7 +913,7 @@
     "faqs": [
       [
         "Why did my file get larger?",
-        "Some already-compressed PDFs may grow slightly during structural optimization. We will show you the exact size before you download."
+        "It will not. If the PDF is already as compact as qpdf can make it, you get your original file back unchanged and the result says so."
       ]
     ]
   },
@@ -1628,7 +1628,7 @@
     "category": "pdf",
     "name": "View PDF Metadata",
     "shortDescription": "View or strip PDF metadata.",
-    "longDescription": "Inspect the author, creation date, and other metadata embedded in your PDF files.",
+    "longDescription": "Inspect the title, author, dates, software names and XMP metadata embedded in a PDF, or download a copy with all of it removed.",
     "acceptedMimeTypes": [
       "application/pdf"
     ],
@@ -1637,10 +1637,12 @@
     ],
     "supportsMultipleFiles": false,
     "outputMimeTypes": [
-      "text/plain"
+      "text/plain",
+      "application/pdf"
     ],
     "outputExtensions": [
-      ".txt"
+      ".txt",
+      ".pdf"
     ],
     "engine": "qpdf",
     "workerRequired": true,
@@ -1651,7 +1653,8 @@
     "formats": "PDF",
     "instructions": [
       "Select a PDF.",
-      "View its metadata."
+      "Choose View to read its metadata, or Remove to get a clean copy.",
+      "Download the report or the cleaned PDF."
     ],
     "faqs": [
       [
@@ -1720,8 +1723,8 @@
     "slug": "pdf/organize",
     "category": "pdf",
     "name": "Organize PDF",
-    "shortDescription": "Reorder, delete, and duplicate PDF pages.",
-    "longDescription": "Organize your PDF files visually. Reorder pages, remove unwanted ones, or duplicate them.",
+    "shortDescription": "Reorder, rotate, delete, and duplicate PDF pages.",
+    "longDescription": "Organize your PDF files visually. Reorder pages, turn them, remove unwanted ones, or duplicate them.",
     "acceptedMimeTypes": [
       "application/pdf"
     ],
@@ -1745,7 +1748,7 @@
     "formats": "PDF",
     "instructions": [
       "Select a PDF.",
-      "Use the grid to reorganize pages.",
+      "Move, turn, copy or remove pages in the grid.",
       "Save the organized document."
     ],
     "faqs": [

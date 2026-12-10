@@ -1,93 +1,47 @@
-import { createBrowserQpdfRunner } from 'qpdf-run';
-import { PDFDocument, degrees } from 'pdf-lib';
+import { loadQpdf } from '../processing/qpdf';
+import { compress, metadata, organize, protect, repair, unlock, unlockAadhaar, type QpdfToolOutput } from '../processing/qpdf-tools';
+import { addPageNumbers, addWatermark } from '../processing/pdf-stamp';
+import { PDFDocument } from 'pdf-lib';
 import { WorkerCanvasFactory } from './pdf-render';
 import { PDF_EDIT_TOOLS, runPdfEditTool } from './pdf-edit';
 import type { OutputFile, WorkerRequest } from '../processing/types';
+/** Tools whose whole job runs in the qpdf branch (page numbers and watermark draw with pdf-lib, the rest use qpdf). */
+const QPDF_TOOLS = new Set(['pdf-protect', 'pdf-unlock', 'pdf-unlock-aadhaar', 'pdf-compress', 'pdf-repair', 'pdf-organize', 'pdf-metadata', 'pdf-page-numbers', 'pdf-watermark']);
+/** pdf-lib refuses every encrypted PDF, including ones that open without a password but restrict editing. */
+function encryptedHint(error: unknown): never {
+  if (error instanceof Error && /encrypted/i.test(error.message) && !/^[A-Z_]+: /.test(error.message)) throw new Error('PASSWORD_REQUIRED: This PDF is password protected or has editing restrictions. Remove them with Unlock PDF first (no password is needed for restrictions only).');
+  throw error;
+}
 self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
  const {job} = data; const started=performance.now(); const files:OutputFile[]=[]; let engineUsed:string|undefined;
  const progress=(n:number|null,stage:string)=>self.postMessage({type:'progress',jobId:job.id,value:{progress:n,stage}});
  try {
   const base=job.inputs[0].name.replace(/\.[^.]+$/,'');
   
-  if (PDF_EDIT_TOOLS.has(job.toolId)) {
+  if (QPDF_TOOLS.has(job.toolId)) {
+    const input = new Uint8Array(await job.inputs[0].arrayBuffer());
+    let output: QpdfToolOutput;
+    if (job.toolId === 'pdf-page-numbers' || job.toolId === 'pdf-watermark') {
+      progress(null, job.toolId === 'pdf-watermark' ? 'Adding the watermark' : 'Numbering pages');
+      const bytes = await (job.toolId === 'pdf-watermark' ? addWatermark : addPageNumbers)(input, job.options).catch(encryptedHint);
+      output = { name: `${base}-${job.toolId === 'pdf-watermark' ? 'watermarked' : 'numbered'}.pdf`, bytes, mimeType: 'application/pdf' };
+    } else {
+      progress(null, 'Loading the PDF engine');
+      const qpdf = await loadQpdf();
+      progress(null, 'Working on your PDF');
+      const tool = { 'pdf-protect': protect, 'pdf-unlock': unlock, 'pdf-unlock-aadhaar': unlockAadhaar, 'pdf-compress': compress, 'pdf-repair': repair, 'pdf-organize': organize, 'pdf-metadata': metadata }[job.toolId]!;
+      output = await tool(qpdf, input, base, job.options);
+    }
+    files.push({ name: output.name, blob: new Blob([new Uint8Array(output.bytes)], { type: output.mimeType }) });
+    self.postMessage({ type: 'result', jobId: job.id, result: { files, inputBytes: job.inputs[0].size, outputBytes: output.bytes.length, processingTimeMs: performance.now() - started, engineUsed: [job.toolId === 'pdf-page-numbers' || job.toolId === 'pdf-watermark' ? 'pdf-lib' : 'qpdf', output.note].filter(Boolean).join(' · ') } });
+    return;
+  }
+  else if (PDF_EDIT_TOOLS.has(job.toolId)) {
     const edited = await runPdfEditTool(job, progress);
     files.push(...edited.files);
     engineUsed = edited.engineUsed;
   }
-  else if (['pdf-protect', 'pdf-unlock', 'pdf-unlock-aadhaar', 'pdf-compress', 'pdf-repair'].includes(job.toolId)) {
-    progress(null, 'Loading QPDF engine');
-    const runner = await createBrowserQpdfRunner({
-      workerUrl: '/engines/qpdf/worker.js',
-      qpdfJsUrl: '/engines/qpdf/qpdf.js',
-      wasmUrl: '/engines/qpdf/qpdf.wasm'
-    });
-    
-    try {
-      for (let i = 0; i < job.inputs.length; i++) {
-        progress(i / job.inputs.length, `Processing document ${i + 1} of ${job.inputs.length}`);
-        const inputName = `input-${i}.pdf`;
-        const outputName = `output-${i}.pdf`;
-        let args: string[] = [];
-        const password = String(job.options.password || '');
-        
-        if (job.toolId === 'pdf-protect') {
-          if (!password) throw new Error('A password is required.');
-          args = ['--encrypt', password, password, '256', '--', inputName, outputName];
-        } else if (job.toolId === 'pdf-unlock') {
-          if (!password) throw new Error('A password is required.');
-          args = ['--password=' + password, '--decrypt', inputName, outputName];
-        } else if (job.toolId === 'pdf-compress') {
-          const level = job.options.level || 'balanced';
-          args = ['--linearize', '--stream-data=compress'];
-          if (level === 'strong') args.push('--recompress-flate');
-          args.push(inputName, outputName);
-        } else if (job.toolId === 'pdf-repair') {
-          args = ['--qdf', inputName, outputName];
-        }
-        
-        let outputBytes: Uint8Array | ArrayBuffer;
-        if (job.toolId === 'pdf-unlock-aadhaar') {
-          const input = await job.inputs[i].arrayBuffer();
-          let opened: Uint8Array | ArrayBuffer | null = null;
-          for (const candidate of aadhaarPasswords(String(job.options.aadhaarName || ''), String(job.options.birthYear || ''))) {
-            try { opened = await runner.runOne({ input: input.slice(0), inputName, outputName, args: ['--password=' + candidate, '--decrypt', inputName, outputName] }); break; } catch { /* try the next likely password */ }
-          }
-          if (!opened) throw new Error('This name and year of birth did not open the PDF. Check that the name matches your Aadhaar exactly, including spelling, and that the year is right.');
-          outputBytes = opened;
-        } else {
-          outputBytes = await runner.runOne({
-            input: await job.inputs[i].arrayBuffer(),
-            inputName,
-            outputName,
-            args
-          });
-        }
-        
-        let finalName = `${base}-${job.toolId.split('-')[1]}.pdf`;
-        if (job.inputs.length > 1) finalName = `${job.inputs[i].name.replace(/\.[^.]+$/, '')}-${job.toolId.split('-')[1]}.pdf`;
-        
-        files.push({ name: finalName, blob: new Blob([new Uint8Array(outputBytes)], { type: 'application/pdf' }) });
-      }
-      self.postMessage({
-        type: 'result',
-        jobId: job.id,
-        result: {
-          files,
-          inputBytes: job.inputs.reduce((n, f) => n + f.size, 0),
-          outputBytes: files.reduce((n, f) => n + f.blob.size, 0),
-          processingTimeMs: performance.now() - started,
-          engineUsed: 'qpdf'
-        }
-      });
-      return;
-    } finally {
-      await runner.destroy();
-    }
-  }
-
-  
-  
-  else if (job.toolId === 'pdf-extract-text' || job.toolId === 'pdf-to-html') {
+    else if (job.toolId === 'pdf-extract-text' || job.toolId === 'pdf-to-html') {
     progress(null, 'Loading PDF renderer');
     const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
     const handler = await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
@@ -279,88 +233,6 @@ else if (job.toolId === 'pdf-compare-render') {
 
   
   
-  else if (job.toolId === 'pdf-page-numbers' || job.toolId === 'pdf-watermark') {
-    const { rgb, degrees, StandardFonts } = await import('pdf-lib');
-    const doc = await PDFDocument.load(await job.inputs[0].arrayBuffer());
-    const font = await doc.embedFont(StandardFonts.Helvetica);
-    const pages = doc.getPages();
-    
-    for (let i = 0; i < pages.length; i++) {
-      const page = pages[i];
-      const { width, height } = page.getSize();
-      
-      if (job.toolId === 'pdf-page-numbers') {
-        const format = String(job.options.format || 'Page {n} of {total}');
-        const text = format.replace('{n}', String(i + 1)).replace('{total}', String(pages.length));
-        const pos = String(job.options.position || 'bottom-center');
-        const fontSize = Number(job.options.size || 12);
-        let x = width / 2 - font.widthOfTextAtSize(text, 12) / 2;
-        let y = 30;
-        if (pos === 'bottom-right') { x = width - 50 - font.widthOfTextAtSize(text, 12); y = 30; }
-        else if (pos === 'top-center') { y = height - 30; }
-        else if (pos === 'top-right') { x = width - 50 - font.widthOfTextAtSize(text, 12); y = height - 30; }
-        page.drawText(text, { x, y, size: fontSize, font, color: rgb(0, 0, 0) });
-      } 
-      else if (job.toolId === 'pdf-watermark') {
-        const text = String(job.options.watermarkText || 'CONFIDENTIAL');
-        const opacity = Number(job.options.opacity || 50) / 100;
-        const angle = Number(job.options.angle || 45);
-        const size = 60;
-        const textWidth = font.widthOfTextAtSize(text, size);
-        page.drawText(text, {
-          x: width / 2 - textWidth / 2,
-          y: height / 2,
-          size,
-          font,
-          color: rgb(0.5, 0.5, 0.5),
-          opacity,
-          rotate: degrees(angle)
-        });
-      }
-    }
-
-    files.push({ name: base + '-modified.pdf', blob: new Blob([new Uint8Array(await doc.save())], { type: 'application/pdf' }) });
-    self.postMessage({
-      type: 'result',
-      jobId: job.id,
-      result: {
-        files,
-        inputBytes: job.inputs[0].size,
-        outputBytes: files[0].blob.size,
-        processingTimeMs: performance.now() - started,
-        engineUsed: 'pdf-lib'
-      }
-    });
-    return;
-  }
-
-  else if (job.toolId === 'pdf-metadata') {
-    const doc = await PDFDocument.load(await job.inputs[0].arrayBuffer());
-    const metadata = {
-      title: doc.getTitle(),
-      author: doc.getAuthor(),
-      subject: doc.getSubject(),
-      creator: doc.getCreator(),
-      keywords: doc.getKeywords(),
-      producer: doc.getProducer(),
-      creationDate: doc.getCreationDate()?.toISOString(),
-      modificationDate: doc.getModificationDate()?.toISOString()
-    };
-    const text = JSON.stringify(metadata, null, 2);
-    files.push({ name: base + '-metadata.txt', blob: new Blob([text], { type: 'text/plain' }) });
-    self.postMessage({
-      type: 'result',
-      jobId: job.id,
-      result: {
-        files,
-        inputBytes: job.inputs[0].size,
-        outputBytes: files[0].blob.size,
-        processingTimeMs: performance.now() - started,
-        engineUsed: 'pdf-lib'
-      }
-    });
-    return;
-  }
   else if(job.toolId==='pdf-to-jpg' || job.toolId==='pdf-redact' || job.toolId==='pdf-extract-images') {
    progress(null,'Loading PDF renderer');
    const pdfjs=await import('pdfjs-dist/legacy/build/pdf.mjs');
@@ -431,36 +303,8 @@ else if (job.toolId === 'pdf-compare-render') {
       }
     }
    } finally { await task.destroy(); }
-  } else {
-   for(let i=0;i<job.inputs.length;i++) {
-    progress(i/job.inputs.length,`Reading document ${i+1} of ${job.inputs.length}`);
-    const doc=await PDFDocument.load(await job.inputs[i].arrayBuffer());
-        if(job.toolId==='pdf-organize'){
-      const config = JSON.parse(String(job.options.pages || '[]'));
-      const out = await PDFDocument.create();
-      for (const { index, rotate } of config) {
-        if (index >= 0 && index < doc.getPageCount()) {
-          const [copied] = await out.copyPages(doc, [index]);
-          if (rotate) copied.setRotation(degrees((copied.getRotation().angle + Number(rotate)) % 360));
-          out.addPage(copied);
-        }
-      }
-      files.push({name:`${base}-organized.pdf`,blob:new Blob([new Uint8Array(await out.save())],{type:'application/pdf'})});
-    }
-    else throw new Error(`Unknown PDF tool ${job.toolId}.`);
-   }
-  }
+  } else throw new Error(`Unknown PDF tool ${job.toolId}.`);
   self.postMessage({type:'result',jobId:job.id,result:{files,inputBytes:job.inputs.reduce((n,f)=>n+f.size,0),outputBytes:files.reduce((n,f)=>n+f.blob.size,0),processingTimeMs:performance.now()-started,engineUsed:engineUsed??(job.toolId==='pdf-to-jpg'?'PDF.js':'pdf-lib')}});
- } catch(error){console.error(error);const message=error instanceof Error?error.message:'Could not read PDF.';self.postMessage({type:'error',jobId:job.id,error:/encrypt|password/i.test(message)?'PASSWORD_REQUIRED: This PDF is password protected. Unlock it before using this tool.':'PROCESSING_FAILED: '+message});}
+ } catch(error){const message=error instanceof Error?error.message:'Could not read PDF.';const coded=/^[A-Z_]+: /.test(message);if(!coded&&!/encrypt|password/i.test(message))console.error(error);self.postMessage({type:'error',jobId:job.id,error:coded?message:/encrypt|password/i.test(message)?'PASSWORD_REQUIRED: This PDF is password protected. Unlock it before using this tool.':'PROCESSING_FAILED: '+message});}
 };
 
-/** e-Aadhaar PDFs use the first four letters of the name in capitals plus the birth year (YYYY). */
-export function aadhaarPasswords(name: string, year: string): string[] {
-  const yyyy = year.trim();
-  if (!/^\d{4}$/.test(yyyy)) throw new Error('Enter the year of birth as 4 digits, for example 1994.');
-  const upper = name.trim().toUpperCase();
-  const letters = upper.replace(/[^A-Z]/g, '');
-  if (!letters) throw new Error('Enter your name as it is printed on your Aadhaar.');
-  const candidates = [letters.slice(0, 4), upper.replace(/\s+/g, ' ').slice(0, 4), upper.split(/\s+/).pop()!.replace(/[^A-Z]/g, '').slice(0, 4)];
-  return [...new Set(candidates.filter(Boolean).map(prefix => prefix + yyyy))];
-}

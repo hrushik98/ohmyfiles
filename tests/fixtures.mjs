@@ -230,6 +230,7 @@ const expected = [
   'sample.txt', 'sample.xlsx', 'sample.zip', 'scan-lossless.pdf', 'scan-lossless.png', 'scan.jpg', 'scan.pdf', 'two.pdf', '私密-image.png',
   'form.pdf', 'rotated.pdf', 'long.pdf', 'photo-exif6.jpg', 'transparent.png', 'photo.webp', 'photo.avif', 'signature.png',
 ];
+expected.push(...await (await import('./fixtures-qpdf.mjs')).writeQpdfFixtures(dir));
 for (const name of expected) {
   const file = await import('node:fs/promises').then(({ stat }) => stat(`${dir}/${name}`));
   if (!file.size && name !== 'empty.pdf') throw new Error(`Fixture ${name} was generated empty.`);

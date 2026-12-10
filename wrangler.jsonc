@@ -6,9 +6,9 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    // Matches server.mjs: /pdf serves dist/pdf/index.html and unknown paths fall back to the app shell.
+    // Matches server.mjs: /pdf serves dist/pdf/index.html and unknown paths get dist/404.html with a 404 status.
     "html_handling": "drop-trailing-slash",
-    "not_found_handling": "single-page-application",
+    "not_found_handling": "404-page",
     // The Worker only runs for the Jev proxy and engine files (some of which live in R2).
     // Everything else is served directly by the asset layer with the rules in public/_headers.
     "run_worker_first": ["/api/*", "/engines/*", "/share-target"]

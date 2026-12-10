@@ -15,7 +15,7 @@ export async function openRenderer(data: Uint8Array): Promise<PdfRenderer> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const handler = await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
   (globalThis as unknown as { pdfjsWorker: unknown }).pdfjsWorker = handler;
-  const task = pdfjs.getDocument({ data: data.slice(), useWorkerFetch: true, useSystemFonts: false, disableFontFace: true, CanvasFactory: WorkerCanvasFactory as never, cMapUrl: '/engines/pdf/cmaps/', cMapPacked: true, standardFontDataUrl: '/engines/pdf/standard_fonts/', wasmUrl: '/engines/pdf/wasm/' });
+  const task = pdfjs.getDocument({ data: data.slice(), useWorkerFetch: true, useSystemFonts: false, disableFontFace: true, CanvasFactory: WorkerCanvasFactory as never, cMapUrl: '/engines/pdf/cmaps/', cMapPacked: true, standardFontDataUrl: '/engines/pdf/standard_fonts/', wasmUrl: '/engines/pdf/wasm/', verbosity: pdfjs.VerbosityLevel.ERRORS });
   const pdf = await task.promise;
   return { numPages: pdf.numPages, getPage: (n: number) => pdf.getPage(n) as unknown as Promise<RenderablePage>, destroy: () => task.destroy() };
 }

@@ -50,11 +50,13 @@ const server = createServer(async (req, res) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); res.end(); return; }
   const relative = normalize(decodeURIComponent(url.pathname)).replace(/^([/\\]|\.\.(?:[/\\]|$))+/g, '');
   let file = join(root, relative || 'index.html');
-  try { if ((await stat(file)).isDirectory()) file = join(file, 'index.html'); }
-  catch { file = join(root, 'index.html'); }
+  // Every real page is prerendered, so a path with no file is a true 404. It gets the app shell with a 404 status.
+  let status = 200;
+  try { if ((await stat(file)).isDirectory()) file = join(file, 'index.html'); await stat(file); }
+  catch { file = join(root, '404.html'); status = 404; }
   try {
     const contents = await readFile(file);
-    res.writeHead(200, { 'Content-Type': mime[extname(file)] || 'application/octet-stream', 'Cache-Control': file.endsWith('sw.js') ? 'no-cache' : 'public, max-age=3600' });
+    res.writeHead(status, { 'Content-Type': mime[extname(file)] || 'application/octet-stream', 'Cache-Control': file.endsWith('sw.js') || status === 404 ? 'no-cache' : 'public, max-age=3600' });
     if (req.method === 'HEAD') res.end(); else res.end(contents);
   } catch {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Not found');
