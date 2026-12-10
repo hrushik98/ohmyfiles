@@ -1,6 +1,7 @@
 import { createCanvas } from '@napi-rs/canvas';
 import { zipSync, strToU8, unzipSync } from 'fflate';
-import { PDFDocument, StandardFonts } from 'pdf-lib';
+import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFRawStream, PDFString, StandardFonts, degrees } from 'pdf-lib';
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
@@ -132,6 +133,153 @@ execFileSync('ffmpeg', [
   const scan = await pdf.embedPng(await readFile(`${dir}/scan-lossless.png`));
   pdf.addPage([595.28, 841.89]).drawImage(scan, { x: 0, y: 0, width: 595.28, height: 841.89 });
   await writeFile(`${dir}/scan-lossless.pdf`, await pdf.save());
+}
+
+// c3-pdf-read fixtures: OCR scans, a PDF holding several kinds of embedded image, mixed page shapes, a compare pair and an encrypted PDF.
+{
+  const textImage = (lines, width = 1400, height = 120 + lines.length * 110) => {
+    const canvas = createCanvas(width, height);
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, width, height);
+    context.fillStyle = '#111111';
+    context.font = 'bold 72px Arial';
+    lines.forEach((line, index) => context.fillText(line, 60, 130 + index * 110));
+    return canvas.toBuffer('image/png');
+  };
+  await writeFile(`${dir}/ocr-text.png`, textImage(['INVOICE NUMBER 4821', 'Thank you for your order']));
+  await writeFile(`${dir}/ocr-french.png`, textImage(['Le château est très élégant', 'Où est la forêt?']));
+  await writeFile(`${dir}/ocr-spanish.png`, textImage(['El niño come piña', 'Mañana será otro día']));
+  {
+    const { loadImage } = await import('@napi-rs/canvas');
+    const upright = await loadImage(textImage(['WEBP RECEIPT 77']));
+    const webp = createCanvas(upright.width, upright.height);
+    webp.getContext('2d').drawImage(upright, 0, 0);
+    await writeFile(`${dir}/ocr-text.webp`, webp.toBuffer('image/webp'));
+    // A phone photo stored sideways with EXIF orientation 6 (turn 90 degrees clockwise to view).
+    const display = await loadImage(textImage(['PHONE PHOTO 3150']));
+    const stored = createCanvas(display.height, display.width);
+    const storedContext = stored.getContext('2d');
+    storedContext.translate(0, display.width);
+    storedContext.rotate(-Math.PI / 2);
+    storedContext.drawImage(display, 0, 0);
+    const jpeg = stored.toBuffer('image/jpeg', 92);
+    const tiff = Buffer.from([0x49, 0x49, 0x2a, 0x00, 0x08, 0x00, 0x00, 0x00, 0x01, 0x00, 0x12, 0x01, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
+    const exif = Buffer.concat([Buffer.from([0xff, 0xe1]), Buffer.from([0, 2 + 6 + tiff.length]), Buffer.from('Exif\0\0', 'latin1'), tiff]);
+    await writeFile(`${dir}/ocr-photo-rotated.jpg`, Buffer.concat([jpeg.subarray(0, 2), exif, jpeg.subarray(2)]));
+  }
+  // An image-only scan: two pages, no selectable text at all.
+  const scan = await PDFDocument.create();
+  for (const lines of [['FIRST SCANNED PAGE', 'Total due 1250'], ['SECOND SCANNED PAGE', 'Signed and dated']]) {
+    const image = await scan.embedPng(textImage(lines, 1240, 1754));
+    scan.addPage([595.28, 841.89]).drawImage(image, { x: 0, y: 0, width: 595.28, height: 841.89 });
+  }
+  await writeFile(`${dir}/ocr-scan.pdf`, await scan.save());
+
+  // Several kinds of embedded image: an RGB JPEG used on two pages, a PNG with transparency and a grayscale PNG.
+  const photoCanvas = createCanvas(320, 200);
+  const photoContext = photoCanvas.getContext('2d');
+  const gradient = photoContext.createLinearGradient(0, 0, 320, 200);
+  gradient.addColorStop(0, '#d9482b');
+  gradient.addColorStop(1, '#2b6fd9');
+  photoContext.fillStyle = gradient;
+  photoContext.fillRect(0, 0, 320, 200);
+  const photo = photoCanvas.toBuffer('image/jpeg', 90);
+  await writeFile(`${dir}/embedded-photo.jpg`, photo);
+  const alphaCanvas = createCanvas(96, 64);
+  const alphaContext = alphaCanvas.getContext('2d');
+  alphaContext.fillStyle = 'rgba(30, 160, 60, 1)';
+  alphaContext.beginPath();
+  alphaContext.arc(48, 32, 28, 0, Math.PI * 2);
+  alphaContext.fill();
+  await writeFile(`${dir}/embedded-alpha.png`, alphaCanvas.toBuffer('image/png'));
+  execFileSync('ffmpeg', [
+    '-hide_banner', '-loglevel', 'error',
+    '-f', 'lavfi', '-i', 'testsrc2=size=120x80:rate=1', '-frames:v', '1', '-pix_fmt', 'gray', '-y', `${dir}/embedded-gray.png`,
+  ]);
+  const images = await PDFDocument.create();
+  const jpg = await images.embedJpg(photo);
+  const alpha = await images.embedPng(await readFile(`${dir}/embedded-alpha.png`));
+  const gray = await images.embedPng(await readFile(`${dir}/embedded-gray.png`));
+  const first = images.addPage([595.28, 841.89]);
+  first.drawImage(jpg, { x: 40, y: 560, width: 320, height: 200 });
+  first.drawImage(alpha, { x: 400, y: 600, width: 96, height: 64 });
+  first.drawImage(gray, { x: 40, y: 400, width: 120, height: 80 });
+  const second = images.addPage([841.89, 595.28]);
+  second.drawImage(jpg, { x: 40, y: 300, width: 160, height: 100 });
+  images.addPage([595.28, 841.89]).drawText('A page with text and no images', { x: 40, y: 700, size: 14 });
+  await writeFile(`${dir}/images.pdf`, await images.save());
+
+  // Portrait, landscape and a page with /Rotate 90, with several lines of text, accents included.
+  const mixed = await PDFDocument.create();
+  const font = await mixed.embedFont(StandardFonts.Helvetica);
+  const portrait = mixed.addPage([595.28, 841.89]);
+  portrait.drawText('Line one of the portrait page\nLine two has café and naïve\nLine three ends here', { x: 50, y: 780, size: 16, font, lineHeight: 24 });
+  mixed.addPage([841.89, 595.28]).drawText('LANDSCAPE PAGE TEXT', { x: 50, y: 520, size: 16, font });
+  const rotated = mixed.addPage([595.28, 841.89]);
+  rotated.drawText('ROTATED PAGE TEXT', { x: 50, y: 780, size: 16, font });
+  rotated.setRotation(degrees(90));
+  const mixedBytes = await mixed.save();
+  await writeFile(`${dir}/mixed.pdf`, mixedBytes);
+  await writeFile(`${dir}/résumé ünïcode.pdf`, mixedBytes);
+
+  // Two versions of a document: page 1 changes one word, page 2 is the same, B has an extra page.
+  for (const [name, word, extra] of [['compare-a', 'approved', false], ['compare-b', 'rejected', true]]) {
+    const doc = await PDFDocument.create();
+    const helvetica = await doc.embedFont(StandardFonts.Helvetica);
+    doc.addPage([595.28, 841.89]).drawText(`The budget was ${word} on Monday`, { x: 50, y: 700, size: 24, font: helvetica });
+    doc.addPage([595.28, 841.89]).drawText('This page is identical', { x: 50, y: 700, size: 24, font: helvetica });
+    if (extra) doc.addPage([595.28, 841.89]).drawText('Appendix only in B', { x: 50, y: 700, size: 24, font: helvetica });
+    await writeFile(`${dir}/${name}.pdf`, await doc.save());
+  }
+
+  // RC4 128-bit (standard security handler revision 3) with user password "secret".
+  const rc4 = (key, data) => {
+    const s = Array.from({ length: 256 }, (_, i) => i);
+    for (let i = 0, j = 0; i < 256; i += 1) { j = (j + s[i] + key[i % key.length]) & 255; [s[i], s[j]] = [s[j], s[i]]; }
+    const out = new Uint8Array(data.length);
+    for (let n = 0, i = 0, j = 0; n < data.length; n += 1) { i = (i + 1) & 255; j = (j + s[i]) & 255; [s[i], s[j]] = [s[j], s[i]]; out[n] = data[n] ^ s[(s[i] + s[j]) & 255]; }
+    return out;
+  };
+  const md5 = (...parts) => createHash('md5').update(Buffer.concat(parts.map(part => Buffer.from(part)))).digest();
+  const pad = Buffer.from('28BF4E5E4E758A4164004E56FFFA01082E2E00B6D0683E802F0CA9FE6453697A', 'hex');
+  const padded = password => Buffer.concat([Buffer.from(password, 'latin1'), pad]).subarray(0, 32);
+  const id = createHash('md5').update('ohmyfiles-encrypted-fixture').digest();
+  const permissions = -4;
+  const permissionBytes = Buffer.alloc(4);
+  permissionBytes.writeInt32LE(permissions);
+  let ownerKey = md5(padded('owner-secret'));
+  for (let i = 0; i < 50; i += 1) ownerKey = md5(ownerKey);
+  let owner = Buffer.from(padded('secret'));
+  for (let i = 0; i < 20; i += 1) owner = Buffer.from(rc4(ownerKey.map(byte => byte ^ i), owner));
+  let fileKey = md5(padded('secret'), owner, permissionBytes, id);
+  for (let i = 0; i < 50; i += 1) fileKey = md5(fileKey);
+  let user = md5(pad, id);
+  for (let i = 0; i < 20; i += 1) user = Buffer.from(rc4(fileKey.map(byte => byte ^ i), user));
+  user = Buffer.concat([user, Buffer.alloc(16)]);
+  const plain = await PDFDocument.create();
+  plain.addPage([300, 200]).drawText('ENCRYPTED_FIXTURE', { x: 30, y: 100, size: 12 });
+  const locked = await PDFDocument.load(await plain.save({ useObjectStreams: false }));
+  for (const [ref, object] of locked.context.enumerateIndirectObjects()) {
+    const objectKey = md5(fileKey, Buffer.from([ref.objectNumber & 255, (ref.objectNumber >> 8) & 255, (ref.objectNumber >> 16) & 255, ref.generationNumber & 255, (ref.generationNumber >> 8) & 255])).subarray(0, 16);
+    const encryptValue = value => {
+      if (value instanceof PDFString || value instanceof PDFHexString) return PDFHexString.of(Buffer.from(rc4(objectKey, value.asBytes())).toString('hex'));
+      if (value instanceof PDFDict) { for (const [key, inner] of value.entries()) value.set(key, encryptValue(inner)); return value; }
+      if (value instanceof PDFArray) { for (let i = 0; i < value.size(); i += 1) value.set(i, encryptValue(value.get(i))); return value; }
+      return value;
+    };
+    if (object instanceof PDFRawStream) { object.contents = rc4(objectKey, object.contents); encryptValue(object.dict); } else encryptValue(object);
+  }
+  locked.context.trailerInfo.Encrypt = locked.context.register(locked.context.obj({
+    Filter: 'Standard', V: 2, R: 3, Length: 128, P: permissions,
+    O: PDFHexString.of(owner.toString('hex')), U: PDFHexString.of(user.toString('hex')),
+  }));
+  locked.context.trailerInfo.ID = locked.context.obj([PDFHexString.of(id.toString('hex')), PDFHexString.of(id.toString('hex'))]);
+  await writeFile(`${dir}/encrypted.pdf`, await locked.save({ useObjectStreams: false, updateFieldAppearances: false }));
+
+  for (const name of ['ocr-text.png', 'ocr-french.png', 'ocr-spanish.png', 'ocr-text.webp', 'ocr-photo-rotated.jpg', 'ocr-scan.pdf', 'embedded-photo.jpg', 'embedded-alpha.png', 'embedded-gray.png', 'images.pdf', 'mixed.pdf', 'résumé ünïcode.pdf', 'compare-a.pdf', 'compare-b.pdf', 'encrypted.pdf']) {
+    if (!(await readFile(`${dir}/${name}`)).length) throw new Error(`Fixture ${name} was generated empty.`);
+  }
 }
 
 const expected = [
