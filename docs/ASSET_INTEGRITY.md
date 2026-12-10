@@ -15,7 +15,7 @@ The service worker cache name derives from a SHA-256 hash of the full asset list
 | Path in `public/engines/*` | Contents | Version source (`package.json`) |
 |---|---|---|
 | `engines/pdf/cmaps/*`, `engines/pdf/standard_fonts/*`, `engines/pdf/wasm/*` | PDF.js character maps, standard fonts, WASM for `pdfjs-dist` | `pdfjs-dist` |
-| `engines/qpdf/worker.js`, `engines/qpdf/bytes.js`, `engines/qpdf/qpdf.js`, `engines/qpdf/qpdf.wasm` | qpdf WASM runner and worker bridge | `qpdf-run` (also `@wasm-zoo/qpdf` where imported) |
+| `engines/qpdf/qpdf-core.mjs`, `engines/qpdf/qpdf-core.wasm`, `engines/qpdf/LICENSE.txt`, `engines/qpdf/licenses/*` | qpdf 12 WASM (built with WebAssembly exceptions), its Emscripten factory re-exported as an ES module for the PDF worker, and its license notices | `@wasm-zoo/qpdf` |
 | `engines/ffmpeg/single/ffmpeg-core.js`, `engines/ffmpeg/single/ffmpeg-core.wasm` | Single-thread FFmpeg WASM core | `@ffmpeg/core` |
 | `engines/ffmpeg/multi/ffmpeg-core.js`, `engines/ffmpeg/multi/ffmpeg-core.wasm`, `engines/ffmpeg/multi/ffmpeg-core.worker.js` | Multi-thread FFmpeg WASM core plus its worker | `@ffmpeg/core-mt` |
 | `engines/tesseract/worker.min.js`, `engines/tesseract/tesseract-core.wasm.js`, `engines/tesseract/tesseract-core-simd.wasm.js` | Tesseract worker and WASM cores | `tesseract.js` (cores via transitive `tesseract.js-core`) |
@@ -27,7 +27,7 @@ The service worker cache name derives from a SHA-256 hash of the full asset list
 
 Vite builds each worker from `src/workers/*.ts` into a content-hashed bundle under `dist/assets/` (for example `pdf.worker-<hash>.js`).
 The bundle hash changes whenever the worker source or any library it imports changes, which feeds the offline-pack hash described above.
-Mapping: `pdf.worker.ts` imports `pdf-lib`, `pdfjs-dist`, `qpdf-run`, `fflate`, `tesseract.js`; `image.worker.ts` imports `exifr`; `imgly.worker.ts` imports `@imgly/background-removal`; `media.worker.ts` and `inspect.worker.ts` import `mediabunny`; `doc.worker.ts` imports `fflate`; `whisper.worker.ts` imports `@xenova/transformers`.
+Mapping: `pdf.worker.ts` imports `pdf-lib`, `pdfjs-dist`, `@wasm-zoo/qpdf` (through `/engines/qpdf/`), `fflate`, `tesseract.js`; `image.worker.ts` imports `exifr`; `imgly.worker.ts` imports `@imgly/background-removal`; `media.worker.ts` and `inspect.worker.ts` import `mediabunny`; `doc.worker.ts` imports `fflate`; `whisper.worker.ts` imports `@xenova/transformers`.
 Version source for each bundle is therefore `package.json` plus the worker source file itself.
 
 ## Cache-group mapping
