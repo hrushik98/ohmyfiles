@@ -816,11 +816,6 @@ return <fieldset className="settings"><legend>Make it yours</legend><div classNa
 </>}
 
 {(tool.category==='audio'||tool.category==='video')&&tool.id!=='audio-transcribe'&&<>{select('format','Output format',tool.category==='video'?[['mp4','MP4 (H.264)'],['webm','WebM (VP9)']]:[['wav','WAV (uncompressed)'],['mp3','MP3 (compatibility engine)'],['webm','WebM (Opus)']])}{o.format!=='wav'&&select('bitrate','Audio bitrate',[['64','64 kbps'],['96','96 kbps'],['128','128 kbps'],['192','192 kbps'],['256','256 kbps'],['320','320 kbps']])}{select('sampleRate','Sample rate',[['44100','44.1 kHz'],['48000','48 kHz']])}{select('channels','Channels',[['1','Mono'],['2','Stereo']])}
-{tool.id==='audio-transcribe'&&<>
-  {select('outputFormat','Export format',[['txt','Plain Text (.txt)'],['srt','Subtitles (.srt)'],['vtt','WebVTT (.vtt)']])}
-  {select('language','Language',[['en','English'],['es','Spanish'],['fr','French'],['de','German'],['hi','Hindi'],['te','Telugu'],['auto','Auto-detect (may be uncertain)']])}
-  <p className="small">Local 30s-chunk transcription. No diarization, translation or summarization. Noise, overlap, accents, music and code-switching reduce accuracy.</p>
-</>}
 {tool.id==='audio-merge'&&<label className="checkbox"><input type="checkbox" checked={o.crossfade===true} onChange={e=>set('crossfade',e.target.checked)}/>Add crossfade between tracks</label>}
 {tool.id==='audio-normalize'&&select('normalizeLevel','Normalization Level',[['peak','Peak Normalization (0dB)'],['loudness','Loudness Normalization (-14 LUFS)']])}
 {tool.id==='audio-speed'&&<>
@@ -847,6 +842,11 @@ return <fieldset className="settings"><legend>Make it yours</legend><div classNa
   {number('cropY','Y offset (px)',0,8192)}
 </>}
 {select('height','Resolution',[['0','Original'],['1080','1080p'],['720','720p'],['480','480p'],['360','360p']])}{number('videoBitrate','Video bitrate (kbps)',100,50000)}</>}<label className="checkbox"><input type="checkbox" checked={o.compatibility===true} onChange={e=>set('compatibility',e.target.checked)}/>Use local compatibility engine if needed</label>{tool.id==='audio-compress'&&o.format==='wav'&&<p className="small">WAV is uncompressed. Choose MP3 or WebM to reduce file size.</p>}</>}
+{tool.id==='audio-transcribe'&&<>
+  {select('outputFormat','Export format',[['txt','Plain Text (.txt)'],['srt','Subtitles (.srt)'],['vtt','WebVTT (.vtt)']])}
+  {select('language','Language',[['en','English'],['es','Spanish'],['fr','French'],['de','German'],['hi','Hindi'],['te','Telugu'],['auto','Auto-detect (may be uncertain)']])}
+  <p className="small">Local 30s-chunk transcription. No diarization, translation or summarization. Noise, overlap, accents, music and code-switching reduce accuracy.</p>
+</>}
 {tool.id==='xlsx-to-csv'&&<><label>Sheet (name or 0-based index)<input value={String(o.sheet ?? '0')} placeholder="0" onChange={e=>set('sheet',e.target.value)}/></label><label className="checkbox"><input type="checkbox" checked={o.safeExport!==false} onChange={e=>set('safeExport',e.target.checked)}/>Safe-export: neutralize =, +, - and @ to block formula injection</label><p className="small">Values and cached results only. Formatting, charts and macros are ignored. Formulas are never recalculated.</p></>}
 {tool.id==='csv-to-xlsx'&&<>{select('delimiter','Delimiter',[['','Auto-detect'],[',','Comma'],['\t','Tab']])}<label className="checkbox"><input type="checkbox" checked={o.safeExport!==false} onChange={e=>set('safeExport',e.target.checked)}/>Store =,+,-,@ cells as text (never live formulas)</label><p className="small">Every cell is stored as text. Leading zeros and date-like strings are preserved.</p></>}
 {tool.id==='csv-filter'&&<><label>Filter text (blank = all rows)<input value={String(o.query ?? '')} placeholder="e.g. paid" onChange={e=>set('query',e.target.value)}/></label><label>Column (name, index or all)<input value={String(o.column ?? 'all')} placeholder="all" onChange={e=>set('column',e.target.value)}/></label>{select('mode','Match mode',[['contains','Contains'],['equals','Equals']])}<label>Keep columns (comma names/indexes, blank = all)<input value={String(o.columns ?? '')} placeholder="blank = all" onChange={e=>set('columns',e.target.value)}/></label><label className="checkbox"><input type="checkbox" checked={o.hasHeader!==false} onChange={e=>set('hasHeader',e.target.checked)}/>First row is a header</label></>}
