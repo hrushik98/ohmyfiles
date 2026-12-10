@@ -641,7 +641,7 @@
     "category": "video",
     "name": "Compress Video",
     "shortDescription": "Make a smaller video while keeping control of its quality.",
-    "longDescription": "Check local codec and device support before preparing a video conversion. Large jobs are better suited to desktop browsers.",
+    "longDescription": "Re-encode a video at a lower resolution or bitrate to make the file smaller. Your browser's own codecs are tried first, with a local FFmpeg engine as the fallback. Large jobs are better suited to desktop browsers.",
     "acceptedMimeTypes": [
       "video/mp4",
       "video/webm",
@@ -677,8 +677,8 @@
     "formats": "MP4, WebM, MOV, MKV, AVI, M4V",
     "instructions": [
       "Choose a video.",
-      "Review codec support and estimated storage needs.",
-      "Start a local conversion when an encoder is available."
+      "Pick the output format, maximum resolution and bitrates.",
+      "Compress it and save the smaller video."
     ],
     "faqs": [
       [
@@ -1283,7 +1283,7 @@
       "video-compress",
       "video-trim"
     ],
-    "formats": "MP4, WebM",
+    "formats": "MP4, WebM, MOV, MKV, AVI, M4V",
     "instructions": [
       "Select a video file.",
       "Choose the output format and whether to attempt fast remuxing.",
@@ -1334,7 +1334,7 @@
       "video-compress",
       "video-convert"
     ],
-    "formats": "MP4, WebM",
+    "formats": "MP4, WebM, MOV, MKV, AVI, M4V",
     "instructions": [
       "Select a video file.",
       "Set the start and end times.",
@@ -1344,6 +1344,10 @@
       [
         "Why is fast mode not perfectly accurate?",
         "It cuts at the nearest keyframe, which might be a few seconds off depending on the video."
+      ],
+      [
+        "What if my end time is past the end of the video?",
+        "The video is trimmed from your start time up to its real end."
       ]
     ]
   },
@@ -1397,7 +1401,7 @@
       "video-convert",
       "video-extract-audio"
     ],
-    "formats": "MP4, WebM",
+    "formats": "MP4, WebM, MOV, MKV, AVI, M4V plus MP3, WAV, M4A, AAC, FLAC, OGG, Opus",
     "instructions": [
       "Select one video file and one audio file.",
       "Choose to replace the video's audio or mix them.",
@@ -1407,6 +1411,10 @@
       [
         "How do I ensure they sync?",
         "The audio starts at the beginning of the video."
+      ],
+      [
+        "What if the audio is longer or shorter than the video?",
+        "The result always keeps the video's length. Longer audio is cut off at the end of the video, and shorter audio is followed by silence."
       ]
     ]
   },
@@ -1448,10 +1456,10 @@
       "video-trim",
       "video-convert"
     ],
-    "formats": "MP4, WebM",
+    "formats": "MP4, WebM, MOV, MKV, AVI, M4V",
     "instructions": [
       "Select a video file.",
-      "Define the crop area (width, height, X, Y).",
+      "Drag on the preview to draw the crop area, or type its width, height and offsets.",
       "Save the cropped video."
     ],
     "faqs": [
@@ -1673,7 +1681,7 @@
     "category": "video",
     "name": "View Media Metadata",
     "shortDescription": "View audio and video metadata.",
-    "longDescription": "Inspect hidden metadata in audio and video files.",
+    "longDescription": "Inspect the container, streams, codecs and hidden tags of audio and video files, and save them as a text report.",
     "acceptedMimeTypes": [
       "audio/*",
       "video/*"
@@ -1683,15 +1691,19 @@
       ".webm",
       ".mkv",
       ".avi",
+      ".mov",
+      ".m4v",
       ".mp3",
       ".wav",
       ".flac",
       ".ogg",
-      ".m4a"
+      ".opus",
+      ".m4a",
+      ".aac"
     ],
     "supportsMultipleFiles": false,
     "outputMimeTypes": [
-      "application/octet-stream"
+      "text/plain"
     ],
     "outputExtensions": [
       ".txt"
@@ -1702,10 +1714,11 @@
     "relatedTools": [
       "video-convert"
     ],
-    "formats": "Media",
+    "formats": "MP4, WebM, MKV, AVI, MOV, M4V, MP3, WAV, FLAC, OGG, Opus, M4A, AAC",
     "instructions": [
       "Select a media file.",
-      "View the metadata."
+      "Run View Media Metadata.",
+      "Save the text report."
     ],
     "faqs": [
       [
@@ -1929,7 +1942,7 @@
     "formats": "MP4, WebM",
     "instructions": [
       "Select a video.",
-      "Choose the rotation or mute option.",
+      "Choose a rotation, a flip, or Remove Audio.",
       "Save."
     ],
     "faqs": [
@@ -1949,7 +1962,7 @@
     "category": "video",
     "name": "Extract Frames",
     "shortDescription": "Extract frames from a video.",
-    "longDescription": "Extract individual frames from a video at specific intervals.",
+    "longDescription": "Extract individual frames from a video at a fixed interval and save them as JPG images.",
     "acceptedMimeTypes": [
       "video/mp4",
       "video/webm"
@@ -1974,8 +1987,8 @@
     "formats": "MP4, WebM",
     "instructions": [
       "Select a video.",
-      "Choose extraction frequency.",
-      "Save."
+      "Choose how many seconds apart the frames should be.",
+      "Save the frames one by one or as a ZIP."
     ],
     "faqs": [
       [
@@ -1984,7 +1997,7 @@
       ],
       [
         "What image format are the frames?",
-        "Frames are exported as still images you can save individually or as a ZIP."
+        "Frames are exported as JPG images you can save individually or as a ZIP."
       ]
     ]
   },
@@ -3131,8 +3144,9 @@
       ".gif"
     ],
     "instructions": [
-      "Select your file.",
-      "Run Extract GIF Frames and save the result to your device."
+      "Select an animated GIF.",
+      "Choose a ZIP archive or individual PNG images.",
+      "Run Extract GIF Frames and save the frames."
     ],
     "faqs": [
       [
@@ -3146,16 +3160,18 @@
     ],
     "supportsMultipleFiles": false,
     "outputMimeTypes": [
-      "application/octet-stream"
+      "image/png",
+      "application/zip"
     ],
     "outputExtensions": [
-      ".bin"
+      ".png",
+      ".zip"
     ],
     "engine": "local",
     "workerRequired": true,
     "offlineSupported": true,
     "relatedTools": [],
-    "formats": "Media"
+    "formats": "GIF"
   },
   {
     "id": "media-create-gif",
@@ -3163,7 +3179,7 @@
     "category": "image",
     "name": "Create GIF",
     "shortDescription": "Create a GIF from images or video.",
-    "longDescription": "Combine multiple images or convert a video into an animated GIF.",
+    "longDescription": "Combine several images into an animated GIF, or convert a video into one.",
     "acceptedMimeTypes": [
       "image/jpeg",
       "image/png",
@@ -3180,7 +3196,8 @@
       ".webm"
     ],
     "instructions": [
-      "Select your file.",
+      "Select one video, or one or more images.",
+      "Set the frame rate or seconds per image, and the maximum width.",
       "Run Create GIF and save the result to your device."
     ],
     "faqs": [
@@ -3193,18 +3210,18 @@
         "Download the relevant pack from Offline Status. The cached app and engines then run without an internet connection."
       ]
     ],
-    "supportsMultipleFiles": false,
+    "supportsMultipleFiles": true,
     "outputMimeTypes": [
-      "application/octet-stream"
+      "image/gif"
     ],
     "outputExtensions": [
-      ".bin"
+      ".gif"
     ],
     "engine": "local",
     "workerRequired": true,
     "offlineSupported": true,
     "relatedTools": [],
-    "formats": "Media"
+    "formats": "JPG, PNG, WebP, MP4, WebM"
   },
   {
     "id": "audio-pitch",
@@ -3302,7 +3319,7 @@
     "category": "video",
     "name": "Merge Videos",
     "shortDescription": "Combine multiple videos.",
-    "longDescription": "Join multiple video clips into one seamlessly.",
+    "longDescription": "Join two or more video clips into one. Clips with a different size or frame rate are fitted to the first clip.",
     "acceptedMimeTypes": [
       "video/*"
     ],
@@ -3314,7 +3331,8 @@
       ".avi"
     ],
     "instructions": [
-      "Select your file.",
+      "Select two or more videos.",
+      "Put them in the order you want with the arrows.",
       "Run Merge Videos and save the result to your device."
     ],
     "faqs": [
@@ -3327,18 +3345,20 @@
         "Download the relevant pack from Offline Status. The cached app and engines then run without an internet connection."
       ]
     ],
-    "supportsMultipleFiles": false,
+    "supportsMultipleFiles": true,
     "outputMimeTypes": [
-      "video/mp4"
+      "video/mp4",
+      "video/webm"
     ],
     "outputExtensions": [
-      ".mp4"
+      ".mp4",
+      ".webm"
     ],
     "engine": "local",
     "workerRequired": true,
     "offlineSupported": true,
     "relatedTools": [],
-    "formats": "Video"
+    "formats": "MP4, MOV, WebM, MKV, AVI"
   },
   {
     "id": "video-loop",
@@ -3359,6 +3379,7 @@
     ],
     "instructions": [
       "Select your file.",
+      "Choose how many times it should play in total.",
       "Run Loop Video and save the result to your device."
     ],
     "faqs": [
@@ -3373,16 +3394,18 @@
     ],
     "supportsMultipleFiles": false,
     "outputMimeTypes": [
-      "video/mp4"
+      "video/mp4",
+      "video/webm"
     ],
     "outputExtensions": [
-      ".mp4"
+      ".mp4",
+      ".webm"
     ],
     "engine": "local",
     "workerRequired": true,
     "offlineSupported": true,
     "relatedTools": [],
-    "formats": "Video"
+    "formats": "MP4, MOV, WebM, MKV, AVI"
   },
   {
     "id": "video-reverse",
@@ -3390,7 +3413,7 @@
     "category": "video",
     "name": "Reverse Video",
     "shortDescription": "Play video backwards.",
-    "longDescription": "Reverse the video and audio tracks.",
+    "longDescription": "Reverse a short clip so it plays backwards, with or without reversing its audio.",
     "acceptedMimeTypes": [
       "video/*"
     ],
@@ -3417,16 +3440,18 @@
     ],
     "supportsMultipleFiles": false,
     "outputMimeTypes": [
-      "video/mp4"
+      "video/mp4",
+      "video/webm"
     ],
     "outputExtensions": [
-      ".mp4"
+      ".mp4",
+      ".webm"
     ],
     "engine": "local",
     "workerRequired": true,
     "offlineSupported": true,
     "relatedTools": [],
-    "formats": "Video"
+    "formats": "MP4, MOV, WebM, MKV, AVI"
   },
   {
     "id": "video-metadata",
@@ -3434,7 +3459,7 @@
     "category": "video",
     "name": "Video Metadata",
     "shortDescription": "View and strip video metadata.",
-    "longDescription": "Analyze video streams, duration, codecs and easily strip tracking metadata.",
+    "longDescription": "View a video's streams, duration, codecs and tags as a text report, or export a clean copy with the metadata removed and the picture and sound untouched.",
     "acceptedMimeTypes": [
       "video/*"
     ],
@@ -3447,6 +3472,7 @@
     ],
     "instructions": [
       "Select your file.",
+      "Choose to view the metadata or to strip it.",
       "Run Video Metadata and save the result to your device."
     ],
     "faqs": [
@@ -3461,16 +3487,26 @@
     ],
     "supportsMultipleFiles": false,
     "outputMimeTypes": [
-      "video/mp4"
+      "text/plain",
+      "video/mp4",
+      "video/webm",
+      "video/quicktime",
+      "video/x-matroska",
+      "video/x-msvideo"
     ],
     "outputExtensions": [
-      ".mp4"
+      ".txt",
+      ".mp4",
+      ".webm",
+      ".mov",
+      ".mkv",
+      ".avi"
     ],
     "engine": "local",
     "workerRequired": true,
     "offlineSupported": true,
     "relatedTools": [],
-    "formats": "Video"
+    "formats": "MP4, MOV, WebM, MKV, AVI"
   },
   {
     "id": "docx-extract-text",

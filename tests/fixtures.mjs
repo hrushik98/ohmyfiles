@@ -371,6 +371,8 @@ execFileSync('ffmpeg', [
   signatureContext.stroke();
   await writeFile(`${dir}/signature.png`, signature.toBuffer('image/png'));
 }
+// Video, audio and GIF clips for tests/qa-c4-video.spec.ts.
+await import('./fixtures-video.mjs');
 
 const expected = [
   'ai-doc.txt', 'ai-mask.png', 'ai-src.png', 'corrupted.pdf', 'empty.pdf', 'evil.zip',
