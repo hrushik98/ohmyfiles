@@ -23,6 +23,9 @@ export const ERROR_CODES = {
 export function normalizeError(error: unknown): AppError {
   if (error instanceof AppError) return error;
   const msg = error instanceof Error ? error.message : String(error);
+  // Workers prefix a known code to a sentence written for the user: keep that sentence.
+  const coded = /^([A-Z_]+): ([\s\S]+)$/.exec(msg);
+  if (coded && coded[1] in ERROR_CODES) return new AppError(coded[1], coded[2]);
   
   if (msg.includes('PASSWORD_REQUIRED') || msg.toLowerCase().includes('password protected')) return new AppError(ERROR_CODES.PASSWORD_REQUIRED, 'This document is password protected. Unlock it before processing.');
   if (msg.includes('INCORRECT_PASSWORD') || msg.toLowerCase().includes('invalid password')) return new AppError(ERROR_CODES.INCORRECT_PASSWORD, 'The provided password was incorrect.');

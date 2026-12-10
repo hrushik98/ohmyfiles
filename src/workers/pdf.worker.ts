@@ -638,7 +638,7 @@ else if(job.toolId==='pdf-crop'){
    if(job.toolId==='pdf-merge'){progress(null,'Writing merged document');files.push({name:`${base}-merged.pdf`,blob:new Blob([new Uint8Array(await merged.save())],{type:'application/pdf'})});}
   }
   self.postMessage({type:'result',jobId:job.id,result:{files,inputBytes:job.inputs.reduce((n,f)=>n+f.size,0),outputBytes:files.reduce((n,f)=>n+f.blob.size,0),processingTimeMs:performance.now()-started,engineUsed:engineUsed??(job.toolId==='pdf-to-jpg'?'PDF.js':'pdf-lib')}});
- } catch(error){console.error(error);const message=error instanceof Error?error.message:'Could not read PDF.';self.postMessage({type:'error',jobId:job.id,error:/encrypt|password/i.test(message)?'PASSWORD_REQUIRED: This PDF is password protected. Unlock it before using this tool.':'PROCESSING_FAILED: '+message});}
+ } catch(error){const message=error instanceof Error?error.message:'Could not read PDF.';const coded=/^[A-Z_]+: /.test(message);if(!coded&&!/encrypt|password/i.test(message))console.error(error);self.postMessage({type:'error',jobId:job.id,error:coded?message:/encrypt|password/i.test(message)?'PASSWORD_REQUIRED: This PDF is password protected. Unlock it before using this tool.':'PROCESSING_FAILED: '+message});}
 };
 
 /** e-Aadhaar PDFs use the first four letters of the name in capitals plus the birth year (YYYY). */
