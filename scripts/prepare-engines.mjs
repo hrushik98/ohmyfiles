@@ -37,3 +37,7 @@ env.cacheDir = './public/engines/models';
 env.allowLocalModels = true;
 env.allowRemoteModels = true;
 await pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny');
+// Transcription runs ONNX Runtime from this origin (never a CDN), so its WebAssembly binaries ship with the model files.
+await mkdir('public/engines/models/onnxruntime', {recursive:true});
+await cp('node_modules/@xenova/transformers/dist/ort-wasm-simd.wasm', 'public/engines/models/onnxruntime/ort-wasm-simd.wasm');
+

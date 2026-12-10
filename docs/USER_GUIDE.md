@@ -35,7 +35,7 @@ The service worker uses matching `shell-<version>` and `runtime-<version>` cache
 Approximate one-time downloads are shown in the app.
 PDF engines are about 5 MB.
 Media compatibility engines are about 32 MB.
-Transcription models are about 150 MB and download only when you use Transcribe.
+Transcription models are about 55 MB and download only when you use Transcribe.
 Background removal models are about 50 MB and download only when you use that tool.
 Each pack row shows either `Cached on this device` or the download size.
 Download requires being online.

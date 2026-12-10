@@ -1548,10 +1548,13 @@
     ],
     "supportsMultipleFiles": false,
     "outputMimeTypes": [
-      "text/plain"
+      "text/plain",
+      "text/vtt"
     ],
     "outputExtensions": [
-      ".txt"
+      ".txt",
+      ".srt",
+      ".vtt"
     ],
     "engine": "transformers",
     "workerRequired": true,
@@ -1559,9 +1562,9 @@
     "relatedTools": [
       "video-extract-audio"
     ],
-    "formats": "MP3, WAV, MP4, WebM",
+    "formats": "MP3, WAV, M4A, AAC, FLAC, OGG, Opus, WebM, MP4, MOV, MKV",
     "instructions": [
-      "Select an audio file.",
+      "Select an audio or video file.",
       "Choose a language or auto-detect (detection can be uncertain).",
       "Transcribe locally and save TXT, SRT or WebVTT."
     ],
@@ -1572,7 +1575,7 @@
       ],
       [
         "Is the model downloaded?",
-        "Yes, explicitly: about 150 MB the first time you use this tool, then cached for offline use. Your audio never leaves the device."
+        "Yes, explicitly: about 55 MB the first time you use this tool, then cached for offline use. Your audio never leaves the device."
       ]
     ]
   },
