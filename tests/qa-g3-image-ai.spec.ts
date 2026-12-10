@@ -856,7 +856,7 @@ test('model manager: download stores the files the tools load, they work offline
   problems=problems.filter(p=>!/Failed to load resource|net::ERR_INTERNET_DISCONNECTED|ERR_FAILED/.test(p));
   await context.setOffline(false);
 });
-test('model manager: partial downloads are shown honestly, finished by Download, and can be cancelled',async({page})=>{
+test('model manager: partial downloads are shown honestly and finished by Download',async({page})=>{
   await page.goto('/models');
   const manifest=await pack(page);const {assets,bytes,}=manifest.groups.ocr;
   const firstSize=await page.evaluate(async({cacheName,asset})=>{const cache=await caches.open(cacheName);await cache.add(asset);return(await(await cache.match(asset))!.blob()).size;},{cacheName:manifest.cacheName,asset:assets[0]});
@@ -868,7 +868,15 @@ test('model manager: partial downloads are shown honestly, finished by Download,
   await expect(c.locator('.model-status')).toHaveText(`Downloaded (${mbText(bytes)}). Ready offline.`,{timeout:120000});
   await c.getByRole('button',{name:'Delete',exact:true}).click();
   await expect(c.locator('.model-status')).toHaveText('Not downloaded');
-  // Cancel: hold the first model file back so the download is still running when Cancel is pressed.
+});
+test.describe('model manager without a service worker',()=>{
+  // Requests that a service worker makes cannot be paused from a test, so this one runs without it.
+  // The page itself does not need the service worker to download, cancel or delete.
+  test.use({serviceWorkers:'block'});
+  test('model manager: a running download can be cancelled and leaves nothing half-saved',async({page})=>{
+  await page.goto('/models');
+  const manifest=await pack(page);
+  // Hold the model files back so the download is still running when Cancel is pressed.
   let release=()=>{};const held=new Promise<void>(r=>{release=r;});
   await page.route('**/engines/models/**',async route=>{await held;await route.continue().catch(()=>{});});
   const w=card(page,'Speech to text');
@@ -881,5 +889,12 @@ test('model manager: partial downloads are shown honestly, finished by Download,
   release();
   await expect(w.getByRole('button',{name:'Download',exact:true})).toBeEnabled();
   expect(await cachedCount(page,manifest.groups.transcription.assets)).toBe(0);
-  problems=problems.filter(p=>!/Failed to load resource|ERR_ABORTED|ERR_FAILED/.test(p));
+  // The only expected console lines: the cancelled requests, and Playwright saying it blocked the service worker.
+  problems=problems.filter(p=>!/Failed to load resource|ERR_ABORTED|ERR_FAILED|Service Worker registration blocked by Playwright/.test(p));
+  // After cancelling, Download starts again from the beginning and finishes.
+  await w.getByRole('button',{name:'Download',exact:true}).click();
+  await expect(w.locator('.model-status')).toHaveText(`Downloaded (${mbText(manifest.groups.transcription.bytes)}). Ready offline.`,{timeout:120000});
+  await w.getByRole('button',{name:'Delete',exact:true}).click();
+  await expect(w.locator('.model-status')).toHaveText('Not downloaded');
+  });
 });
