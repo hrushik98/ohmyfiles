@@ -107,7 +107,11 @@ async function nativeTranscode(job: FileJob, progress: Report): Promise<OutputFi
   let writable: FileSystemWritableFileStream | undefined;
   try {
     const track = await input.getPrimaryVideoTrack();
-    if (!track) throw new UserError('This file has no video track.');
+    if (!track) {
+      if (await input.getPrimaryAudioTrack()) throw new UserError(`"${file.name}" has no video track.`);
+      // Nothing readable was found. FFmpeg knows more formats and gets the final word.
+      throw new Error('No video track was found');
+    }
     const encode: ConversionVideoOptions = { codec: format === 'webm' ? 'vp9' : 'avc', bitrate: videoKbps(o) * 1000, forceTranscode: true };
     const audio: ConversionAudioOptions = { codec: format === 'webm' ? 'opus' : 'aac', bitrate: audioKbps(o) * 1000, forceTranscode: true };
     const plan: Pick<ConversionOptions, 'video' | 'audio' | 'trim' | 'copy'> = { video: encode, audio, copy: false };

@@ -325,8 +325,10 @@ function VideoCropper({file, options, set}: {file: File; options: Record<string,
   const anchor = useRef<{x: number; y: number} | null>(null);
 
   useEffect(() => {
+    setFrame(null); setUnavailable(!file.size);
+    if (!file.size) { setUrl(''); return; }
     const local = URL.createObjectURL(file);
-    setUrl(local); setFrame(null); setUnavailable(false);
+    setUrl(local);
     return () => URL.revokeObjectURL(local);
   }, [file]);
 
