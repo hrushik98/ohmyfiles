@@ -129,6 +129,19 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
     }
     engineUsed = 'PDF.js';
   }
+  else if (job.toolId === 'pdf-page-render') {
+    // Internal job for the redaction editor: one page as a JPG plus the page count and the page's displayed size in points.
+    const { pdf, task } = await openPdf(job.inputs[0]);
+    try {
+      const n = Math.min(Math.max(1, Number(job.options.page) || 1), pdf.numPages);
+      const page = await pdf.getPage(n);
+      const size = page.getViewport({ scale: 1 });
+      const { canvas } = await renderPage(page, (Number(job.options.dpi) || 96) / 72);
+      files.push({ name: 'page.jpg', blob: await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.9 }) });
+      files.push({ name: 'meta.json', blob: new Blob([JSON.stringify({ numPages: pdf.numPages, page: n, width: size.width, height: size.height })], { type: 'application/json' }) });
+      page.cleanup();
+    } finally { await task.destroy(); }
+  }
 else if (job.toolId === 'pdf-compare-render') {
     progress(null, 'Loading PDF renderer');
     const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
@@ -413,76 +426,36 @@ else if (job.toolId === 'pdf-compare-render') {
     } finally { await task.destroy(); }
     engineUsed = 'PDF.js';
   }
-  else if(['pdf-redact'].includes(job.toolId)) {
-   progress(null,'Loading PDF renderer');
-   const pdfjs=await import('pdfjs-dist/legacy/build/pdf.mjs');
-   const handler=await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
-   (globalThis as unknown as {pdfjsWorker:unknown}).pdfjsWorker=handler;
-   const task=pdfjs.getDocument({data:new Uint8Array(await job.inputs[0].arrayBuffer()),useWorkerFetch:true,useSystemFonts:false,disableFontFace:true,CanvasFactory:WorkerCanvasFactory as never, cMapUrl:'/engines/pdf/cmaps/', cMapPacked:true, standardFontDataUrl:'/engines/pdf/standard_fonts/', wasmUrl:'/engines/pdf/wasm/'}); const pdf=await task.promise;
-   try { const dpi=Number(job.options.dpi)||150; if(!job.options.preview&&pdf.numPages>100) throw new Error('This version exports up to 100 pages per job. Split the document first.');
-    if (job.toolId === 'pdf-extract-images') {
-      const { zipSync } = await import('fflate');
-      const zipData: Record<string, Uint8Array> = {};
-      let imgCount = 0;
-      for(let n=1;n<=(job.options.preview?1:pdf.numPages);n++){
-        progress((n-1)/pdf.numPages,`Scanning page ${n} of ${pdf.numPages} for images`);
-        const page=await pdf.getPage(n);
-        const opList = await page.getOperatorList();
-        for (let i = 0; i < opList.fnArray.length; i++) {
-          if (opList.fnArray[i] === pdfjs.OPS.paintImageXObject) {
-            const imgName = opList.argsArray[i][0];
-            try {
-              const img = await page.objs.get(imgName);
-              if (img && img.data) {
-                // very simple extraction, relies on raw bytes if possible, but pdfjs gives raw image data.
-                // It's safer to draw it to a canvas and get a jpg to ensure correct color space
-                const canvas = new OffscreenCanvas(img.width, img.height);
-                const ctx = canvas.getContext('2d')!;
-                const imgData = new ImageData(new Uint8ClampedArray(img.data), img.width, img.height);
-                ctx.putImageData(imgData, 0, 0);
-                const blob = await canvas.convertToBlob({ type: 'image/jpeg' });
-                zipData[`image-p${n}-${imgName}.jpg`] = new Uint8Array(await blob.arrayBuffer());
-                imgCount++;
-              }
-            } catch (e) { /* ignore unsupported */ }
-          }
-        }
+  else if (job.toolId === 'pdf-redact') {
+    // Boxes are fractions of the page as displayed (0 to 1 from the top left), so they do not depend on the resolution.
+    const areas = redactionAreas(job.options.areas);
+    if (!areas.length) throw new Error('Draw at least one box over the content you want to remove.');
+    progress(null, 'Loading PDF renderer');
+    const { pdf, task } = await openPdf(job.inputs[0]);
+    try {
+      const dpi = Number(job.options.dpi) || 150;
+      if (pdf.numPages > 100) throw new Error('This version redacts up to 100 pages per job. Split the document first.');
+      const missing = areas.find(area => area.page > pdf.numPages);
+      if (missing) throw new Error(`This PDF has ${pdf.numPages} ${pdf.numPages === 1 ? 'page' : 'pages'}, so there is no page ${missing.page} to redact.`);
+      const out = await PDFDocument.create();
+      for (let n = 1; n <= pdf.numPages; n++) {
+        progress((n - 1) / pdf.numPages, `Redacting page ${n} of ${pdf.numPages}`);
+        const page = await pdf.getPage(n);
+        const size = page.getViewport({ scale: 1 });
+        const { canvas, context } = await renderPage(page, dpi / 72);
         page.cleanup();
-      }
-      if (imgCount === 0) throw new Error('No supported embedded images found.');
-      const zipped = zipSync(zipData);
-      files.push({name:`${base}-images.zip`, blob: new Blob([zipped], {type: 'application/zip'})});
-    } else {
-      const out = job.toolId === 'pdf-redact' ? await PDFDocument.create() : null;
-      for(let n=1;n<=(job.options.preview?1:pdf.numPages);n++){
-        progress((n-1)/pdf.numPages,`Rendering page ${n} of ${pdf.numPages}`);
-        const page=await pdf.getPage(n);
-        const viewport=page.getViewport({scale:dpi/72});
-        if(viewport.width*viewport.height>32_000_000) throw new Error('INSUFFICIENT_MEMORY: Choose a lower DPI.');
-        const canvas=new OffscreenCanvas(Math.ceil(viewport.width),Math.ceil(viewport.height));
-        const context=canvas.getContext('2d')!;
-        await page.render({canvas:canvas as unknown as HTMLCanvasElement,canvasContext:context as unknown as CanvasRenderingContext2D,viewport}).promise;
-        
-        if (job.toolId === 'pdf-redact') {
-          const targetPageNum = Number(job.options.page) || 0; // 0 for all
-          if (targetPageNum === 0 || targetPageNum === n) {
-            context.fillStyle = 'black';
-            context.fillRect(Number(job.options.x)||0, Number(job.options.y)||0, Number(job.options.width)||50, Number(job.options.height)||50);
-          }
-          const blob = await canvas.convertToBlob({type:'image/jpeg',quality:0.9});
-          const img = await out!.embedJpg(await blob.arrayBuffer());
-          const outPage = out!.addPage([viewport.width, viewport.height]);
-          outPage.drawImage(img, { x: 0, y: 0, width: viewport.width, height: viewport.height });
-        } else {
-          files.push({name:`${base}-page-${n}.jpg`,blob:await canvas.convertToBlob({type:'image/jpeg',quality:0.9})});
+        context.fillStyle = '#000000';
+        for (const area of areas.filter(item => item.page === 0 || item.page === n)) {
+          const left = Math.floor(area.x * canvas.width), top = Math.floor(area.y * canvas.height);
+          context.fillRect(left, top, Math.ceil((area.x + area.width) * canvas.width) - left, Math.ceil((area.y + area.height) * canvas.height) - top);
         }
-        page.cleanup();
+        const image = await out.embedJpg(await (await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.92 })).arrayBuffer());
+        // The new page keeps the original page's size; only its look survives, as a picture.
+        out.addPage([size.width, size.height]).drawImage(image, { x: 0, y: 0, width: size.width, height: size.height });
       }
-      if (job.toolId === 'pdf-redact') {
-        files.push({name:`${base}-redacted.pdf`,blob:new Blob([new Uint8Array(await out!.save())],{type:'application/pdf'})});
-      }
-    }
-   } finally { await task.destroy(); }
+      files.push({ name: `${base}-redacted.pdf`, blob: new Blob([new Uint8Array(await out.save())], { type: 'application/pdf' }) });
+    } finally { await task.destroy(); }
+    engineUsed = 'PDF.js and pdf-lib';
   }
   else if (job.toolId === 'pdf-extract-images') {
     progress(null, 'Loading PDF renderer');
@@ -757,6 +730,19 @@ function jpegWithDpi(jpeg: Uint8Array<ArrayBuffer>, dpi: number) {
   out[14] = out[16] = dpi >> 8;
   out[15] = out[17] = dpi & 255;
   return out;
+}
+
+type RedactionArea = { page: number; x: number; y: number; width: number; height: number };
+/** Redaction boxes from the editor: page 0 means every page; coordinates are fractions of the displayed page. */
+function redactionAreas(value: unknown): RedactionArea[] {
+  let list: unknown;
+  try { list = JSON.parse(String(value || '[]')); } catch { throw new Error('The redaction boxes could not be read. Draw them again.'); }
+  if (!Array.isArray(list)) return [];
+  const unit = (n: unknown) => Math.min(1, Math.max(0, Number(n) || 0));
+  return list.map(item => {
+    const x = unit(item?.x), y = unit(item?.y);
+    return { page: Math.max(0, Math.floor(Number(item?.page) || 0)), x, y, width: Math.min(unit(item?.width), 1 - x), height: Math.min(unit(item?.height), 1 - y) };
+  }).filter(area => area.width > 0 && area.height > 0);
 }
 
 /** An image as PDF.js hands it over: an ImageBitmap, or raw pixels of a given kind (1 = 1 bit grey, 2 = RGB, 3 = RGBA). */

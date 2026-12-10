@@ -2120,8 +2120,8 @@
     "formats": "PDF",
     "instructions": [
       "Select a PDF.",
-      "Choose the redaction resolution.",
-      "Save the permanently redacted document."
+      "Drag boxes over what should go, on one page or on every page.",
+      "Save the redacted copy. Everything under the boxes is gone for good."
     ],
     "faqs": [
       [
