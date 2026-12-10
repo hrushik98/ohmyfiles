@@ -21,6 +21,8 @@ import type { ToolCategory, ToolDefinition } from './tools/registry';
 import type { FileJob, JobState, OutputFile, ProcessingResult, Progress } from './processing/types';
 import { validateFiles } from './processing/validation';
 import { pdfPreview } from './processing/pdf-preview';
+import { PdfComparer } from './components/pdf-compare';
+import { PdfRedactor } from './components/pdf-redactor';
 import { PdfOrganizer } from './tools/PdfOrganizer';
 import { engine } from './processing/engine-registry';
 import { download, saveAs, downloadZip } from './processing/download';
@@ -298,7 +300,7 @@ return <><section className="tool-heading">{landing?<div className="breadcrumb">
   e.target.value='';
 }}/>
 {!files.length?<div className={'dropzone '+(dragging?'dragging':'')} onDragOver={e=>{e.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={e=>{e.preventDefault();setDragging(false);void select(Array.from(e.dataTransfer.files));}} onPaste={e=>{if(e.clipboardData.files.length)void select(Array.from(e.clipboardData.files));}} tabIndex={0} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){adding.current=false;picker.current?.click();}}}><span className={'drop-icon '+tool.category}><Icon name="upload" size={32}/></span><h2>Drop your {tool.category==='pdf'?'PDFs':tool.category==='image'?'images':'file'} here</h2><p>or give that file picker a little click.</p><button className="primary" onClick={()=>{adding.current=false;picker.current?.click();}}>Select {tool.supportsMultipleFiles?'files':'file'} <Icon name="arrow" size={18}/></button><small>{tool.formats} · {tool.supportsMultipleFiles?'Batch friendly':'One file at a time'}</small><span className="drop-privacy"><Icon name="lock" size={14}/>Files stay on your device</span></div>:<div className="selected-workspace"><div className="file-list">{files.map((file,i)=><div className="selected-file" key={i} draggable={!busy&&files.length>1} onDragStart={()=>dragged.current=i} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(dragged.current===null||busy)return;const next=[...files];const [item]=next.splice(dragged.current,1);next.splice(i,0,item);setFiles(next);dragged.current=null;}}><FilePreview file={file}/><div><strong>{file.name}</strong><small>{size(file.size)} · {file.type||'Detected from file signature'}</small></div>{files.length>1&&!busy&&<div className="file-actions"><button aria-label={'Move '+file.name+' up'} disabled={i===0} onClick={()=>setFiles(previous=>{const next=[...previous];[next[i-1],next[i]]=[next[i],next[i-1]];return next;})}>↑</button><button aria-label={'Move '+file.name+' down'} disabled={i===files.length-1} onClick={()=>setFiles(previous=>{const next=[...previous];[next[i],next[i+1]]=[next[i+1],next[i]];return next;})}>↓</button>{!result&&<button aria-label={'Remove '+file.name} onClick={()=>void select(files.filter((_,index)=>index!==i))}>×</button>}</div>}</div>)}</div>{tool.supportsMultipleFiles&&!busy&&!result&&<div className="selection-actions"><button className="text-button" onClick={()=>{adding.current=true;picker.current?.click();}}>Add more files</button><button className="text-button" onClick={()=>{adding.current=false;picker.current?.click();}}>Replace selection</button></div>}
-{!result&&!busy&&<>{tool.id==='audio-trim'&&<AudioWaveform file={files[0]} start={Number(options.start)} end={Number(options.end)} set={set}/>}{tool.id==='ai-object-remove'&&files.length>0&&<MaskEditor file={files[0]} set={set}/>}{tool.id==='video-crop'&&<VideoCropper file={files[0]} options={options} set={set}/>}{tool.id==='pdf-organize'&&<PdfOrganizer file={files[0]} set={set}/>}{tool.id==='pdf-compare'&&<PdfComparer files={files}/>}{tool.id==='custom-recipe'?<RecipeBuilder steps={recipeSteps} setSteps={setRecipeSteps}/>:tool.id==='pdf-organize'?null:<Settings tool={tool} options={options} set={set}/>}{(tool.category==='audio'||tool.category==='video')&&<p className="device-note">Native codecs are tried first. Compatibility mode downloads about 32 MB only if needed. Files over 128 MB require native codecs. {files[0].size>100*1024**2?'This is a large processing job and may be faster on a desktop computer.':''}</p>}
+{!result&&!busy&&<>{tool.id==='audio-trim'&&<AudioWaveform file={files[0]} start={Number(options.start)} end={Number(options.end)} set={set}/>}{tool.id==='ai-object-remove'&&files.length>0&&<MaskEditor file={files[0]} set={set}/>}{tool.id==='video-crop'&&<VideoCropper file={files[0]} options={options} set={set}/>}{tool.id==='pdf-organize'&&<PdfOrganizer file={files[0]} set={set}/>}{tool.id==='pdf-compare'&&<PdfComparer files={files}/>}{tool.id==='pdf-redact'&&<PdfRedactor file={files[0]} set={set}/>}{tool.id==='custom-recipe'?<RecipeBuilder steps={recipeSteps} setSteps={setRecipeSteps}/>:tool.id==='pdf-organize'?null:<Settings tool={tool} options={options} set={set}/>}{(tool.category==='audio'||tool.category==='video')&&<p className="device-note">Native codecs are tried first. Compatibility mode downloads about 32 MB only if needed. Files over 128 MB require native codecs. {files[0].size>100*1024**2?'This is a large processing job and may be faster on a desktop computer.':''}</p>}
   <details className="naming-template settings"><summary>Rename output files</summary>
     <label>Name template
       <input type="text" placeholder="{name}-{tool}{ext}" value={String(options.nameTemplate || '')} onChange={e => set('nameTemplate', e.target.value)} />
@@ -406,102 +408,6 @@ function RecipeBuilder({steps, setSteps}: {steps: {toolId: string, options: any}
           }}>+ {t.name}</button>
         ))}
       </div>
-    </div>
-  );
-}
-
-function PdfComparer({files}: {files: File[]}) {
-  const [page1, setPage1] = useState(1);
-  const [page2, setPage2] = useState(1);
-  const [meta, setMeta] = useState<{numPages1: number, numPages2: number, text1: string, text2: string}|null>(null);
-  const [img1, setImg1] = useState<string|null>(null);
-  const [img2, setImg2] = useState<string|null>(null);
-  const [mode, setMode] = useState<'side-by-side'|'overlay'|'text'>('side-by-side');
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-    if (files.length < 2) return;
-    setLoading(true);
-    const id = Date.now() + '-' + crypto.randomUUID();
-    engine.process({
-      id,
-      toolId: 'pdf-compare-render',
-      inputs: [files[0], files[1]],
-      options: { page1, page2, dpi: 150 }
-    }, () => {}).then(async result => {
-      if (!active) return;
-      const metaFile = result.files.find(f => f.name === 'meta.json');
-      if (metaFile) {
-        const metadata = JSON.parse(await metaFile.blob.text());
-        setMeta(metadata);
-      }
-      const p1File = result.files.find(f => f.name === 'page1.jpg');
-      const p2File = result.files.find(f => f.name === 'page2.jpg');
-      if (p1File) setImg1(URL.createObjectURL(p1File.blob));
-      if (p2File) setImg2(URL.createObjectURL(p2File.blob));
-      setLoading(false);
-    }).catch(console.error);
-
-    return () => { active = false; };
-  }, [files, page1, page2]);
-
-  if (files.length < 2) return <p className="device-note">Please select two PDFs to compare.</p>;
-
-  return (
-    <div className="pdf-comparer" style={{marginTop: '20px', marginBottom: '20px'}}>
-      <div style={{display: 'flex', gap: '10px', marginBottom: '15px', justifyContent: 'center'}}>
-        <button className={mode === 'side-by-side' ? 'primary' : 'secondary'} onClick={() => setMode('side-by-side')}>Side by Side</button>
-        <button className={mode === 'overlay' ? 'primary' : 'secondary'} onClick={() => setMode('overlay')}>Overlay</button>
-        <button className={mode === 'text' ? 'primary' : 'secondary'} onClick={() => setMode('text')}>Text Diff</button>
-      </div>
-
-      {loading && <p style={{textAlign: 'center'}}>Rendering pages...</p>}
-
-      <div style={{display: 'flex', gap: '20px', alignItems: 'flex-start'}}>
-        <div style={{flex: 1, textAlign: 'center'}}>
-          <div style={{marginBottom: '10px'}}>
-            <strong>{files[0].name}</strong> (Page {page1} of {meta?.numPages1 || '?'})<br/>
-            <button disabled={page1 <= 1} onClick={() => setPage1(p => p - 1)}>Prev</button>
-            <button disabled={page1 >= (meta?.numPages1 || 1)} onClick={() => setPage1(p => p + 1)}>Next</button>
-          </div>
-        </div>
-        <div style={{flex: 1, textAlign: 'center'}}>
-          <div style={{marginBottom: '10px'}}>
-            <strong>{files[1].name}</strong> (Page {page2} of {meta?.numPages2 || '?'})<br/>
-            <button disabled={page2 <= 1} onClick={() => setPage2(p => p - 1)}>Prev</button>
-            <button disabled={page2 >= (meta?.numPages2 || 1)} onClick={() => setPage2(p => p + 1)}>Next</button>
-          </div>
-        </div>
-      </div>
-
-      {!loading && (
-        <div style={{position: 'relative', width: '100%', overflow: 'hidden', border: '1px solid var(--border)', background: 'var(--surface)'}}>
-          {mode === 'side-by-side' && (
-            <div style={{display: 'flex', width: '100%'}}>
-              <div style={{flex: 1, borderRight: '1px solid var(--border)'}}>
-                {img1 ? <img src={img1} style={{width: '100%', display: 'block'}} /> : <p>No page</p>}
-              </div>
-              <div style={{flex: 1}}>
-                {img2 ? <img src={img2} style={{width: '100%', display: 'block'}} /> : <p>No page</p>}
-              </div>
-            </div>
-          )}
-          {mode === 'overlay' && (
-            <div style={{position: 'relative', width: '100%', minHeight: '500px'}}>
-               {img1 && <img src={img1} style={{width: '100%', position: 'absolute', top: 0, left: 0, opacity: 0.5, mixBlendMode: 'multiply'}} />}
-               {img2 && <img src={img2} style={{width: '100%', position: 'absolute', top: 0, left: 0, opacity: 0.5, mixBlendMode: 'multiply', filter: 'hue-rotate(180deg)'}} />}
-            </div>
-          )}
-          {mode === 'text' && (
-            <div style={{display: 'flex', width: '100%', textAlign: 'left', padding: '15px'}}>
-              <div style={{flex: 1, borderRight: '1px solid var(--border)', paddingRight: '10px', whiteSpace: 'pre-wrap', wordBreak: 'break-word'}}>{meta?.text1}</div>
-              <div style={{flex: 1, paddingLeft: '10px', whiteSpace: 'pre-wrap', wordBreak: 'break-word'}}>{meta?.text2}</div>
-            </div>
-          )}
-        </div>
-      )}
-      <p className="device-note" style={{marginTop: '15px'}}>Comparison is visual and entirely local. No download required.</p>
     </div>
   );
 }
@@ -692,11 +598,6 @@ return <fieldset className="settings"><legend>Make it yours</legend><div classNa
 {tool.id==='pdf-redact'&&<>
   <p className="small">This tool will rasterize the pages to guarantee redaction. Text will no longer be selectable.</p>
   {select('dpi', 'Resolution (DPI)', [['72', '72 DPI (Fast)'], ['150', '150 DPI (Balanced)'], ['300', '300 DPI (High Quality)']])}
-  {number('x', 'Redact X (px)', 0, 2000, 10)}
-  {number('y', 'Redact Y (px)', 0, 2000, 10)}
-  {number('width', 'Redact Width (px)', 50, 2000, 10)}
-  {number('height', 'Redact Height (px)', 50, 2000, 10)}
-  {number('page', 'Page to redact (0 for all)', 0, 1000, 1)}
 </>}
 {tool.id==='pdf-crop'&&<><p className="small">Trims each edge of every page as you see it. Content outside the new edges is hidden, not deleted, so use Redact PDF for anything private.</p>
   {number('marginTop', 'Trim from top (mm)', 0, 1000, 1)}

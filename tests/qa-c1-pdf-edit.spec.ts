@@ -14,7 +14,6 @@ const mimeTypes: Record<string, string> = { '.pdf': 'application/pdf', '.jpg': '
 let problems: string[] = [];
 let expected: string[] = [];
 // Console errors raised inside the PDF worker, kept apart so a test can wait for one it knows is coming.
-let workerErrors: string[] = [];
 test.beforeEach(async ({ context, page }) => {
   await context.route('**/*', async route => {
     const request = route.request();
@@ -29,17 +28,14 @@ test.beforeEach(async ({ context, page }) => {
   });
   problems = [];
   expected = [];
-  workerErrors = [];
   page.on('console', message => {
     if (message.type() !== 'error' && message.type() !== 'warning') return;
     problems.push(message.text());
-    if (message.type() === 'error' && /\/pdf\.worker-[^/]*\.js$/.test(message.location().url)) workerErrors.push(message.text());
   });
   page.on('pageerror', error => problems.push(error.message));
 });
 test.afterEach(() => {
-  // The thumbnail renderer's "fake worker" warning is tracked by the c3-pdf-read slice.
-  expect(problems.filter(text => !/Setting up fake worker/.test(text) && !expected.some(message => text.includes(message)))).toEqual([]);
+  expect(problems.filter(text => !expected.some(message => text.includes(message)))).toEqual([]);
 });
 
 async function open(page: Page, slug: string, files: (string | { name: string; mimeType: string; buffer: Buffer })[]) {
@@ -564,10 +560,8 @@ test('empty, corrupted and truncated PDFs show a clear message and leave the pag
   }
   const whole = await readFile(fixture('two.pdf'));
   await open(page, 'pdf/rotate', [{ name: 'cut-short.pdf', mimeType: 'application/pdf', buffer: whole.subarray(0, 400) }]);
-  // The selected-file thumbnail (a pdf-to-jpg preview job, owned by c3-pdf-read) fails on the damaged file, and the
-  // worker logs the PDF.js exception by its minified class name. Wait for that error and allow it, whatever its name.
-  await expect.poll(() => workerErrors.length).toBeGreaterThan(0);
-  expected.push(...workerErrors, 'Indexing all PDF objects', 'Failed to parse', 'Invalid object ref', 'Trying to parse invalid object');
+  // pdf-lib reports what it skips while reading the damaged file; the selected-file thumbnail fails without a console error.
+  expected.push('Failed to parse', 'Invalid object ref', 'Trying to parse invalid object');
   await fails(page, 'Rotate PDF', 'couldn’t process this file');
   await page.getByRole('button', { name: 'Clear files' }).click();
   await page.getByLabel('Select files', { exact: true }).setInputFiles(fixture('two.pdf'));

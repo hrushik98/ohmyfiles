@@ -16,5 +16,9 @@ export const TOOL_DEFAULTS: Record<string, Record<string, string | number | bool
   'pdf-organize': { pages: '' },
   'pdf-page-numbers': { position: 'bottom-center', format: 'Page {n} of {total}', size: 12 },
   'pdf-watermark': { watermarkText: 'CONFIDENTIAL', opacity: 30, angle: 45 },
+  'pdf-to-jpg': { dpi: 150 },
+  'pdf-redact': { dpi: 150, areas: '[]' },
+  'pdf-extract-text': { outputMode: 'single' },
+  'pdf-ocr': { language: 'eng' },
 };
 export const toolDefaults = (id: string) => TOOL_DEFAULTS[id] ?? {};

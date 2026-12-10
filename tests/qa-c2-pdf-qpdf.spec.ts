@@ -20,10 +20,10 @@ test.beforeEach(async ({ context }) => {
   });
 });
 
-/** Collects console errors and warnings and page errors. "Setting up fake worker." belongs to the PDF preview (c3-pdf-read) and is ignored here. */
+/** Collects console errors and warnings and page errors. */
 function watchConsole(page: Page) {
   const problems: string[] = [];
-  page.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !m.text().includes('Setting up fake worker')) problems.push(`${m.type()}: ${m.text()}`); });
+  page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') problems.push(`${m.type()}: ${m.text()}`); });
   page.on('pageerror', e => problems.push(`pageerror: ${e.message}`));
   return problems;
 }
@@ -392,6 +392,5 @@ test('Repair PDF rebuilds broken cross-references and truncated files into valid
   await failsWith(page, 'Repair PDF', 'Unlock it first with Unlock PDF');
   await open(page, 'repair', 'empty.pdf');
   await expect(page.getByRole('alert')).toContainText('empty file');
-  // Damaged inputs make the PDF.js file preview (c3-pdf-read) log its own errors; they are not part of this tool.
-  expect(problems.filter(p => !/Indexing all PDF objects|^error: [a-zA-Z]{1,3}$|Invalid PDF|InvalidPDFException/.test(p.replace(/\n[\s\S]*/, '')))).toEqual([]);
+  expect(problems).toEqual([]);
 });
