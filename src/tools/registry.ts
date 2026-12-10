@@ -1,5 +1,6 @@
 import definitions from './registry.json';
 import landingDefinitions from './landings.json';
+import { searchTools as rankTools } from './search';
 export type ToolCategory = 'pdf' | 'image' | 'audio' | 'video' | 'document' | 'archive' | 'text' | 'dev' | 'ai';
 export interface ToolDefinition { id: string; slug: string; category: ToolCategory; name: string; shortDescription: string; longDescription: string; acceptedMimeTypes: string[]; acceptedExtensions: string[]; supportsMultipleFiles: boolean; outputMimeTypes: string[]; outputExtensions: string[]; engine: string; workerRequired: boolean; offlineSupported: boolean; relatedTools: string[]; formats: string; instructions: string[]; faqs: string[][]; }
 export const tools = definitions as ToolDefinition[];
@@ -9,4 +10,4 @@ export interface Landing { slug: string; tool: string; name: string; short: stri
 export const landings: Landing[] = landingDefinitions.map(({ options, ...rest }) => ({ ...rest, options: Object.fromEntries(Object.entries(options).filter((entry): entry is [string, string | number] => entry[1] !== undefined)) }));
 export const findLanding = (path: string) => landings.find(landing => '/' + landing.slug === path.replace(/\/$/, ''));
 export const findTool = (path: string) => tools.find(tool => '/' + tool.slug === path.replace(/\/$/, ''));
-export const searchTools = (query: string) => { const words = query.toLowerCase().replace(/jpg/g, 'jpeg').split(/\s+/).filter(Boolean); const alias = (id: string) => id === 'video-compress' ? 'make video smaller' : id.startsWith('ai-') ? 'ai artificial intelligence local model upscale remove object summarize classify search' : ''; return tools.filter(tool => words.every(word => `${tool.name} ${tool.shortDescription} ${tool.formats} ${tool.category} ${tool.id} ${alias(tool.id)}`.toLowerCase().replace(/jpg/g, 'jpeg').includes(word))); };
+export const searchTools = (query: string) => rankTools(tools, query);
