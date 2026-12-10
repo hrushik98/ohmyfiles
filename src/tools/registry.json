@@ -2732,8 +2732,8 @@
     "slug": "image/blur-pixelate",
     "category": "image",
     "name": "Blur and Pixelate",
-    "shortDescription": "Obscure sensitive regions in an image.",
-    "longDescription": "Apply blur or pixelation to specific rectangular areas. Works entirely offline.",
+    "shortDescription": "Hide faces, number plates or text by blurring or pixelating parts of a picture.",
+    "longDescription": "Mark one or more rectangular areas on a picture and blur or pixelate them. The marked pixels are replaced in the saved file, so the original detail is not in it. Everything runs in your browser.",
     "acceptedMimeTypes": [
       "image/jpeg",
       "image/png",
@@ -2750,10 +2750,24 @@
       ".bmp"
     ],
     "instructions": [
-      "Select your file.",
+      "Select a picture.",
+      "Drag on the picture to mark each area to hide, or add an area and type its position.",
+      "Choose blur or pixelate and how strong it should be.",
       "Run Blur and Pixelate and save the result to your device."
     ],
     "faqs": [
+      [
+        "Can the hidden part be recovered?",
+        "The marked pixels are replaced in the saved file, so the original detail is not stored in it. A light blur or small blocks can still let someone guess short text or numbers, so use a strong setting for anything sensitive."
+      ],
+      [
+        "Can I hide more than one area?",
+        "Yes. Drag as many areas as you need. They all get the same effect and strength."
+      ],
+      [
+        "What format is the result?",
+        "The same format as the original for JPG, PNG and WebP. Other formats are saved as PNG. You can also pick the format yourself."
+      ],
       [
         "Are my files uploaded?",
         "No. Files stay in this browser and are processed on your device."
@@ -2765,15 +2779,23 @@
     ],
     "supportsMultipleFiles": false,
     "outputMimeTypes": [
-      "image/png"
+      "image/jpeg",
+      "image/png",
+      "image/webp"
     ],
     "outputExtensions": [
-      ".png"
+      ".jpg",
+      ".png",
+      ".webp"
     ],
     "engine": "local",
     "workerRequired": true,
     "offlineSupported": true,
-    "relatedTools": [],
+    "relatedTools": [
+      "image-crop",
+      "pdf-redact",
+      "image-metadata"
+    ],
     "formats": "Images"
   },
   {
@@ -2781,8 +2803,8 @@
     "slug": "image/borders",
     "category": "image",
     "name": "Borders & Rounded Corners",
-    "shortDescription": "Add borders or rounded corners.",
-    "longDescription": "Customize the border color, width, and corner radius of your image.",
+    "shortDescription": "Add a coloured border around a picture, round its corners, or both.",
+    "longDescription": "Add a border of any colour and width around a picture and round its corners. The border is added outside the picture, so nothing is covered. Rounded corners are transparent unless you pick a colour for them. The result is a PNG.",
     "acceptedMimeTypes": [
       "image/jpeg",
       "image/png",
@@ -2799,10 +2821,19 @@
       ".bmp"
     ],
     "instructions": [
-      "Select your file.",
-      "Run Borders & Rounded Corners and save the result to your device."
+      "Select a picture.",
+      "Set the border width and colour, and the corner radius.",
+      "Run Borders & Rounded Corners and save the PNG to your device."
     ],
     "faqs": [
+      [
+        "Does the border cover part of my picture?",
+        "No. The border is added around the picture, so the result is wider and taller by twice the border width."
+      ],
+      [
+        "Why is the result always a PNG?",
+        "Rounded corners need transparency, which JPG cannot store. Use Image Converter afterwards if you need another format."
+      ],
       [
         "Are my files uploaded?",
         "No. Files stay in this browser and are processed on your device."
@@ -2822,7 +2853,11 @@
     "engine": "local",
     "workerRequired": true,
     "offlineSupported": true,
-    "relatedTools": [],
+    "relatedTools": [
+      "image-crop",
+      "image-resize",
+      "image-collage"
+    ],
     "formats": "Images"
   },
   {
@@ -2830,8 +2865,8 @@
     "slug": "image/collage",
     "category": "image",
     "name": "Image Collage",
-    "shortDescription": "Combine multiple images into a grid.",
-    "longDescription": "Create a grid layout with customized padding and gaps without leaving your browser.",
+    "shortDescription": "Combine several pictures into one grid.",
+    "longDescription": "Arrange several pictures in a grid with the columns, cell size, gaps, padding and background colour you choose. Each picture either fills its cell or is shown whole. Everything runs in your browser.",
     "acceptedMimeTypes": [
       "image/jpeg",
       "image/png",
@@ -2848,10 +2883,19 @@
       ".bmp"
     ],
     "instructions": [
-      "Select your file.",
+      "Select two or more pictures. Use the arrows to put them in order.",
+      "Choose the columns, cell size, gaps and background.",
       "Run Image Collage and save the result to your device."
     ],
     "faqs": [
+      [
+        "How many pictures can I use?",
+        "Up to 100 pictures, as long as the finished collage stays under 50 megapixels. Lower the cell size if you hit the limit."
+      ],
+      [
+        "My pictures have different shapes. What happens?",
+        "Every cell has the same size. Fill the cell crops the edges of a picture evenly so it covers the cell. Show the whole picture keeps everything and leaves the background colour around it."
+      ],
       [
         "Are my files uploaded?",
         "No. Files stay in this browser and are processed on your device."
@@ -2861,17 +2905,25 @@
         "Download the relevant pack from Offline Status. The cached app and engines then run without an internet connection."
       ]
     ],
-    "supportsMultipleFiles": false,
+    "supportsMultipleFiles": true,
     "outputMimeTypes": [
-      "image/png"
+      "image/jpeg",
+      "image/png",
+      "image/webp"
     ],
     "outputExtensions": [
-      ".png"
+      ".jpg",
+      ".png",
+      ".webp"
     ],
     "engine": "local",
     "workerRequired": true,
     "offlineSupported": true,
-    "relatedTools": [],
+    "relatedTools": [
+      "image-borders",
+      "image-resize",
+      "image-compress"
+    ],
     "formats": "Images"
   },
   {
@@ -2879,8 +2931,8 @@
     "slug": "image/sprite-sheet",
     "category": "image",
     "name": "Sprite Sheet Generator",
-    "shortDescription": "Create sprite sheets for games.",
-    "longDescription": "Merge frames into a sprite sheet with customizable columns and gaps.",
+    "shortDescription": "Pack animation frames into one sprite sheet with frame data.",
+    "longDescription": "Pack frames into one transparent PNG sprite sheet, in the order you choose, with the columns, gaps and padding you set. A JSON file in the TexturePacker format (read by Phaser, PixiJS and other engines) or a CSS file lists where every frame is.",
     "acceptedMimeTypes": [
       "image/jpeg",
       "image/png",
@@ -2897,10 +2949,19 @@
       ".bmp"
     ],
     "instructions": [
-      "Select your file.",
-      "Run Sprite Sheet Generator and save the result to your device."
+      "Select your frames. Use the arrows to put them in order.",
+      "Choose the columns, gaps and the kind of frame data.",
+      "Run Sprite Sheet Generator and save the PNG and its frame data."
     ],
     "faqs": [
+      [
+        "Which engines can read the frame data?",
+        "The JSON file uses the TexturePacker JSON hash layout that Phaser, PixiJS and many other engines load directly. The CSS option gives one class per frame for use on web pages."
+      ],
+      [
+        "What if my frames have different sizes?",
+        "Every cell is as big as the largest frame. Smaller frames sit in the middle of their cell and the frame data records the exact position and size of each one."
+      ],
       [
         "Are my files uploaded?",
         "No. Files stay in this browser and are processed on your device."
@@ -2910,17 +2971,25 @@
         "Download the relevant pack from Offline Status. The cached app and engines then run without an internet connection."
       ]
     ],
-    "supportsMultipleFiles": false,
+    "supportsMultipleFiles": true,
     "outputMimeTypes": [
-      "image/png"
+      "image/png",
+      "application/json",
+      "text/css"
     ],
     "outputExtensions": [
-      ".png"
+      ".png",
+      ".json",
+      ".css"
     ],
     "engine": "local",
     "workerRequired": true,
     "offlineSupported": true,
-    "relatedTools": [],
+    "relatedTools": [
+      "image-collage",
+      "media-gif-extract",
+      "image-resize"
+    ],
     "formats": "Images"
   },
   {
@@ -2928,8 +2997,8 @@
     "slug": "image/palette",
     "category": "image",
     "name": "Palette Extraction",
-    "shortDescription": "Extract color palettes from images.",
-    "longDescription": "Analyze an image to extract its dominant color palette completely offline.",
+    "shortDescription": "Find the main colours of a picture.",
+    "longDescription": "List the most common colours in a picture with their hex codes, RGB values and how much of the picture each one covers. Save the list as JSON, plain text, CSS variables or a swatch picture. Everything runs in your browser.",
     "acceptedMimeTypes": [
       "image/jpeg",
       "image/png",
@@ -2946,10 +3015,19 @@
       ".bmp"
     ],
     "instructions": [
-      "Select your file.",
+      "Select a picture.",
+      "Choose how many colours you want and the format of the list.",
       "Run Palette Extraction and save the result to your device."
     ],
     "faqs": [
+      [
+        "How are the colours chosen?",
+        "Similar pixels are grouped and the groups are listed from most to least common. Each colour is the true average of its group, and very similar shades count as one colour. Large pictures are sampled at a smaller size first."
+      ],
+      [
+        "Are transparent areas counted?",
+        "No. Pixels that are mostly transparent are ignored."
+      ],
       [
         "Are my files uploaded?",
         "No. Files stay in this browser and are processed on your device."
@@ -2961,15 +3039,25 @@
     ],
     "supportsMultipleFiles": false,
     "outputMimeTypes": [
-      "application/json"
+      "application/json",
+      "text/plain",
+      "text/css",
+      "image/png"
     ],
     "outputExtensions": [
-      ".json"
+      ".json",
+      ".txt",
+      ".css",
+      ".png"
     ],
     "engine": "local",
     "workerRequired": true,
     "offlineSupported": true,
-    "relatedTools": [],
+    "relatedTools": [
+      "image-convert",
+      "image-collage",
+      "image-borders"
+    ],
     "formats": "Images"
   },
   {
@@ -2977,8 +3065,8 @@
     "slug": "image/svg-rasterizer",
     "category": "image",
     "name": "SVG Rasterizer",
-    "shortDescription": "Convert SVG to PNG or JPG.",
-    "longDescription": "Rasterize vector SVG files into standard image formats at any resolution.",
+    "shortDescription": "Turn an SVG into a PNG, JPG or WebP at any size.",
+    "longDescription": "Draw a vector SVG file as a PNG, JPG or WebP picture at the width, height or scale you choose. The vectors are drawn at the final size, so the result stays sharp. Transparent backgrounds are kept for PNG and WebP.",
     "acceptedMimeTypes": [
       "image/svg+xml"
     ],
@@ -2986,10 +3074,19 @@
       ".svg"
     ],
     "instructions": [
-      "Select your file.",
-      "Run SVG Rasterizer and save the result to your device."
+      "Select an SVG file.",
+      "Choose the size and the format.",
+      "Run SVG Rasterizer and save the picture to your device."
     ],
     "faqs": [
+      [
+        "Why does the text in my SVG look different?",
+        "Text uses the fonts on your device. If the SVG names a font you do not have, the browser uses another one. Convert text to outlines in your vector editor to keep it exact."
+      ],
+      [
+        "Are linked pictures or web fonts loaded?",
+        "No. Anything the SVG links to on another site is ignored, so opening an SVG here never contacts the internet. Pictures embedded inside the SVG are drawn."
+      ],
       [
         "Are my files uploaded?",
         "No. Files stay in this browser and are processed on your device."
@@ -3001,16 +3098,24 @@
     ],
     "supportsMultipleFiles": false,
     "outputMimeTypes": [
-      "image/png"
+      "image/jpeg",
+      "image/png",
+      "image/webp"
     ],
     "outputExtensions": [
-      ".png"
+      ".jpg",
+      ".png",
+      ".webp"
     ],
     "engine": "local",
     "workerRequired": true,
     "offlineSupported": true,
-    "relatedTools": [],
-    "formats": "Images"
+    "relatedTools": [
+      "image-convert",
+      "image-resize",
+      "image-compress"
+    ],
+    "formats": "SVG"
   },
   {
     "id": "media-gif-extract",
@@ -4181,8 +4286,8 @@
     "slug": "ai/object-remove",
     "category": "ai",
     "name": "Remove Object",
-    "shortDescription": "Paint a mask over an unwanted area and fill it locally. Results are reconstructions.",
-    "longDescription": "Paint over the area to remove, then fill it with a locally computed reconstruction from surrounding pixels. Tiled so bounded sizes stay interactive. The filled region is generated - it will not match what was originally there.",
+    "shortDescription": "Paint over an unwanted part of a picture and fill it in from its surroundings.",
+    "longDescription": "Paint over the part of a PNG picture you want gone, or supply a black and white mask. The marked area is filled in from the pixels around it, working inwards from its edge. This is simple pixel maths, not a trained AI model, so it works best for small objects on plain backgrounds such as sky, walls or paper. The filled area is a guess and will not match what was really there.",
     "acceptedMimeTypes": [
       "image/png"
     ],
@@ -4206,14 +4311,22 @@
     ],
     "formats": "PNG image + PNG mask",
     "instructions": [
-      "Select one PNG image.",
-      "Paint the mask over the area to remove, or attach a mask PNG as a second file.",
-      "Remove and save the reconstructed PNG."
+      "Select one PNG picture.",
+      "Paint over the part to remove. Or select a black and white mask PNG as a second file, with the part to remove in white.",
+      "Run Remove Object and save the new PNG."
     ],
     "faqs": [
       [
         "Will the fill look like the original scene?",
-        "No. The area is reconstructed from neighbouring pixels. Treat it as a plausible patch, not a recovery."
+        "No. The area is rebuilt from neighbouring pixels. Treat it as a plausible patch, not a recovery. Plain backgrounds work well, detailed ones show a smooth smudge."
+      ],
+      [
+        "Is this an AI model?",
+        "No. The fill is computed from the surrounding pixels with ordinary code, so there is no model to download and nothing leaves your device."
+      ],
+      [
+        "Does the mask have to be the same size as the picture?",
+        "A painted mask always fits. A mask file must have the same shape as the picture, and it is scaled to the picture if it is smaller or larger."
       ],
       [
         "Are my images uploaded?",
@@ -4227,7 +4340,7 @@
     "category": "ai",
     "name": "Search Documents",
     "shortDescription": "Search across local text files with capped, explainable matches.",
-    "longDescription": "Search one or more local text files for a query and get a JSON report with line, column and excerpt context per match. The first 1000 matches are shown so large files stay interactive. Encoding uncertainty is reported, never hidden.",
+    "longDescription": "Search one or more local text files for a word or phrase and get a JSON report with the file, line, column and surrounding text of every match. You can match upper and lower case exactly and match whole words only. The first 1000 matches are reported so large files stay quick. If a file is not valid UTF-8, the report says which encoding was assumed.",
     "acceptedMimeTypes": [
       "text/plain",
       "text/markdown",
@@ -4260,13 +4373,13 @@
     "formats": "TXT, MD, CSV, LOG, JSON",
     "instructions": [
       "Select one or more text files.",
-      "Enter the search term and options.",
-      "Run and save the JSON match report."
+      "Type the search term and choose the options.",
+      "Run Search Documents and save the JSON match report."
     ],
     "faqs": [
       [
         "Is this semantic search?",
-        "No. This is exact substring search over locally extracted text, with honest hit caps."
+        "No. It finds the exact text you type, not similar meanings, and it reports at most 1000 matches."
       ],
       [
         "Are my documents uploaded?",
@@ -4279,8 +4392,8 @@
     "slug": "ai/doc-summarize",
     "category": "ai",
     "name": "Summarize Document",
-    "shortDescription": "Extractive local summary with source references. Generated, not guaranteed.",
-    "longDescription": "Build an extractive summary from your own text files on-device: the top sentences by word-frequency scoring, each with a source reference. The output is generated and may miss nuance - verify against the source before relying on it.",
+    "shortDescription": "Pick out the key sentences of a text file, each with its source. A selection, not a rewrite.",
+    "longDescription": "Build a summary from your own text files on your device: the sentences that score highest on word frequency, in their original order, each with a reference to where it came from. Nothing is reworded and no AI model is used. The selection can miss nuance, so check it against the source before relying on it.",
     "acceptedMimeTypes": [
       "text/plain",
       "text/markdown",
@@ -4312,12 +4425,12 @@
     "instructions": [
       "Select one or more text files.",
       "Choose how many sentences to keep.",
-      "Run and save the Markdown summary with source references."
+      "Run Summarize Document and save the Markdown summary with source references."
     ],
     "faqs": [
       [
         "Is the summary factually guaranteed?",
-        "No. It is an extractive, frequency-based selection - a starting point, not a verified abstract."
+        "No. It is a selection of sentences from your text, chosen by word frequency. It is a starting point, not a verified abstract."
       ],
       [
         "Are my documents uploaded?",
@@ -4362,7 +4475,7 @@
     "formats": "TXT, MD, LOG, JSON",
     "instructions": [
       "Select one or more text files.",
-      "Run classification.",
+      "Run Classify Document.",
       "Save the JSON report with labels and matched terms."
     ],
     "faqs": [
