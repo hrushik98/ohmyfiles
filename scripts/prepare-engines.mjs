@@ -1,13 +1,15 @@
 import fs from "fs";
-import {mkdir,cp} from 'node:fs/promises';
+import {mkdir,cp,rm,readFile,writeFile} from 'node:fs/promises';
 for(const mode of ['single','multi']) {await mkdir(`public/engines/ffmpeg/${mode}`,{recursive:true}); await cp(`node_modules/@ffmpeg/${mode==='single'?'core':'core-mt'}/dist/esm`,`public/engines/ffmpeg/${mode}`,{recursive:true});}
 await mkdir('public/engines/pdf',{recursive:true});
 for(const name of ['cmaps','standard_fonts','wasm']) await cp(`node_modules/pdfjs-dist/${name}`,`public/engines/pdf/${name}`,{recursive:true});
 await mkdir('public/engines/qpdf',{recursive:true});
-await cp('node_modules/qpdf-run/src/worker.js', 'public/engines/qpdf/worker.js');
-await cp('node_modules/qpdf-run/src/bytes.js', 'public/engines/qpdf/bytes.js');
-await cp('node_modules/qpdf-run/vendor/qpdf/lib/qpdf.js', 'public/engines/qpdf/qpdf.js');
-await cp('node_modules/qpdf-run/vendor/qpdf/lib/qpdf.wasm', 'public/engines/qpdf/qpdf.wasm');
+// qpdf 12 built with WebAssembly exceptions, so qpdf can recover damaged files and report errors. The PDF worker is a module worker, so the classic Emscripten factory is re-exported as an ES module.
+for(const name of ['qpdf.js','qpdf.wasm','worker.js','bytes.js']) await rm(`public/engines/qpdf/${name}`,{force:true});
+await writeFile('public/engines/qpdf/qpdf-core.mjs', (await readFile('node_modules/@wasm-zoo/qpdf/qpdf-core.js','utf8'))+'\nexport default createQpdfCore;\n');
+await cp('node_modules/@wasm-zoo/qpdf/qpdf-core.wasm', 'public/engines/qpdf/qpdf-core.wasm');
+await cp('node_modules/@wasm-zoo/qpdf/LICENSE', 'public/engines/qpdf/LICENSE.txt');
+await cp('node_modules/@wasm-zoo/qpdf/LICENSES', 'public/engines/qpdf/licenses', {recursive:true});
 
 await mkdir('public/engines/tesseract', {recursive:true});
 await cp('node_modules/tesseract.js/dist/worker.min.js', 'public/engines/tesseract/worker.min.js');

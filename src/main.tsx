@@ -13,12 +13,14 @@ import { t, isLocale, type Locale } from './i18n/strings';
 import { isInstallable, getInstallGuidance, onUpdateAvailable } from './pwa/install';
 import { buildDiagnosticSummary, type DiagnosticSummary } from './feedback/diagnostic';
 import { tools, categories, findTool, findLanding, landings, searchTools, type Landing } from './tools/registry';
+import { toolDefaults } from './tools/tool-defaults';
 import { suggestTools, extensionOf } from './tools/suggest';
 import { stashFiles, takeFiles, consumeHandoffFlag, handoffUrl } from './storage/handoff';
 import type { ToolCategory, ToolDefinition } from './tools/registry';
 import type { FileJob, JobState, OutputFile, ProcessingResult, Progress } from './processing/types';
 import { validateFiles } from './processing/validation';
 import { pdfPreview } from './processing/pdf-preview';
+import { PdfOrganizer } from './tools/PdfOrganizer';
 import { engine } from './processing/engine-registry';
 import { download, saveAs, downloadZip } from './processing/download';
 import { fillNameTemplate, renameOutputs } from './processing/naming';
@@ -255,7 +257,7 @@ const toolSlugName=(tool:ToolDefinition)=>tool.name.toLowerCase().replace(/[^a-z
 // Best guess of the produced extension before the job runs, for the naming preview only. The real name always uses the real output.
 function previewExt(tool:ToolDefinition,file:File,options:Record<string,string|number|boolean>){const input=extensionOf(file.name);const format='.'+String(options.format||'');if(tool.outputExtensions.length===1&&!['image','audio','video'].includes(tool.category))return tool.outputExtensions[0];if(['image','audio','video'].includes(tool.category)&&tool.outputExtensions.length>1&&tool.outputExtensions.includes(format))return format;return tool.outputExtensions.length===1?tool.outputExtensions[0]:tool.outputExtensions.includes(input)?input:tool.outputExtensions[0]??input;}
 function ToolPage({tool,landing,groups,online,refresh}:{tool:ToolDefinition;landing?:Landing;groups:Record<string,boolean>;online:boolean;refresh:()=>void}){const [recipeSteps, setRecipeSteps] = useState<any[]>([]);
-const [files,setFiles]=useState<File[]>([]);const [state,setState]=useState<JobState>('idle');const [error,setError]=useState('');const [result,setResult]=useState<ProcessingResult|null>(null);const [progress,setProgress]=useState<Progress>({progress:null,stage:''});const [elapsed,setElapsed]=useState(0);const [dragging,setDragging]=useState(false);const [valid,setValid]=useState(false);const [options,setOptions]=useState<Record<string,string|number|boolean>>({format:tool.category==='image'?'webp':tool.category==='video'?'mp4':tool.id==='audio-compress'?'webm':'wav',quality:82,width:1920,height:tool.category==='video'?720:1080,aspect:true,percent:50,resizeMode:'pixels',angle:90,pages:'',dpi:150,splitMode:'range',chunkSize:1,start:0,end:5,bitrate:128,videoBitrate:2000,sampleRate:44100,channels:2,compatibility:true,formPreset:'bank-photo',formWidth:200,formHeight:230,minKb:20,maxKb:50,aadhaarName:'',birthYear:'',targetKb:tool.id==='pdf-compress-size'?200:0,allowRasterize:true,...landing?.options});
+const [files,setFiles]=useState<File[]>([]);const [state,setState]=useState<JobState>('idle');const [error,setError]=useState('');const [result,setResult]=useState<ProcessingResult|null>(null);const [progress,setProgress]=useState<Progress>({progress:null,stage:''});const [elapsed,setElapsed]=useState(0);const [dragging,setDragging]=useState(false);const [valid,setValid]=useState(false);const [options,setOptions]=useState<Record<string,string|number|boolean>>({format:tool.category==='image'?'webp':tool.category==='video'?'mp4':tool.id==='audio-compress'?'webm':'wav',quality:82,width:1920,height:tool.category==='video'?720:1080,aspect:true,percent:50,resizeMode:'pixels',angle:90,pages:'',dpi:150,splitMode:'range',chunkSize:1,start:0,end:5,bitrate:128,videoBitrate:2000,sampleRate:44100,channels:2,compatibility:true,formPreset:'bank-photo',formWidth:200,formHeight:230,minKb:20,maxKb:50,aadhaarName:'',birthYear:'',targetKb:tool.id==='pdf-compress-size'?200:0,allowRasterize:true,...toolDefaults(tool.id),...landing?.options});
 const picker=useRef<HTMLInputElement>(null);const folderPicker=useRef<HTMLInputElement>(null);const jobRef=useRef<FileJob|null>(null);const version=useRef(0);const dragged=useRef<number|null>(null);const adding=useRef(false);const group=tool.category==='audio'||tool.category==='video'?'media':tool.category==='document'||tool.category==='archive'||tool.category==='text'||tool.category==='dev'||tool.category==='ai'?'core':tool.category;const ready=groups[group] ?? groups.core;const busy=state==='processing'||state==='validating';
 useEffect(()=>{return()=>{version.current++;if(jobRef.current){void engine.cancel(jobRef.current.id);void cleanupJob(jobRef.current.id);}};},[]);
 useEffect(()=>{if(!consumeHandoffFlag())return;void takeFiles().then(handed=>{if(handed.length)void select(handed);}).catch(()=>setError('The file from the previous step could not be read. Please select it again.'));},[]);
@@ -292,7 +294,7 @@ return <><section className="tool-heading">{landing?<div className="breadcrumb">
   e.target.value='';
 }}/>
 {!files.length?<div className={'dropzone '+(dragging?'dragging':'')} onDragOver={e=>{e.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={e=>{e.preventDefault();setDragging(false);void select(Array.from(e.dataTransfer.files));}} onPaste={e=>{if(e.clipboardData.files.length)void select(Array.from(e.clipboardData.files));}} tabIndex={0} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){adding.current=false;picker.current?.click();}}}><span className={'drop-icon '+tool.category}><Icon name="upload" size={32}/></span><h2>Drop your {tool.category==='pdf'?'PDFs':tool.category==='image'?'images':'file'} here</h2><p>or give that file picker a little click.</p><button className="primary" onClick={()=>{adding.current=false;picker.current?.click();}}>Select {tool.supportsMultipleFiles?'files':'file'} <Icon name="arrow" size={18}/></button><small>{tool.formats} · {tool.supportsMultipleFiles?'Batch friendly':'One file at a time'}</small><span className="drop-privacy"><Icon name="lock" size={14}/>Files stay on your device</span></div>:<div className="selected-workspace"><div className="file-list">{files.map((file,i)=><div className="selected-file" key={i} draggable={!busy&&files.length>1} onDragStart={()=>dragged.current=i} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(dragged.current===null||busy)return;const next=[...files];const [item]=next.splice(dragged.current,1);next.splice(i,0,item);setFiles(next);dragged.current=null;}}><FilePreview file={file}/><div><strong>{file.name}</strong><small>{size(file.size)} · {file.type||'Detected from file signature'}</small></div>{files.length>1&&!busy&&<div className="file-actions"><button aria-label={'Move '+file.name+' up'} disabled={i===0} onClick={()=>setFiles(previous=>{const next=[...previous];[next[i-1],next[i]]=[next[i],next[i-1]];return next;})}>↑</button><button aria-label={'Move '+file.name+' down'} disabled={i===files.length-1} onClick={()=>setFiles(previous=>{const next=[...previous];[next[i],next[i+1]]=[next[i+1],next[i]];return next;})}>↓</button>{!result&&<button aria-label={'Remove '+file.name} onClick={()=>void select(files.filter((_,index)=>index!==i))}>×</button>}</div>}</div>)}</div>{tool.supportsMultipleFiles&&!busy&&!result&&<div className="selection-actions"><button className="text-button" onClick={()=>{adding.current=true;picker.current?.click();}}>Add more files</button><button className="text-button" onClick={()=>{adding.current=false;picker.current?.click();}}>Replace selection</button></div>}
-{!result&&!busy&&<>{tool.id==='audio-trim'&&<AudioWaveform file={files[0]} start={Number(options.start)} end={Number(options.end)} set={set}/>}{tool.id==='ai-object-remove'&&files.length>0&&<MaskEditor file={files[0]} set={set}/>}{tool.id==='video-crop'&&<VideoCropper file={files[0]} options={options} set={set}/>}{tool.id==='pdf-organize'&&<PdfOrganizer file={files[0]} options={options} set={set}/>}{tool.id==='pdf-compare'&&<PdfComparer files={files}/>}{tool.id==='custom-recipe'?<RecipeBuilder steps={recipeSteps} setSteps={setRecipeSteps}/>:<Settings tool={tool} options={options} set={set}/>}{(tool.category==='audio'||tool.category==='video')&&<p className="device-note">Native codecs are tried first. Compatibility mode downloads about 32 MB only if needed. Files over 128 MB require native codecs. {files[0].size>100*1024**2?'This is a large processing job and may be faster on a desktop computer.':''}</p>}
+{!result&&!busy&&<>{tool.id==='audio-trim'&&<AudioWaveform file={files[0]} start={Number(options.start)} end={Number(options.end)} set={set}/>}{tool.id==='ai-object-remove'&&files.length>0&&<MaskEditor file={files[0]} set={set}/>}{tool.id==='video-crop'&&<VideoCropper file={files[0]} options={options} set={set}/>}{tool.id==='pdf-organize'&&<PdfOrganizer file={files[0]} set={set}/>}{tool.id==='pdf-compare'&&<PdfComparer files={files}/>}{tool.id==='custom-recipe'?<RecipeBuilder steps={recipeSteps} setSteps={setRecipeSteps}/>:tool.id==='pdf-organize'?null:<Settings tool={tool} options={options} set={set}/>}{(tool.category==='audio'||tool.category==='video')&&<p className="device-note">Native codecs are tried first. Compatibility mode downloads about 32 MB only if needed. Files over 128 MB require native codecs. {files[0].size>100*1024**2?'This is a large processing job and may be faster on a desktop computer.':''}</p>}
   <details className="naming-template settings"><summary>Rename output files</summary>
     <label>Name template
       <input type="text" placeholder="{name}-{tool}{ext}" value={String(options.nameTemplate || '')} onChange={e => set('nameTemplate', e.target.value)} />
@@ -303,7 +305,7 @@ return <><section className="tool-heading">{landing?<div className="breadcrumb">
     )}
   </details>
   <button className="primary process-button"
- disabled={!valid||!files.length} onClick={()=>void run()}>{tool.name} <Icon name="arrow" size={19}/></button></>}
+ disabled={!valid||!files.length||(tool.id==='pdf-organize'&&!options.pages)} onClick={()=>void run()}>{tool.name} <Icon name="arrow" size={19}/></button></>}
 {busy&&<div className="processing-state" aria-live="polite"><h2>{progress.stage||'Validating files'}</h2>{progress.progress===null?<div className="indeterminate" aria-label="Processing, progress unavailable"/>:<><progress max={1} value={progress.progress} aria-label="Processing progress"/><span>{Math.round(progress.progress*100)}%</span></>}<p>{elapsed.toFixed(0)} seconds · Running on your device</p><button className="secondary" onClick={()=>void cancel()}>Cancel processing</button></div>}
 {result&&<div className="results"><div className="result-heading"><span className="success-icon"><Icon name="check"/></span><h2>All done. All yours.</h2></div><div className="result-stats"><div><small>Original</small><strong>{size(result.inputBytes)}</strong></div><div><small>Output</small><strong>{size(result.outputBytes)}</strong></div><div><small>{result.outputBytes<result.inputBytes?'Saved':'Size change'}</small><strong>{result.outputBytes<result.inputBytes?size(result.inputBytes-result.outputBytes):'+'+size(result.outputBytes-result.inputBytes)}</strong></div>{result.outputBytes<result.inputBytes?<div><small>Reduction</small><strong>{((1-result.outputBytes/result.inputBytes)*100).toFixed(1)}%</strong></div>:<div><small>{result.files.length===1?'File':'Files'}</small><strong>{result.files.length}</strong></div>}</div>{result.failures?.length?<><p className="error">{result.failures.length} files could not be processed: {result.failures.join('; ')}. Size totals include successful files only.</p><button className="secondary" onClick={()=>{const failed=files.filter(file=>result.failures!.some(message=>message.startsWith(file.name+':')));void select(failed);}}>Retry failed files</button></>:null}{result.files.map((file,i)=><div className="output-file" key={i}><ResultPreview file={file.blob}/><div><strong>{file.name}</strong><small>{size(file.blob.size)}</small></div><button className="secondary" onClick={()=>{download(file);if(jobRef.current){const id=jobRef.current.id;setTimeout(()=>void cleanupJob(id),15000);}}}>Download <Icon name="download" size={16}/></button><button className="text-button" onClick={()=>void saveAs(file).then(()=>jobRef.current?cleanupJob(jobRef.current.id):undefined).catch(e=>setError(e.message))}>Save As</button></div>)}{result.files.length>1&&<div className="batch-downloads"><button className="secondary" onClick={()=>result.files.forEach(download)}>Download All <Icon name="download" size={17}/></button><button className="primary" onClick={()=>void downloadZip(result.files).catch(e=>setError(e.message))}>Download ZIP <Icon name="download" size={17}/></button></div>}<p className="small">{(result.processingTimeMs/1000).toFixed(1)}s · {result.engineUsed} · No uploads</p><ContinueWith tool={tool} outputs={result.files}/></div>}
 {!busy&&<button className="text-button reset" onClick={()=>void reset()}>{result?'Process another':'Clear files'}</button>}</div>}{error&&<div className="error-message" role="alert"><strong>{state==='cancelled'?'Cancelled':'We couldn’t process this file.'}</strong><p>{error}</p><details><summary>Show technical details</summary><p>{JSON.stringify(capabilities())}</p></details></div>}<Privacy/></section><aside className="tool-guide"><h2>A few simple steps.</h2><ol>{tool.instructions.map(step=><li key={step}>{step}</li>)}</ol><div className="guide-divider"/><h3>A local kind of magic.</h3><p>Your file → Your browser → Your download</p><dl><div><dt>Cloud upload</dt><dd>NONE</dd></div><div><dt>Server processing</dt><dd>NONE</dd></div></dl><p className="small">Your original file stays untouched. You choose where the result goes.</p></aside></div><section className="tool-info"><div>{landing?<><h2>How it works</h2>{landing.intro.map(p=><p key={p}>{p}</p>)}</>:<><h2>About {tool.name}</h2><p>{tool.longDescription}</p></>}<h3>Supported formats</h3><p>{tool.formats}</p>{tool.category==='image'&&<p>Animated GIFs are converted to a single still frame. Re-encoding removes original metadata and may change color profiles.</p>}</div><div><h2>Good questions.</h2>{[...(landing?.faqs??[]),...tool.faqs.filter(([q])=>!landing?.faqs.some(([lq])=>lq===q))].filter(([q])=>q!=='Can I use this offline?').map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}<details><summary>Can I use this offline?</summary><p>Download the relevant pack from Offline Status. The cached app and engines then run without an internet connection.</p></details></div></section><SizeLinks tool={tool} landing={landing}/><section className="related"><h2>A few other useful things.</h2><div className="tool-list">{tool.relatedTools.map(id=>tools.find(t=>t.id===id)).filter((t):t is ToolDefinition=>!!t).map(t=><ToolLink key={t.id} tool={t}/>)}</div></section></>;
@@ -496,85 +498,6 @@ function PdfComparer({files}: {files: File[]}) {
   );
 }
 
-function PdfOrganizer({file, set}: {file: File; options: Record<string, string|number|boolean>; set: (k: string, v: string) => void}) {
-  const [pages, setPages] = useState<{url: string, index: number, rotate: number}[]>([]);
-  const [loading, setLoading] = useState(true);
-  
-  useEffect(() => {
-    let active = true;
-    const id = Date.now() + '-' + crypto.randomUUID();
-    setLoading(true);
-    
-    engine.process({
-      id,
-      toolId: 'pdf-to-jpg',
-      inputs: [file],
-      options: { dpi: 72 }
-    }, () => {}).then(result => {
-      if (!active) return;
-      const newPages = result.files.map((f, i) => ({
-        url: URL.createObjectURL(f.blob),
-        index: i,
-        rotate: 0
-      }));
-      setPages(newPages);
-      setLoading(false);
-      set('pages', JSON.stringify(newPages.map(p => ({ index: p.index, rotate: p.rotate }))));
-    }).catch(() => {
-      if (active) setLoading(false);
-    });
-    
-    return () => {
-      active = false;
-      engine.cancel(id);
-      pages.forEach(p => URL.revokeObjectURL(p.url));
-    };
-  }, [file]);
-  
-  const updateConfig = (newPages: typeof pages) => {
-    setPages(newPages);
-    set('pages', JSON.stringify(newPages.map(p => ({ index: p.index, rotate: p.rotate }))));
-  };
-  
-  if (loading) return <div className="processing-state"><p>Extracting page previews...</p></div>;
-  
-  return (
-    <div className="pdf-organizer" style={{marginTop: '20px', marginBottom: '20px'}}>
-      <h3>Organize Pages</h3>
-      <p className="small">Drag to reorder, or use the buttons to rotate and remove pages.</p>
-      <div className="pdf-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '15px' }}>
-        {pages.map((p, i) => (
-          <div key={p.index} draggable onDragStart={e => e.dataTransfer.setData('text/plain', String(i))} onDragOver={e => e.preventDefault()} onDrop={e => {
-            e.preventDefault();
-            const from = Number(e.dataTransfer.getData('text/plain'));
-            if (from === i) return;
-            const next = [...pages];
-            const [item] = next.splice(from, 1);
-            next.splice(i, 0, item);
-            updateConfig(next);
-          }} className="pdf-page-card" style={{ border: '1px solid var(--border)', borderRadius: '8px', padding: '10px', textAlign: 'center', backgroundColor: 'var(--surface)' }}>
-            <div style={{ height: '150px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginBottom: '10px' }}>
-              <img src={p.url} style={{ maxWidth: '100%', maxHeight: '100%', transform: `rotate(${p.rotate}deg)`, transition: 'transform 0.2s' }} alt={`Page ${p.index + 1}`} />
-            </div>
-            <div style={{ fontSize: '12px', marginBottom: '8px' }}>Page {p.index + 1}</div>
-            <div style={{ display: 'flex', gap: '5px', justifyContent: 'center' }}>
-              <button type="button" className="secondary" style={{ padding: '4px 8px', fontSize: '12px' }} onClick={() => {
-                const next = [...pages];
-                next[i].rotate = (next[i].rotate + 90) % 360;
-                updateConfig(next);
-              }}>Rotate</button>
-              <button type="button" className="secondary" style={{ padding: '4px 8px', fontSize: '12px', color: 'var(--error)' }} onClick={() => {
-                const next = pages.filter((_, idx) => idx !== i);
-                updateConfig(next);
-              }}>Delete</button>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /** Links between a tool and its preset pages, so each common size is one click away. */
 function SizeLinks({tool,landing}:{tool:ToolDefinition;landing?:Landing}){const list=landings.filter(l=>l.tool===tool.id&&l.slug!==landing?.slug);if(!list.length)return null;return <section className="size-links-section"><h2>{landing?'Other common sizes.':'Common sizes, ready to go.'}</h2><div className="size-links">{landing&&<a href={'/'+tool.slug}>Any size</a>}{list.map(l=><a key={l.slug} href={'/'+l.slug} title={l.name}>{l.short}</a>)}</div></section>;}
 const FORM_PRESETS:{id:string;label:string;w?:number;h?:number;min?:number;max?:number}[]=[
@@ -695,7 +618,7 @@ return <fieldset className="settings"><legend>Make it yours</legend><div classNa
 </>}
 
 {tool.id==='image-metadata'&&<p className="small">Re-encoding strips embedded metadata. JPG is lossy; select PNG for lossless pixel encoding.</p>}</>}
-{tool.id==='pdf-split'&&<>{select('splitMode','Split mode',[['range','Extract page ranges'],['every','Every page'],['chunks','Every N pages']])}{o.splitMode==='chunks'&&number('chunkSize','Pages per file',1,1000)}</>}{(tool.id==='pdf-rotate'||tool.id==='pdf-split'&&o.splitMode==='range')&&<label>Page ranges (blank for all)<input value={String(o.pages)} placeholder="1-3, 6, 9-12" onChange={e=>set('pages',e.target.value)}/></label>}{tool.id==='pdf-rotate'&&select('angle','Rotation',[['90','90° clockwise'],['270','90° counterclockwise'],['180','180°']])}{tool.id==='pdf-to-jpg'&&select('dpi','Resolution',[['72','72 DPI'],['150','150 DPI'],['300','300 DPI']])}{tool.id==='pdf-merge'&&<p className="small">Drag files to reorder, or use the arrow buttons. All pages are included.</p>}{tool.id==='pdf-ocr'&&select('language','Language',[['eng','English'],['spa','Spanish'],['fra','French']])}{tool.id==='pdf-protect'&&<label>Password<input type="password" value={String(o.password||'')} onChange={e=>set('password',e.target.value)}/></label>}{tool.id==='pdf-unlock'&&<label>Password<input type="password" value={String(o.password||'')} onChange={e=>set('password',e.target.value)}/></label>}{tool.id==='pdf-unlock-aadhaar'&&<><label>Name as printed on your Aadhaar<input value={String(o.aadhaarName||'')} autoComplete="off" spellCheck={false} placeholder="e.g. Suresh Kumar" onChange={e=>set('aadhaarName',e.target.value)}/></label><label>Year of birth<input inputMode="numeric" autoComplete="off" value={String(o.birthYear||'')} placeholder="e.g. 1990" onChange={e=>set('birthYear',e.target.value.replace(/\D/g,'').slice(0,4))}/></label><p className="small">{(()=>{const letters=String(o.aadhaarName||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);const year=String(o.birthYear||'');return letters&&year.length===4?<>Password to try: <strong>{letters+year}</strong>. Close variations are tried too.</>:'The password is the first four letters of your name in capitals plus your birth year.';})()} These details stay on this device.</p></>}{tool.id==='pdf-compress'&&select('level','Compression level',[['light','Light'],['balanced','Balanced'],['strong','Strong']])}{tool.id==='pdf-compress-size'&&<><div className="span-2"><label>Target size (KB)<input type="number" min={10} max={100000} value={Number(o.targetKb)} onChange={e=>set('targetKb',Number(e.target.value))}/></label><div className="size-chips" role="group" aria-label="Common sizes">{([[100,'100 KB'],[200,'200 KB'],[300,'300 KB'],[500,'500 KB'],[1024,'1 MB'],[2048,'2 MB']] as const).map(([value,label])=><button type="button" key={value} aria-pressed={Number(o.targetKb)===value} onClick={()=>set('targetKb',value)}>{label}</button>)}</div></div><label className="checkbox"><input type="checkbox" checked={o.allowRasterize!==false} onChange={e=>set('allowRasterize',e.target.checked)}/>If needed, turn pages into images to reach the size (text will no longer be selectable)</label><p className="small">Lossless compression comes first, then photos inside the PDF are recompressed. Pages only become images as a last resort, and only if you allow it.</p></>}
+{tool.id==='pdf-split'&&<>{select('splitMode','Split mode',[['range','Extract page ranges'],['every','Every page'],['chunks','Every N pages']])}{o.splitMode==='chunks'&&number('chunkSize','Pages per file',1,1000)}</>}{(tool.id==='pdf-rotate'||tool.id==='pdf-split'&&o.splitMode==='range')&&<label>Page ranges (blank for all)<input value={String(o.pages)} placeholder="1-3, 6, 9-12" onChange={e=>set('pages',e.target.value)}/></label>}{tool.id==='pdf-rotate'&&select('angle','Rotation',[['90','90° clockwise'],['270','90° counterclockwise'],['180','180°']])}{tool.id==='pdf-to-jpg'&&select('dpi','Resolution',[['72','72 DPI'],['150','150 DPI'],['300','300 DPI']])}{tool.id==='pdf-merge'&&<p className="small">Drag files to reorder, or use the arrow buttons. All pages are included.</p>}{tool.id==='pdf-ocr'&&select('language','Language',[['eng','English'],['spa','Spanish'],['fra','French']])}{tool.id==='pdf-protect'&&<><label>Password<input type="password" autoComplete="new-password" value={String(o.password||'')} onChange={e=>set('password',e.target.value)}/></label><label>Confirm password<input type="password" autoComplete="new-password" value={String(o.confirmPassword||'')} onChange={e=>set('confirmPassword',e.target.value)}/></label><p className="small">{o.confirmPassword&&o.confirmPassword!==o.password?'The passwords do not match yet.':'Encrypted with AES-256. Nobody can open the file without this password, including us, so keep it safe.'}</p></>}{tool.id==='pdf-unlock'&&<><label>Password<input type="password" autoComplete="off" value={String(o.password||'')} onChange={e=>set('password',e.target.value)}/></label><p className="small">Leave it blank if the PDF opens without a password and you only want to remove printing, copying or editing restrictions.</p></>}{tool.id==='pdf-unlock-aadhaar'&&<><label>Name as printed on your Aadhaar<input value={String(o.aadhaarName||'')} autoComplete="off" spellCheck={false} placeholder="e.g. Suresh Kumar" onChange={e=>set('aadhaarName',e.target.value)}/></label><label>Year of birth<input inputMode="numeric" autoComplete="off" value={String(o.birthYear||'')} placeholder="e.g. 1990" onChange={e=>set('birthYear',e.target.value.replace(/\D/g,'').slice(0,4))}/></label><p className="small">{(()=>{const letters=String(o.aadhaarName||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);const year=String(o.birthYear||'');return letters&&year.length===4?<>Password to try: <strong>{letters+year}</strong>. Close variations are tried too.</>:'The password is the first four letters of your name in capitals plus your birth year.';})()} These details stay on this device.</p></>}{tool.id==='pdf-compress'&&<>{select('level','Compression level',[['light','Light: lossless, fastest'],['balanced','Balanced: lossless, smallest'],['strong','Strong: also recompresses images']])}<p className="small">{o.level==='strong'?'Strong stores suitable images as JPEG, which can soften fine detail. Text stays sharp and selectable.':'Lossless: every page looks exactly the same. For scans try Strong, or Compress PDF to Size when you need a hard size limit.'}</p></>}{tool.id==='pdf-compress-size'&&<><div className="span-2"><label>Target size (KB)<input type="number" min={10} max={100000} value={Number(o.targetKb)} onChange={e=>set('targetKb',Number(e.target.value))}/></label><div className="size-chips" role="group" aria-label="Common sizes">{([[100,'100 KB'],[200,'200 KB'],[300,'300 KB'],[500,'500 KB'],[1024,'1 MB'],[2048,'2 MB']] as const).map(([value,label])=><button type="button" key={value} aria-pressed={Number(o.targetKb)===value} onClick={()=>set('targetKb',value)}>{label}</button>)}</div></div><label className="checkbox"><input type="checkbox" checked={o.allowRasterize!==false} onChange={e=>set('allowRasterize',e.target.checked)}/>If needed, turn pages into images to reach the size (text will no longer be selectable)</label><p className="small">Lossless compression comes first, then photos inside the PDF are recompressed. Pages only become images as a last resort, and only if you allow it.</p></>}
 
 
 {tool.id==='pdf-from-images'&&<>
@@ -750,13 +673,16 @@ return <fieldset className="settings"><legend>Make it yours</legend><div classNa
 </>}
 
 {tool.id==='pdf-page-numbers'&&<>
-  {select('position', 'Position', [['bottom-center', 'Bottom Center'], ['bottom-right', 'Bottom Right'], ['top-center', 'Top Center'], ['top-right', 'Top Right']])}
-  <label>Format<input value={String(o.format || 'Page {n} of {total}')} onChange={e=>set('format', e.target.value)}/></label>
+  {select('position', 'Position', [['bottom-center', 'Bottom center'], ['bottom-left', 'Bottom left'], ['bottom-right', 'Bottom right'], ['top-center', 'Top center'], ['top-left', 'Top left'], ['top-right', 'Top right']])}
+  <label>Format<input value={String(o.format ?? '')} placeholder="Page {n} of {total}" onChange={e=>set('format', e.target.value)}/></label>
+  {number('size', 'Font size', 6, 72)}
+  <p className="small">{'{n}'} is the page number and {'{total}'} the page count. Latin letters only.</p>
 </>}
 {tool.id==='pdf-watermark'&&<>
-  <label>Watermark Text<input value={String(o.watermarkText || 'CONFIDENTIAL')} onChange={e=>set('watermarkText', e.target.value)}/></label>
+  <label>Watermark text<input value={String(o.watermarkText ?? '')} placeholder="CONFIDENTIAL" onChange={e=>set('watermarkText', e.target.value)}/></label>
   {number('opacity', 'Opacity (%)', 1, 100, 10)}
-  {select('angle', 'Rotation', [['45', '45°'], ['0', '0°']])}
+  {select('angle', 'Direction', [['45', 'Diagonal'], ['0', 'Horizontal'], ['90', 'Vertical']])}
+  <p className="small">The text is centred and sized to fit every page. Latin letters only.</p>
 </>}
 {tool.id==='pdf-redact'&&<>
   <p className="small">This tool will rasterize the pages to guarantee redaction. Text will no longer be selectable.</p>
@@ -778,7 +704,11 @@ return <fieldset className="settings"><legend>Make it yours</legend><div classNa
   <p className="small">This will permanently burn form fields and annotations into the document.</p>
 </>}
 {tool.id==='pdf-repair'&&<>
-  <p className="small">Click below to rebuild the PDF structure. Results are not guaranteed.</p>
+  <p className="small">Rebuilds the cross-reference table and recovers every object that can still be read. Results are not guaranteed.</p>
+</>}
+{tool.id==='pdf-metadata'&&<>
+  {select('action', 'Action', [['view', 'View metadata'], ['remove', 'Remove metadata (download a clean copy)']])}
+  <p className="small">{o.action==='remove'?'Removes the title, author, subject, keywords, creation date, software names and XMP metadata. Only the last-modified date is kept. Pages stay exactly the same.':'Shows the title, author, dates, software names and XMP metadata. Your PDF is not changed.'}</p>
 </>}
 {tool.id==='image-crop'&&<>
   {select('aspect', 'Aspect Ratio', [['free', 'Free'], ['1:1', 'Square (1:1)'], ['16:9', 'Widescreen (16:9)'], ['4:3', 'Standard (4:3)']])}
