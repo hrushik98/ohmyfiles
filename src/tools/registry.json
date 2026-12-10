@@ -3641,7 +3641,7 @@
     "category": "document",
     "name": "Strip Document Metadata",
     "shortDescription": "Export a clean copy without hidden properties.",
-    "longDescription": "Remove docProps, custom XML and macro parts (vbaProject.bin) from DOCX/XLSX and export a clean copy. Content is preserved; hidden properties are dropped.",
+    "longDescription": "Remove docProps, custom XML and macro parts (vbaProject.bin) from DOCX/XLSX and export a clean copy. Author names on comments and tracked changes are replaced with \"Author\". Content is preserved; hidden properties are dropped.",
     "acceptedMimeTypes": [
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -3764,8 +3764,8 @@
     "slug": "document/sheet-to-csv",
     "category": "document",
     "name": "Sheet to CSV",
-    "shortDescription": "Export one sheet with injection-safe output.",
-    "longDescription": "Export the selected sheet to CSV locally. Values and cached formula results only; formatting, charts and macros are ignored. Safe-export prefixes =, +, -, @ with a leading apostrophe to block spreadsheet formula injection.",
+    "shortDescription": "Export sheets with injection-safe output.",
+    "longDescription": "Export one sheet or every sheet to CSV locally. Values and cached formula results only; dates are written as YYYY-MM-DD; formatting, charts and macros are ignored. Safe-export prefixes text that starts with =, +, -, @ with a leading apostrophe to block spreadsheet formula injection; numbers are never changed.",
     "acceptedMimeTypes": [
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     ],
@@ -3851,7 +3851,7 @@
     "category": "archive",
     "name": "Inspect Archive",
     "shortDescription": "List contents before you extract.",
-    "longDescription": "List ZIP, TAR, GZIP and TGZ entries with sizes, traversal checks and executable warnings without extracting. 7z/RAR are intentionally unsupported (licensed engines not bundled). Entry limit 1000, 500 MB total, 100x ratio cap.",
+    "longDescription": "List ZIP, TAR, GZIP and TGZ entries with sizes, traversal checks and executable warnings without extracting. 7z/RAR are intentionally unsupported (licensed engines not bundled). Entry limit 1000, 500 MB total, 100x ratio cap once the content passes 10 MB.",
     "acceptedMimeTypes": [
       "application/zip",
       "application/x-tar",
@@ -3935,7 +3935,7 @@
     "faqs": [
       [
         "What are the limits?",
-        "1000 entries, 500 MB total, 100x compression ratio."
+        "1000 entries, 500 MB total, and a 100x compression ratio once the content passes 10 MB."
       ],
       [
         "Are extracted apps run?",
@@ -3991,7 +3991,7 @@
     "category": "text",
     "name": "Search Large Text",
     "shortDescription": "Find needles in logs and dumps, fast.",
-    "longDescription": "Search large text files with streaming decode and encoding-uncertainty disclosure. Results are paged (1000 shown) so huge files stay interactive. Nothing leaves the device.",
+    "longDescription": "Search large text files for plain text or a regular expression, with streaming decode and encoding-uncertainty disclosure. Every matching line is counted and the first 1000 are listed with line numbers. Nothing leaves the device.",
     "acceptedMimeTypes": [
       "text/plain",
       "text/csv",
@@ -4027,7 +4027,7 @@
     "faqs": [
       [
         "What encodings are supported?",
-        "UTF-8 first; Windows-1252 fallback with uncertainty shown."
+        "UTF-8 and UTF-16; Windows-1252 fallback with uncertainty shown."
       ]
     ]
   },
@@ -4037,7 +4037,7 @@
     "category": "text",
     "name": "Compare Text Files",
     "shortDescription": "Diffs and duplicate check, locally.",
-    "longDescription": "Compare two text files line-by-line and report unique lines plus duplicate counts. Values compared as text with no coercion; capped for interactivity.",
+    "longDescription": "Compare two text files line by line and get a standard unified diff: the lines only in the first file, the lines only in the second, and their context, plus repeated-line counts. Values compared as text with no coercion; capped for interactivity.",
     "acceptedMimeTypes": [
       "text/plain",
       "text/csv"
@@ -4045,7 +4045,10 @@
     "acceptedExtensions": [
       ".txt",
       ".csv",
-      ".log"
+      ".log",
+      ".md",
+      ".json",
+      ".tsv"
     ],
     "supportsMultipleFiles": true,
     "outputMimeTypes": [
@@ -4061,7 +4064,7 @@
       "text-search",
       "csv-filter"
     ],
-    "formats": "TXT, CSV",
+    "formats": "TXT, CSV, LOG, MD, JSON, TSV",
     "instructions": [
       "Select exactly two files.",
       "View the diff output."
