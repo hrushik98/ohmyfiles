@@ -20,6 +20,7 @@ import type { ToolCategory, ToolDefinition } from './tools/registry';
 import type { FileJob, JobState, OutputFile, ProcessingResult, Progress } from './processing/types';
 import { validateFiles } from './processing/validation';
 import { pdfPreview } from './processing/pdf-preview';
+import { PdfOrganizer } from './tools/PdfOrganizer';
 import { engine } from './processing/engine-registry';
 import { download, saveAs, downloadZip } from './processing/download';
 import { cleanupAbandoned, cleanupJob } from './storage/jobs';
@@ -289,7 +290,7 @@ return <><section className="tool-heading">{landing?<div className="breadcrumb">
   e.target.value='';
 }}/>
 {!files.length?<div className={'dropzone '+(dragging?'dragging':'')} onDragOver={e=>{e.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={e=>{e.preventDefault();setDragging(false);void select(Array.from(e.dataTransfer.files));}} onPaste={e=>{if(e.clipboardData.files.length)void select(Array.from(e.clipboardData.files));}} tabIndex={0} onKeyDown={e=>{if(e.key==='Enter'||e.key===' ')picker.current?.click();}}><span className={'drop-icon '+tool.category}><Icon name="upload" size={32}/></span><h2>Drop your {tool.category==='pdf'?'PDFs':tool.category==='image'?'images':'file'} here</h2><p>or give that file picker a little click.</p><button className="primary" onClick={()=>picker.current?.click()}>Select {tool.supportsMultipleFiles?'files':'file'} <Icon name="arrow" size={18}/></button><small>{tool.formats} · {tool.supportsMultipleFiles?'Batch friendly':'One file at a time'}</small><span className="drop-privacy"><Icon name="lock" size={14}/>Files stay on your device</span></div>:<div className="selected-workspace"><div className="file-list">{files.map((file,i)=><div className="selected-file" key={i} draggable={!busy&&files.length>1} onDragStart={()=>dragged.current=i} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(dragged.current===null||busy)return;const next=[...files];const [item]=next.splice(dragged.current,1);next.splice(i,0,item);setFiles(next);dragged.current=null;}}><FilePreview file={file}/><div><strong>{file.name}</strong><small>{size(file.size)} · {file.type||'Detected from file signature'}</small></div>{files.length>1&&!busy&&<div className="file-actions"><button aria-label={'Move '+file.name+' up'} disabled={i===0} onClick={()=>setFiles(previous=>{const next=[...previous];[next[i-1],next[i]]=[next[i],next[i-1]];return next;})}>↑</button><button aria-label={'Move '+file.name+' down'} disabled={i===files.length-1} onClick={()=>setFiles(previous=>{const next=[...previous];[next[i],next[i+1]]=[next[i+1],next[i]];return next;})}>↓</button></div>}</div>)}</div>{tool.supportsMultipleFiles&&!busy&&!result&&<button className="text-button" onClick={()=>picker.current?.click()}>Replace selection</button>}
-{!result&&!busy&&<>{tool.id==='audio-trim'&&<AudioWaveform file={files[0]} start={Number(options.start)} end={Number(options.end)} set={set}/>}{tool.id==='ai-object-remove'&&files.length>0&&<MaskEditor file={files[0]} set={set}/>}{tool.id==='video-crop'&&<VideoCropper file={files[0]} options={options} set={set}/>}{tool.id==='pdf-organize'&&<PdfOrganizer file={files[0]} options={options} set={set}/>}{tool.id==='pdf-compare'&&<PdfComparer files={files}/>}{tool.id==='custom-recipe'?<RecipeBuilder steps={recipeSteps} setSteps={setRecipeSteps}/>:<Settings tool={tool} options={options} set={set}/>}{(tool.category==='audio'||tool.category==='video')&&<p className="device-note">Native codecs are tried first. Compatibility mode downloads about 32 MB only if needed. Files over 128 MB require native codecs. {files[0].size>100*1024**2?'This is a large processing job and may be faster on a desktop computer.':''}</p>}
+{!result&&!busy&&<>{tool.id==='audio-trim'&&<AudioWaveform file={files[0]} start={Number(options.start)} end={Number(options.end)} set={set}/>}{tool.id==='ai-object-remove'&&files.length>0&&<MaskEditor file={files[0]} set={set}/>}{tool.id==='video-crop'&&<VideoCropper file={files[0]} options={options} set={set}/>}{tool.id==='pdf-organize'&&<PdfOrganizer file={files[0]} set={set}/>}{tool.id==='pdf-compare'&&<PdfComparer files={files}/>}{tool.id==='custom-recipe'?<RecipeBuilder steps={recipeSteps} setSteps={setRecipeSteps}/>:tool.id==='pdf-organize'?null:<Settings tool={tool} options={options} set={set}/>}{(tool.category==='audio'||tool.category==='video')&&<p className="device-note">Native codecs are tried first. Compatibility mode downloads about 32 MB only if needed. Files over 128 MB require native codecs. {files[0].size>100*1024**2?'This is a large processing job and may be faster on a desktop computer.':''}</p>}
   <details className="naming-template settings"><summary>Rename output files</summary>
     <label>Name template
       <input type="text" placeholder="{name}-{tool}{ext}" value={String(options.nameTemplate || '')} onChange={e => set('nameTemplate', e.target.value)} />
@@ -306,7 +307,7 @@ return <><section className="tool-heading">{landing?<div className="breadcrumb">
     )}
   </details>
   <button className="primary process-button"
- disabled={!valid||!files.length} onClick={()=>void run()}>{tool.name} <Icon name="arrow" size={19}/></button></>}
+ disabled={!valid||!files.length||(tool.id==='pdf-organize'&&!options.pages)} onClick={()=>void run()}>{tool.name} <Icon name="arrow" size={19}/></button></>}
 {busy&&<div className="processing-state" aria-live="polite"><h2>{progress.stage||'Validating files'}</h2>{progress.progress===null?<div className="indeterminate" aria-label="Processing, progress unavailable"/>:<><progress max={1} value={progress.progress} aria-label="Processing progress"/><span>{Math.round(progress.progress*100)}%</span></>}<p>{elapsed.toFixed(0)} seconds · Running on your device</p><button className="secondary" onClick={()=>void cancel()}>Cancel processing</button></div>}
 {result&&<div className="results"><div className="result-heading"><span className="success-icon"><Icon name="check"/></span><h2>All done. All yours.</h2></div><div className="result-stats"><div><small>Original</small><strong>{size(result.inputBytes)}</strong></div><div><small>Output</small><strong>{size(result.outputBytes)}</strong></div><div><small>{result.outputBytes<result.inputBytes?'Saved':'Size change'}</small><strong>{result.outputBytes<result.inputBytes?size(result.inputBytes-result.outputBytes):'+'+size(result.outputBytes-result.inputBytes)}</strong></div><div><small>Reduction</small><strong>{((1-result.outputBytes/result.inputBytes)*100).toFixed(1)}%</strong></div></div>{result.failures?.length?<><p className="error">{result.failures.length} files could not be processed: {result.failures.join('; ')}. Size totals include successful files only.</p><button className="secondary" onClick={()=>{const failed=files.filter(file=>result.failures!.some(message=>message.startsWith(file.name+':')));void select(failed);}}>Retry failed files</button></>:null}{result.files.map((file,i)=><div className="output-file" key={i}><ResultPreview file={file.blob}/><div><strong>{file.name}</strong><small>{size(file.blob.size)}</small></div><button className="secondary" onClick={()=>{download(file);if(jobRef.current){const id=jobRef.current.id;setTimeout(()=>void cleanupJob(id),15000);}}}>Download <Icon name="download" size={16}/></button><button className="text-button" onClick={()=>void saveAs(file).then(()=>jobRef.current?cleanupJob(jobRef.current.id):undefined).catch(e=>setError(e.message))}>Save As</button></div>)}{result.files.length>1&&<button className="secondary" onClick={()=>result.files.forEach(download)}>Download All <Icon name="download" size={17}/></button>}{result.files.length>1&&<button className="primary" onClick={()=>void downloadZip(result.files).catch(e=>setError(e.message))}>Download ZIP <Icon name="download" size={17}/></button>}<p className="small">{(result.processingTimeMs/1000).toFixed(1)}s · {result.engineUsed} · No uploads</p><ContinueWith tool={tool} outputs={result.files}/></div>}
 {!busy&&<button className="text-button reset" onClick={()=>void reset()}>{result?'Process another':'Clear files'}</button>}</div>}{error&&<div className="error-message" role="alert"><strong>{state==='cancelled'?'Cancelled':'We couldn’t process this file.'}</strong><p>{error}</p><details><summary>Show technical details</summary><p>{JSON.stringify(capabilities())}</p></details></div>}<Privacy/></section><aside className="tool-guide"><h2>A few simple steps.</h2><ol>{tool.instructions.map(step=><li key={step}>{step}</li>)}</ol><div className="guide-divider"/><h3>A local kind of magic.</h3><p>Your file → Your browser → Your download</p><dl><div><dt>Cloud upload</dt><dd>NONE</dd></div><div><dt>Server processing</dt><dd>NONE</dd></div></dl><p className="small">Your original file stays untouched. You choose where the result goes.</p></aside></div><section className="tool-info"><div>{landing?<><h2>How it works</h2>{landing.intro.map(p=><p key={p}>{p}</p>)}</>:<><h2>About {tool.name.toLowerCase()}</h2><p>{tool.longDescription}</p></>}<h3>Supported formats</h3><p>{tool.formats}</p>{tool.category==='image'&&<p>Animated GIFs are converted to a single still frame. Re-encoding removes original metadata and may change color profiles.</p>}</div><div><h2>Good questions.</h2>{[...(landing?.faqs??[]),...tool.faqs.filter(([q])=>!landing?.faqs.some(([lq])=>lq===q))].map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}<details><summary>Can I use this offline?</summary><p>Download the relevant pack from Offline Status. The cached app and engines then run without an internet connection.</p></details></div></section><SizeLinks tool={tool} landing={landing}/><section className="related"><h2>A few other useful things.</h2><div className="tool-list">{tool.relatedTools.map(id=>tools.find(t=>t.id===id)).filter((t):t is ToolDefinition=>!!t).map(t=><ToolLink key={t.id} tool={t}/>)}</div></section></>;
@@ -495,85 +496,6 @@ function PdfComparer({files}: {files: File[]}) {
         </div>
       )}
       <p className="device-note" style={{marginTop: '15px'}}>Comparison is visual and entirely local. No download required.</p>
-    </div>
-  );
-}
-
-function PdfOrganizer({file, set}: {file: File; options: Record<string, string|number|boolean>; set: (k: string, v: string) => void}) {
-  const [pages, setPages] = useState<{url: string, index: number, rotate: number}[]>([]);
-  const [loading, setLoading] = useState(true);
-  
-  useEffect(() => {
-    let active = true;
-    const id = Date.now() + '-' + crypto.randomUUID();
-    setLoading(true);
-    
-    engine.process({
-      id,
-      toolId: 'pdf-to-jpg',
-      inputs: [file],
-      options: { dpi: 72 }
-    }, () => {}).then(result => {
-      if (!active) return;
-      const newPages = result.files.map((f, i) => ({
-        url: URL.createObjectURL(f.blob),
-        index: i,
-        rotate: 0
-      }));
-      setPages(newPages);
-      setLoading(false);
-      set('pages', JSON.stringify(newPages.map(p => ({ index: p.index, rotate: p.rotate }))));
-    }).catch(() => {
-      if (active) setLoading(false);
-    });
-    
-    return () => {
-      active = false;
-      engine.cancel(id);
-      pages.forEach(p => URL.revokeObjectURL(p.url));
-    };
-  }, [file]);
-  
-  const updateConfig = (newPages: typeof pages) => {
-    setPages(newPages);
-    set('pages', JSON.stringify(newPages.map(p => ({ index: p.index, rotate: p.rotate }))));
-  };
-  
-  if (loading) return <div className="processing-state"><p>Extracting page previews...</p></div>;
-  
-  return (
-    <div className="pdf-organizer" style={{marginTop: '20px', marginBottom: '20px'}}>
-      <h3>Organize Pages</h3>
-      <p className="small">Drag to reorder, or use the buttons to rotate and remove pages.</p>
-      <div className="pdf-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '15px' }}>
-        {pages.map((p, i) => (
-          <div key={p.index} draggable onDragStart={e => e.dataTransfer.setData('text/plain', String(i))} onDragOver={e => e.preventDefault()} onDrop={e => {
-            e.preventDefault();
-            const from = Number(e.dataTransfer.getData('text/plain'));
-            if (from === i) return;
-            const next = [...pages];
-            const [item] = next.splice(from, 1);
-            next.splice(i, 0, item);
-            updateConfig(next);
-          }} className="pdf-page-card" style={{ border: '1px solid var(--border)', borderRadius: '8px', padding: '10px', textAlign: 'center', backgroundColor: 'var(--surface)' }}>
-            <div style={{ height: '150px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginBottom: '10px' }}>
-              <img src={p.url} style={{ maxWidth: '100%', maxHeight: '100%', transform: `rotate(${p.rotate}deg)`, transition: 'transform 0.2s' }} alt={`Page ${p.index + 1}`} />
-            </div>
-            <div style={{ fontSize: '12px', marginBottom: '8px' }}>Page {p.index + 1}</div>
-            <div style={{ display: 'flex', gap: '5px', justifyContent: 'center' }}>
-              <button type="button" className="secondary" style={{ padding: '4px 8px', fontSize: '12px' }} onClick={() => {
-                const next = [...pages];
-                next[i].rotate = (next[i].rotate + 90) % 360;
-                updateConfig(next);
-              }}>Rotate</button>
-              <button type="button" className="secondary" style={{ padding: '4px 8px', fontSize: '12px', color: 'var(--error)' }} onClick={() => {
-                const next = pages.filter((_, idx) => idx !== i);
-                updateConfig(next);
-              }}>Delete</button>
-            </div>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }

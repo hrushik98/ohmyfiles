@@ -1,0 +1,18 @@
+.pdf-organizer{margin:22px 0}
+.pdf-organizer-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.pdf-organizer-head h3{font-family:var(--display);font-size:18px;letter-spacing:-.3px;margin:0}
+.pdf-organizer-head .small{margin:0}
+.pdf-organizer-head .text-button{margin-left:auto}
+.pdf-organizer-grid{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:14px}
+.pdf-organizer-card{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:10px;display:flex;flex-direction:column;gap:9px;cursor:grab}
+.pdf-organizer-card:active{cursor:grabbing}
+.pdf-organizer-thumb{height:132px;display:grid;place-items:center;background:#f1f3ec;border-radius:6px;overflow:hidden}
+.pdf-organizer-thumb img{max-width:112px;max-height:112px;background:#fff;box-shadow:0 0 0 1px #d5dbcc,0 3px 8px -4px #33462b50;transition:transform .2s ease}
+.pdf-organizer-caption{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.pdf-organizer-caption strong{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#e8eddb;color:#3d5a2c;display:grid;place-items:center;font-size:11px}
+.pdf-organizer-actions{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.pdf-organizer-actions button{grid-column:span 2;padding:6px 4px;font-size:12px;min-height:32px;min-width:0}
+.pdf-organizer-actions button:nth-child(n+4){grid-column:span 3}
+.pdf-organizer-actions .danger{color:#95422d}
+.pdf-organizer-actions .danger:hover{background:#faf0eb}
+@media(max-width:760px){.pdf-organizer-grid{grid-template-columns:repeat(2,1fr);gap:10px}.pdf-organizer-thumb{height:118px}.pdf-organizer-thumb img{max-width:100px;max-height:100px}}
