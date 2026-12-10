@@ -14,6 +14,8 @@ import { isInstallable, getInstallGuidance, onUpdateAvailable } from './pwa/inst
 import { buildDiagnosticSummary, type DiagnosticSummary } from './feedback/diagnostic';
 import { tools, categories, findTool, findLanding, landings, searchTools, type Landing } from './tools/registry';
 import { suggestTools, extensionOf } from './tools/suggest';
+import { toolDefaults } from './tools/tool-defaults';
+import { SignaturePad, imageFileToPng } from './components/SignaturePad';
 import { stashFiles, takeFiles, consumeHandoffFlag, handoffUrl } from './storage/handoff';
 import type { ToolCategory, ToolDefinition } from './tools/registry';
 import type { FileJob, JobState, OutputFile, ProcessingResult, Progress } from './processing/types';
@@ -251,7 +253,7 @@ return <><header><a className="brand" href="/" aria-label="OhMyFiles home"><span
 }
 function OfflinePanel({close,groups,setGroups,online}:{close:()=>void;groups:Record<string,boolean>;setGroups:(g:Record<string,boolean>)=>void;online:boolean}){const [busy,setBusy]=useState('');const [progress,setProgress]=useState(0);const [error,setError]=useState('');const [bytes,setBytes]=useState<Record<string,number>>({});useEffect(()=>{void getPack().then(pack=>setBytes(Object.fromEntries(Object.entries(pack.groups).map(([k,v])=>[k,v.bytes])))).catch(e=>setError(e.message));},[]);async function cache(name:string){setBusy(name);setError('');try{setGroups(await cacheGroup(name,setProgress));}catch(e){setError(e instanceof Error?e.message:'Download failed.');}finally{setBusy('');}}return <div className="panel-backdrop" onClick={close}><section className="offline-panel" role="dialog" aria-modal="true" aria-labelledby="offline-title" onClick={e=>e.stopPropagation()}><button className="panel-close" aria-label="Close offline status" onClick={close}><Icon name="close"/></button><Icon name="offline" size={32}/><h2 id="offline-title">Take your tools with you.</h2><p>Download engines once. Keep working when the internet doesn’t.</p>{Object.entries({core:'Core app',pdf:'PDF tools',image:'Image tools',media:'Native media tools',compatibility:'Audio/video compatibility',ocr:'OCR Language Packs',transcription:'Transcription Model',background_removal:'Background Removal Model'}).map(([id,label])=><div className="pack-row" key={id}><span className={groups[id]?'pack-check':'pack-pending'}><Icon name={groups[id]?'check':'download'} size={19}/></span><div><strong>{label}</strong><small>{groups[id]?'Cached on this device':bytes[id]?`${size(bytes[id])} download`:'Not downloaded'}</small></div><button disabled={!!busy||groups[id]||!online} onClick={()=>void cache(id)}>{groups[id]?'Ready':'Download'}</button></div>)}{busy&&<p role="status">Downloading engine files: {Math.round(progress*100)}%</p>}{error&&<p role="alert" className="error">{error}</p>}<p className="pack-total">Full offline pack: {size(Object.values(bytes).reduce((a,b)=>a+b,0))}. Includes both FFmpeg builds. Models for transcription and background removal are large but keep your data private.</p><button className="primary" disabled={!!busy||!online} onClick={()=>void cache('all')}>Download Offline Pack <Icon name="download" size={18}/></button><p className="small">{online?'Online':'Offline'} · Cached engines stay in browser storage. Your browser can remove cached data under storage pressure.</p></section></div>;}
 function ToolPage({tool,landing,groups,online,refresh}:{tool:ToolDefinition;landing?:Landing;groups:Record<string,boolean>;online:boolean;refresh:()=>void}){const [recipeSteps, setRecipeSteps] = useState<any[]>([]);
-const [files,setFiles]=useState<File[]>([]);const [state,setState]=useState<JobState>('idle');const [error,setError]=useState('');const [result,setResult]=useState<ProcessingResult|null>(null);const [progress,setProgress]=useState<Progress>({progress:null,stage:''});const [elapsed,setElapsed]=useState(0);const [dragging,setDragging]=useState(false);const [valid,setValid]=useState(false);const [options,setOptions]=useState<Record<string,string|number|boolean>>({format:tool.category==='image'?'webp':tool.category==='video'?'mp4':tool.id==='audio-compress'?'webm':'wav',quality:82,width:1920,height:tool.category==='video'?720:1080,aspect:true,percent:50,resizeMode:'pixels',angle:90,pages:'',dpi:150,splitMode:'range',chunkSize:1,start:0,end:5,bitrate:128,videoBitrate:2000,sampleRate:44100,channels:2,compatibility:true,formPreset:'bank-photo',formWidth:200,formHeight:230,minKb:20,maxKb:50,aadhaarName:'',birthYear:'',targetKb:tool.id==='pdf-compress-size'?200:0,allowRasterize:true,...landing?.options});
+const [files,setFiles]=useState<File[]>([]);const [state,setState]=useState<JobState>('idle');const [error,setError]=useState('');const [result,setResult]=useState<ProcessingResult|null>(null);const [progress,setProgress]=useState<Progress>({progress:null,stage:''});const [elapsed,setElapsed]=useState(0);const [dragging,setDragging]=useState(false);const [valid,setValid]=useState(false);const [options,setOptions]=useState<Record<string,string|number|boolean>>({format:tool.category==='image'?'webp':tool.category==='video'?'mp4':tool.id==='audio-compress'?'webm':'wav',quality:82,width:1920,height:tool.category==='video'?720:1080,aspect:true,percent:50,resizeMode:'pixels',angle:90,pages:'',dpi:150,splitMode:'range',chunkSize:1,start:0,end:5,bitrate:128,videoBitrate:2000,sampleRate:44100,channels:2,compatibility:true,formPreset:'bank-photo',formWidth:200,formHeight:230,minKb:20,maxKb:50,aadhaarName:'',birthYear:'',targetKb:tool.id==='pdf-compress-size'?200:0,allowRasterize:true,...toolDefaults(tool.id),...landing?.options});
 const picker=useRef<HTMLInputElement>(null);const folderPicker=useRef<HTMLInputElement>(null);const jobRef=useRef<FileJob|null>(null);const version=useRef(0);const dragged=useRef<number|null>(null);const group=tool.category==='audio'||tool.category==='video'?'media':tool.category==='document'||tool.category==='archive'||tool.category==='text'||tool.category==='dev'||tool.category==='ai'?'core':tool.category;const ready=groups[group] ?? groups.core;const busy=state==='processing'||state==='validating';
 useEffect(()=>{return()=>{version.current++;if(jobRef.current){void engine.cancel(jobRef.current.id);void cleanupJob(jobRef.current.id);}};},[]);
 useEffect(()=>{if(!consumeHandoffFlag())return;void takeFiles().then(handed=>{if(handed.length)void select(handed);}).catch(()=>setError('The file from the previous step could not be read. Please select it again.'));},[]);
@@ -701,11 +703,12 @@ return <fieldset className="settings"><legend>Make it yours</legend><div classNa
 
 
 {tool.id==='pdf-from-images'&&<>
-  {select('pageSize', 'Page Size', [['original', 'Original Image Size'], ['a4', 'A4'], ['letter', 'Letter']])}
-  {select('fit', 'Image Fit', [['contain', 'Fit (Contain)'], ['cover', 'Fill (Cover)']])}
-  <label>Background Color (if fitting)<input type="color" value={String(o.bgColor || '#ffffff')} onChange={e=>set('bgColor',e.target.value)}/></label>
+  {select('pageSize', 'Page size', [['a4', 'A4'], ['letter', 'Letter'], ['original', 'Same as each image']])}
+  {select('fit', 'Image fit', [['contain', 'Whole image'], ['cover', 'Fill the page']])}
+  {select('margin', 'Margin', [['0', 'None'], ['18', 'Small (6 mm)'], ['36', 'Large (13 mm)']])}
+  <label>Background color<input type="color" value={String(o.bgColor || '#ffffff')} onChange={e=>set('bgColor',e.target.value)}/></label>
   {select('targetKb', 'Size limit', [['0', 'No limit'], ['100', 'Under 100 KB'], ['200', 'Under 200 KB'], ['300', 'Under 300 KB'], ['500', 'Under 500 KB'], ['1024', 'Under 1 MB'], ['2048', 'Under 2 MB']])}
-  <p className="small">The order of the selected files determines the order of pages. With a size limit, photos are recompressed until the PDF fits.</p>
+  <p className="small">Pages follow the order of the images above. A4 and Letter pages turn sideways for wide images. Fill the page may cut off the edges of the image. With a size limit, photos are recompressed until the PDF fits.</p>
 </>}
 
 {tool.id==='pdf-extract-text'&&<>
@@ -714,38 +717,34 @@ return <fieldset className="settings"><legend>Make it yours</legend><div classNa
 </>}
 
 {tool.id==='pdf-add-blank-pages'&&<>
-  {select('position', 'Insert Position', [['end', 'At the end'], ['start', 'At the beginning'], ['after', 'After specific page']])}
-  {o.position === 'after' && number('afterPage', 'After Page Number', 1, 10000, 1)}
-  {number('count', 'Number of Blank Pages', 1, 100, 1)}
+  {select('position', 'Insert position', [['end', 'At the end'], ['start', 'At the beginning'], ['after', 'After a page']])}
+  {o.position === 'after' && number('afterPage', 'After page number', 1, 10000, 1)}
+  {number('count', 'Number of blank pages', 1, 100, 1)}
+  {select('blankSize', 'Page size', [['match', 'Match nearby page'], ['a4', 'A4'], ['letter', 'Letter']])}
 </>}
 
 
 {tool.id==='pdf-annotate'&&<>
-  {select('type', 'Annotation Type', [['text', 'Text'], ['image', 'Image']])}
-  {o.type!=='image'&&<label>Text<input type="text" value={String(o.text||'')} onChange={e=>set('text',e.target.value)}/></label>}
-  {o.type==='image'&&<label>Image<input type="file" accept="image/png, image/jpeg" onChange={e=>{
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = () => set('image', reader.result as string);
-      reader.readAsDataURL(file);
-    }
-  }}/></label>}
+  {select('type', 'What to add', [['text', 'Text'], ['image', 'Image']])}
+  {o.type==='image'?<label>Image<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{const file=e.target.files?.[0];if(file)void imageFileToPng(file).then(url=>set('image',url),()=>set('image',''));}}/></label>:<label>Text<input type="text" value={String(o.text||'')} onChange={e=>set('text',e.target.value)}/></label>}
   <label>Pages (blank for all)<input type="text" value={String(o.pages||'')} placeholder="1-3, 5" onChange={e=>set('pages',e.target.value)}/></label>
-  {number('x', 'X Position (px)', 0, 5000)}
-  {number('y', 'Y Position (px)', 0, 5000)}
-  {o.type!=='image'&&number('size', 'Font Size', 8, 144)}
+  {o.type==='image'?number('imageWidth', 'Image width (pt)', 1, 5000):number('size', 'Font size (pt)', 4, 144)}
+  {number('x', 'From left edge (pt)', 0, 5000)}
+  {number('y', 'From top edge (pt)', 0, 5000)}
+  <p className="small">Positions are measured from the top-left corner of the page as you see it. 72 pt is one inch, and an A4 page is 595 by 842 pt. Text uses a built-in font for Latin letters, numbers and common punctuation.</p>
 </>}
 
 {tool.id==='pdf-headers-footers'&&<>
-  {select('position', 'Position', [['top-center', 'Top Center'], ['bottom-center', 'Bottom Center'], ['top-right', 'Top Right'], ['bottom-right', 'Bottom Right']])}
-  <label>Format String<input type="text" value={String(o.format||'Page {n} of {total}')} placeholder="Page {n} of {total}" onChange={e=>set('format',e.target.value)}/></label>
-  {number('size', 'Font Size', 8, 72)}
+  <label>Header<input type="text" value={String(o.headerText??'')} placeholder="For example: Confidential" onChange={e=>set('headerText',e.target.value)}/></label>
+  <label>Footer<input type="text" value={String(o.footerText??'')} placeholder="Page {n} of {total}" onChange={e=>set('footerText',e.target.value)}/></label>
+  {select('align', 'Alignment', [['center', 'Center'], ['left', 'Left'], ['right', 'Right']])}
+  {number('fontSize', 'Font size (pt)', 4, 72)}
+  <p className="small">Use {'{n}'} for the page number and {'{total}'} for the number of pages. Leave a field empty to skip it. Text uses a built-in font for Latin letters, numbers and common punctuation.</p>
 </>}
 
 {tool.id==='pdf-export-options'&&<>
-  {select('format', 'Standard', [['flatten', 'Flatten Annotations/Forms'], ['pdfa', 'PDF/A (Basic)'], ['grayscale', 'Convert to Grayscale']])}
-  <p className="small">Export a modified copy of your PDF without external servers.</p>
+  {select('exportMode', 'Export as', [['flatten', 'Flattened copy'], ['grayscale', 'Grayscale copy']])}
+  <p className="small">{o.exportMode==='grayscale'?'Every page is redrawn in shades of gray at 150 DPI. Text is no longer selectable.':'Form fields and annotations become part of the page and can no longer be edited.'}</p>
 </>}
 {tool.id==='pdf-to-html'&&<>
   <p className="small">Exports an offline-capable HTML file with embedded images representing the visual layout of each page.</p>
@@ -769,12 +768,11 @@ return <fieldset className="settings"><legend>Make it yours</legend><div classNa
   {number('height', 'Redact Height (px)', 50, 2000, 10)}
   {number('page', 'Page to redact (0 for all)', 0, 1000, 1)}
 </>}
-{tool.id==='pdf-crop'&&<><p className="small">Note: Cropping visually hides margins but does not permanently erase data outside the crop box. Use Redaction for sanitization.</p>
-  <p className="small">Warning: Cropping hides content outside the box, but it is not permanently deleted from the file.</p>
-  {number('marginTop', 'Top Margin (pts)', 0, 1000, 10)}
-  {number('marginBottom', 'Bottom Margin (pts)', 0, 1000, 10)}
-  {number('marginLeft', 'Left Margin (pts)', 0, 1000, 10)}
-  {number('marginRight', 'Right Margin (pts)', 0, 1000, 10)}
+{tool.id==='pdf-crop'&&<><p className="small">Trims each edge of every page as you see it. Content outside the new edges is hidden, not deleted, so use Redact PDF for anything private.</p>
+  {number('marginTop', 'Trim from top (mm)', 0, 1000, 1)}
+  {number('marginBottom', 'Trim from bottom (mm)', 0, 1000, 1)}
+  {number('marginLeft', 'Trim from left (mm)', 0, 1000, 1)}
+  {number('marginRight', 'Trim from right (mm)', 0, 1000, 1)}
 </>}
 {tool.id==='pdf-flatten'&&<>
   <p className="small">This will permanently burn form fields and annotations into the document.</p>
@@ -801,18 +799,11 @@ return <fieldset className="settings"><legend>Make it yours</legend><div classNa
   {number('fadeOut', 'Fade out (seconds)', 0, 60, 0.1)}
 </>}
 {tool.id==='pdf-sign'&&<>
-  <label>Signature Image<input type="file" accept="image/*" onChange={e=>{
-    const f = e.target.files?.[0];
-    if (f) {
-      const r = new FileReader();
-      r.onload = () => set('signatureImage', r.result as string);
-      r.readAsDataURL(f);
-    }
-  }}/></label>
-  {number('page', 'Page number', 1, 1000, 1)}
-  {number('x', 'X Position (px)', 0, 2000, 10)}
-  {number('y', 'Y Position (px)', 0, 2000, 10)}
-  {number('width', 'Width (px)', 10, 1000, 10)}
+  <SignaturePad value={String(o.signatureImage||'')} onChange={url=>set('signatureImage',url)}/>
+  {select('signPage', 'Sign on', [['last', 'Last page'], ['first', 'First page'], ['all', 'Every page'], ['custom', 'Choose a page']])}
+  {o.signPage==='custom'&&number('page', 'Page number', 1, 10000, 1)}
+  {select('signPosition', 'Position', [['bottom-right', 'Bottom right'], ['bottom-center', 'Bottom center'], ['bottom-left', 'Bottom left'], ['top-right', 'Top right'], ['top-left', 'Top left']])}
+  {number('signWidth', 'Width (% of page width)', 5, 100, 5)}
 </>}
 
 {(tool.category==='audio'||tool.category==='video')&&tool.id!=='audio-transcribe'&&<>{select('format','Output format',tool.category==='video'?[['mp4','MP4 (H.264)'],['webm','WebM (VP9)']]:[['wav','WAV (uncompressed)'],['mp3','MP3 (compatibility engine)'],['webm','WebM (Opus)']])}{o.format!=='wav'&&select('bitrate','Audio bitrate',[['64','64 kbps'],['96','96 kbps'],['128','128 kbps'],['192','192 kbps'],['256','256 kbps'],['320','320 kbps']])}{select('sampleRate','Sample rate',[['44100','44.1 kHz'],['48000','48 kHz']])}{select('channels','Channels',[['1','Mono'],['2','Stereo']])}

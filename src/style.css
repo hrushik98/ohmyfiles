@@ -101,3 +101,4 @@ header .nav-menu a[aria-current]{background:#eef2e6}
 .size-links{display:flex;flex-wrap:wrap;gap:8px}
 .size-links a{border:1px solid var(--line);background:#fff;border-radius:7px;padding:9px 13px;font-size:12px;color:#3e4c36}
 .size-links a:hover{background:#f0f4e8;border-color:#cbd6c4}
+.signature-pad{display:flex;flex-direction:column;gap:8px;min-width:0}.signature-label{font-size:11px;color:#58614f}.signature-pad canvas{display:block;width:100%;aspect-ratio:3/1;background:#fff;border:1px dashed #b9c5ac;border-radius:6px;touch-action:none;cursor:crosshair}.signature-actions{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap}.signature-buttons{display:flex;gap:18px;white-space:nowrap}.signature-actions .small{flex:1;min-width:160px;margin:0}.signature-actions .text-button{cursor:pointer;font-size:12px;color:#506d3b;padding:6px 0}.settings .signature-actions label.text-button{font-size:12px;color:#506d3b;display:inline-flex;position:relative}
