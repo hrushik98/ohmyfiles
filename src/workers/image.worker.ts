@@ -16,18 +16,15 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
     }
   }
 
+  uniqueNames(files);
   if (!files.length) throw new Error('CORRUPTED_FILE: None of these images could be decoded. ' + failures.join(' '));
   self.postMessage({ jobId: job.id, type: 'result', result: { files, failures, inputBytes: processedInputBytes, outputBytes: files.reduce((n,f)=>n+f.blob.size,0), processingTimeMs: performance.now()-started, engineUsed: 'OffscreenCanvas' } });
  } catch (error) { self.postMessage({ jobId: job.id, type: 'error', error: error instanceof Error ? error.message : 'PROCESSING_FAILED' }); }
 };
 async function processImage(file: File, job: FileJob): Promise<OutputFile> {
  if (job.toolId === 'image-form-size') return formSize(file, job);
- if (job.toolId === 'image-exif') {
-  const data = await exifr.parse(file, true).catch(() => null);
-  if (!data) throw new Error('No EXIF or metadata found in this image.');
-  const text = JSON.stringify(data, null, 2);
-  return { name: file.name.replace(/\.[^.]+$/, '') + '-metadata.txt', blob: new Blob([text], { type: 'text/plain' }) };
- }
+ if (job.toolId === 'image-exif') return exifReport(file);
+ if (job.toolId === 'custom-recipe') return runRecipe(file, job);
 
  const bitmap = await createImageBitmap(file); const o = job.options;
  try {
@@ -38,36 +35,23 @@ async function processImage(file: File, job: FileJob): Promise<OutputFile> {
   if (job.toolId === 'image-resize' || (job.toolId === 'image-batch' && o.resizeMode && o.resizeMode !== 'none')) {
     if (o.resizeMode === 'percentage') { width = Math.round(width * Number(o.percent) / 100); height = Math.round(height * Number(o.percent) / 100); }
     else { width = Number(o.width) || width; height = o.aspect !== false ? Math.round(bitmap.height * width / bitmap.width) : Number(o.height) || height; }
-  } else if ((job.toolId === 'image-compress' || job.toolId === 'image-batch') && Number(o.width) > 0 && width > Number(o.width)) { 
+  } else if (job.toolId === 'image-compress' && Number(o.width) > 0 && width > Number(o.width)) { 
     height = Math.round(height * Number(o.width) / width); width = Number(o.width); 
   }
 
+  const crop = job.toolId === 'image-crop' ? cropArea(bitmap.width, bitmap.height, o) : null;
+  if (crop) { const turned = crop.angle === 90 || crop.angle === 270; width = turned ? crop.height : crop.width; height = turned ? crop.width : crop.height; }
   if (width < 1 || height < 1 || width * height > 50_000_000 || width > 16384 || height > 16384) throw new Error('Choose dimensions from 1 to 16,384 pixels, up to 50 megapixels.');
   const canvas = new OffscreenCanvas(width, height); const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Canvas is unavailable.');
-  const format = String(o.format || (file.type === 'image/png' ? 'png' : 'webp')); const mime = format === 'jpg' ? 'image/jpeg' : `image/${format}`;
+  const format = o.format === 'original' ? sameFormat(file) : String(o.format || (file.type === 'image/png' ? 'png' : 'webp')); const mime = format === 'jpg' ? 'image/jpeg' : `image/${format}`;
   if (format === 'jpg') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, width, height); }
   
-  if (job.toolId === 'image-crop') {
-    const angle = Number(o.rotate || 0);
-    const rad = angle * Math.PI / 180;
-    const flipH = o.flipH === true ? -1 : 1;
-    
-    // For now we just implement rotate and flip since full interactive crop needs UI
-    // The interactive crop is handled via 'image-resize' or similar in earlier implementations if we used it.
-    // If angle is 90 or 270, swap dimensions
-    if (angle === 90 || angle === 270) {
-      canvas.width = height;
-      canvas.height = width;
-      ctx.translate(canvas.width / 2, canvas.height / 2);
-      ctx.rotate(rad);
-      ctx.scale(flipH, 1);
-      ctx.drawImage(bitmap, -width / 2, -height / 2, width, height);
-    } else {
-      ctx.translate(width / 2, height / 2);
-      ctx.rotate(rad);
-      ctx.scale(flipH, 1);
-      ctx.drawImage(bitmap, -width / 2, -height / 2, width, height);
-    }
+  if (crop) {
+    // Cut the chosen area out of the picture, turn it, then mirror the turned result.
+    ctx.translate(width / 2, height / 2);
+    ctx.scale(o.flipH === true ? -1 : 1, o.flipV === true ? -1 : 1);
+    ctx.rotate(crop.angle * Math.PI / 180);
+    ctx.drawImage(bitmap, crop.x, crop.y, crop.width, crop.height, -crop.width / 2, -crop.height / 2, crop.width, crop.height);
   } else {
 
       ctx.drawImage(bitmap, 0, 0, width, height);
@@ -78,6 +62,95 @@ async function processImage(file: File, job: FileJob): Promise<OutputFile> {
   if (blob.type !== mime) throw new Error('CODEC_UNAVAILABLE: This browser cannot encode ' + format + '. Choose PNG or JPG.');
   return { name: file.name.replace(/\.[^.]+$/, '') + '-' + job.toolId.replace('image-', '') + '.' + format, blob };
  } finally { bitmap.close(); }
+}
+
+/** "Same as input": JPG stays JPG and WebP stays WebP. Everything else is saved as PNG, which loses nothing. */
+const sameFormat = (file: File) => file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/webp' ? 'webp' : 'png';
+
+/** Two inputs such as photo.gif and photo.bmp would both become photo-convert.webp. Number the later ones. */
+function uniqueNames(files: OutputFile[]) {
+  const seen = new Set<string>();
+  for (const file of files) {
+    const dot = file.name.lastIndexOf('.');
+    const base = dot > 0 ? file.name.slice(0, dot) : file.name, extension = dot > 0 ? file.name.slice(dot) : '';
+    for (let n = 2; seen.has(file.name.toLowerCase()); n++) file.name = `${base} (${n})${extension}`;
+    seen.add(file.name.toLowerCase());
+  }
+}
+
+/**
+ * The area Crop Image keeps, in pixels of the picture as displayed, plus the rotation applied afterwards.
+ * An explicit rectangle (cropWidth and cropHeight) wins. Without one, an aspect ratio such as "16:9"
+ * keeps the largest centred area of that shape. With neither, the whole picture is kept.
+ */
+function cropArea(imageWidth: number, imageHeight: number, o: FileJob['options']) {
+  const angle = ((Math.round(Number(o.rotate) || 0) % 360) + 360) % 360;
+  if (angle % 90 !== 0) throw new Error('Rotation must be 0, 90, 180 or 270 degrees.');
+  let x = 0, y = 0, width = imageWidth, height = imageHeight;
+  const ratio = /^(\d+):(\d+)$/.exec(String(o.cropAspect ?? ''));
+  if (Number(o.cropWidth) > 0 && Number(o.cropHeight) > 0) {
+    x = Math.round(Number(o.cropX) || 0); y = Math.round(Number(o.cropY) || 0);
+    width = Math.round(Number(o.cropWidth)); height = Math.round(Number(o.cropHeight));
+    if (x < 0 || y < 0 || x + width > imageWidth || y + height > imageHeight) throw new Error(`The crop area must stay inside the image, which is ${imageWidth} x ${imageHeight} pixels.`);
+  } else if (ratio && Number(ratio[1]) > 0 && Number(ratio[2]) > 0) {
+    const target = Number(ratio[1]) / Number(ratio[2]);
+    if (imageWidth / imageHeight > target) width = Math.max(1, Math.round(imageHeight * target)); else height = Math.max(1, Math.round(imageWidth / target));
+    x = Math.floor((imageWidth - width) / 2); y = Math.floor((imageHeight - height) / 2);
+  }
+  return { x, y, width, height, angle };
+}
+
+/** Steps a recipe may contain. Each one is the standalone tool with the same options. */
+const RECIPE_STEPS = ['image-resize', 'image-crop', 'image-compress', 'image-convert'];
+
+/**
+ * Runs the recipe steps in order on one image. Steps that change pixels (resize, crop, compress with a
+ * maximum width) pass the picture on as lossless PNG, so nothing is degraded between steps. The picture is
+ * encoded once at the end, in the format and quality chosen by the last Convert or Compress step.
+ * Without such a step the input format is kept at high quality.
+ */
+async function runRecipe(file: File, job: FileJob): Promise<OutputFile> {
+  let steps: { toolId: string; options: FileJob['options'] }[];
+  try { steps = JSON.parse(String(job.options.steps || '[]')); } catch { steps = []; }
+  if (!Array.isArray(steps) || !steps.length) throw new Error('Add at least one step to the recipe.');
+  let current = file, format = 'original', quality = 92;
+  for (const step of steps) {
+    if (!RECIPE_STEPS.includes(step.toolId)) throw new Error('This recipe contains a step that is not available.');
+    const options = step.options ?? {};
+    if (step.toolId === 'image-convert' || step.toolId === 'image-compress') {
+      if (options.format && options.format !== 'original') format = String(options.format);
+      quality = Number(options.quality) || quality;
+      if (step.toolId === 'image-convert') continue;
+    }
+    const out = await processImage(current, { ...job, toolId: step.toolId, options: { ...options, format: 'png' } });
+    current = new File([out.blob], file.name, { type: 'image/png' });
+  }
+  if (format === 'original') format = sameFormat(file);
+  const out = await processImage(current, { ...job, toolId: 'image-convert', options: { format, quality } });
+  return { name: file.name.replace(/\.[^.]+$/, '') + '-recipe.' + format, blob: out.blob };
+}
+
+/** A readable text report of the metadata stored in an image: camera, dates, GPS and descriptive tags. */
+async function exifReport(file: File): Promise<OutputFile> {
+  const data: Record<string, unknown> | undefined = await exifr.parse(file, { tiff: true, exif: true, gps: true, interop: false, ifd1: false, iptc: true, xmp: true, icc: false, jfif: false, ihdr: false, makerNote: false, userComment: true, mergeOutput: true, translateValues: true, reviveValues: true }).catch(() => undefined);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const show = (value: unknown): string => {
+    // EXIF dates carry no time zone. exifr reads them as local time, so print the local clock values back unchanged.
+    if (value instanceof Date) return Number.isNaN(value.getTime()) ? 'Invalid date' : `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())} ${pad(value.getHours())}:${pad(value.getMinutes())}:${pad(value.getSeconds())}`;
+    if (ArrayBuffer.isView(value)) return `(${value.byteLength} bytes of binary data)`;
+    if (Array.isArray(value)) return value.map(show).join(', ');
+    if (value && typeof value === 'object') return JSON.stringify(value);
+    return String(value);
+  };
+  const lines = [`Metadata report for ${file.name}`, ''];
+  const entries = Object.entries(data ?? {}).filter(([, value]) => value !== undefined && value !== null && value !== '');
+  if (!entries.length) lines.push('No EXIF, GPS, IPTC or XMP metadata was found in this image.');
+  else {
+    const latitude = data?.latitude, longitude = data?.longitude;
+    if (typeof latitude === 'number' && typeof longitude === 'number') lines.push(`Location: ${latitude.toFixed(6)}, ${longitude.toFixed(6)} (this image reveals where it was taken)`, '');
+    for (const [key, value] of entries) if (key !== 'latitude' && key !== 'longitude') lines.push(`${key}: ${show(value)}`);
+  }
+  return { name: file.name.replace(/\.[^.]+$/, '') + '-metadata.txt', blob: new Blob([lines.join('\n') + '\n'], { type: 'text/plain' }) };
 }
 
 const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;

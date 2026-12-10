@@ -178,10 +178,7 @@
       "image/webp",
       "image/avif",
       "image/bmp",
-      "image/gif",
-      "image/heic",
-      "image/heif",
-      "image/tiff"
+      "image/gif"
     ],
     "acceptedExtensions": [
       ".jpg",
@@ -190,17 +187,17 @@
       ".webp",
       ".avif",
       ".bmp",
-      ".gif",
-      ".heic",
-      ".heif",
-      ".tiff",
-      ".tif"
+      ".gif"
     ],
     "supportsMultipleFiles": true,
     "outputMimeTypes": [
+      "image/webp",
+      "image/jpeg",
       "image/png"
     ],
     "outputExtensions": [
+      ".webp",
+      ".jpg",
       ".png"
     ],
     "engine": "image-codec",
@@ -212,7 +209,7 @@
       "image-convert",
       "image-metadata"
     ],
-    "formats": "Images",
+    "formats": "JPG, PNG, WebP, AVIF, BMP or GIF in. JPG, PNG or WebP out.",
     "instructions": [
       "Add one or more images.",
       "Choose output format and quality.",
@@ -241,9 +238,7 @@
       "image/png",
       "image/webp",
       "image/avif",
-      "image/bmp",
-      "image/heic",
-      "image/heif"
+      "image/bmp"
     ],
     "acceptedExtensions": [
       ".jpg",
@@ -251,9 +246,7 @@
       ".png",
       ".webp",
       ".avif",
-      ".bmp",
-      ".heic",
-      ".heif"
+      ".bmp"
     ],
     "supportsMultipleFiles": true,
     "outputMimeTypes": [
@@ -270,7 +263,7 @@
       "image-remove-background",
       "image-compress"
     ],
-    "formats": "JPG, PNG, WebP, AVIF, BMP and HEIC in. JPG out, as most forms require.",
+    "formats": "JPG, PNG, WebP, AVIF or BMP in. JPG out, as most forms require.",
     "instructions": [
       "Select your photo or scanned signature.",
       "Pick your form's preset or enter the pixel size and KB range from its notification.",
@@ -308,10 +301,7 @@
       "image/webp",
       "image/avif",
       "image/bmp",
-      "image/gif",
-      "image/heic",
-      "image/heif",
-      "image/tiff"
+      "image/gif"
     ],
     "acceptedExtensions": [
       ".jpg",
@@ -320,17 +310,17 @@
       ".webp",
       ".avif",
       ".bmp",
-      ".gif",
-      ".heic",
-      ".heif",
-      ".tiff",
-      ".tif"
+      ".gif"
     ],
     "supportsMultipleFiles": true,
     "outputMimeTypes": [
+      "image/webp",
+      "image/jpeg",
       "image/png"
     ],
     "outputExtensions": [
+      ".webp",
+      ".jpg",
       ".png"
     ],
     "engine": "image-codec",
@@ -340,7 +330,7 @@
       "image-compress",
       "image-convert"
     ],
-    "formats": "Images",
+    "formats": "JPG, PNG, WebP, AVIF, BMP or GIF in. JPG, PNG or WebP out.",
     "instructions": [
       "Choose your image.",
       "Set width and height, and keep proportions if needed.",
@@ -366,10 +356,7 @@
       "image/webp",
       "image/avif",
       "image/bmp",
-      "image/gif",
-      "image/heic",
-      "image/heif",
-      "image/tiff"
+      "image/gif"
     ],
     "acceptedExtensions": [
       ".jpg",
@@ -378,17 +365,17 @@
       ".webp",
       ".avif",
       ".bmp",
-      ".gif",
-      ".heic",
-      ".heif",
-      ".tiff",
-      ".tif"
+      ".gif"
     ],
     "supportsMultipleFiles": true,
     "outputMimeTypes": [
+      "image/webp",
+      "image/jpeg",
       "image/png"
     ],
     "outputExtensions": [
+      ".webp",
+      ".jpg",
       ".png"
     ],
     "engine": "image-codec",
@@ -398,7 +385,7 @@
       "image-compress",
       "image-resize"
     ],
-    "formats": "Images",
+    "formats": "JPG, PNG, WebP, AVIF, BMP or GIF in. JPG, PNG or WebP out.",
     "instructions": [
       "Choose your images.",
       "Select JPG, PNG or WebP.",
@@ -424,10 +411,7 @@
       "image/webp",
       "image/avif",
       "image/bmp",
-      "image/gif",
-      "image/heic",
-      "image/heif",
-      "image/tiff"
+      "image/gif"
     ],
     "acceptedExtensions": [
       ".jpg",
@@ -436,17 +420,17 @@
       ".webp",
       ".avif",
       ".bmp",
-      ".gif",
-      ".heic",
-      ".heif",
-      ".tiff",
-      ".tif"
+      ".gif"
     ],
     "supportsMultipleFiles": true,
     "outputMimeTypes": [
+      "image/webp",
+      "image/jpeg",
       "image/png"
     ],
     "outputExtensions": [
+      ".webp",
+      ".jpg",
       ".png"
     ],
     "engine": "image-codec",
@@ -456,7 +440,7 @@
       "image-compress",
       "image-resize"
     ],
-    "formats": "Images",
+    "formats": "JPG, PNG, WebP, AVIF, BMP or GIF in. JPG, PNG or WebP out.",
     "instructions": [
       "Choose one or more images.",
       "The clean copy is re-encoded without the original metadata.",
@@ -1035,10 +1019,7 @@
       "image/webp",
       "image/avif",
       "image/bmp",
-      "image/gif",
-      "image/heic",
-      "image/heif",
-      "image/tiff"
+      "image/gif"
     ],
     "acceptedExtensions": [
       ".jpg",
@@ -1047,17 +1028,17 @@
       ".webp",
       ".avif",
       ".bmp",
-      ".gif",
-      ".heic",
-      ".heif",
-      ".tiff",
-      ".tif"
+      ".gif"
     ],
     "supportsMultipleFiles": true,
     "outputMimeTypes": [
+      "image/webp",
+      "image/jpeg",
       "image/png"
     ],
     "outputExtensions": [
+      ".webp",
+      ".jpg",
       ".png"
     ],
     "engine": "image-codec",
@@ -1068,7 +1049,7 @@
       "image-convert",
       "image-resize"
     ],
-    "formats": "Images",
+    "formats": "JPG, PNG, WebP, AVIF, BMP or GIF in. JPG, PNG or WebP out.",
     "instructions": [
       "Select multiple images.",
       "Configure your batch processing settings.",
@@ -1511,7 +1492,7 @@
       "ai-upscale",
       "ai-object-remove"
     ],
-    "formats": "Images",
+    "formats": "JPG, PNG, WebP or AVIF in. PNG out.",
     "instructions": [
       "Select an image file.",
       "Choose a transparent or solid background and edge softening.",
@@ -1524,7 +1505,7 @@
       ],
       [
         "Is the model downloaded?",
-        "Yes, explicitly: about 50 MB the first time you use this tool, then cached for offline use. Your image never leaves the device."
+        "Yes, explicitly: about 95 MB the first time you use this tool, then kept on this device for offline use. Your image never leaves the device."
       ]
     ]
   },
@@ -1615,10 +1596,10 @@
     ],
     "supportsMultipleFiles": false,
     "outputMimeTypes": [
-      "image/png"
+      "text/plain"
     ],
     "outputExtensions": [
-      ".png"
+      ".txt"
     ],
     "engine": "webcodecs",
     "workerRequired": true,
@@ -1626,11 +1607,11 @@
     "relatedTools": [
       "image-compress"
     ],
-    "formats": "Images",
+    "formats": "JPG, PNG, WebP or AVIF in. Text report out.",
     "instructions": [
       "Select an image.",
-      "View the metadata.",
-      "Save as a text file if needed."
+      "Read its camera, date, GPS and other embedded tags.",
+      "Download the report as a text file."
     ],
     "faqs": [
       [
@@ -1890,9 +1871,13 @@
     ],
     "supportsMultipleFiles": false,
     "outputMimeTypes": [
+      "image/webp",
+      "image/jpeg",
       "image/png"
     ],
     "outputExtensions": [
+      ".webp",
+      ".jpg",
       ".png"
     ],
     "engine": "webcodecs",
@@ -1901,11 +1886,11 @@
     "relatedTools": [
       "image-resize"
     ],
-    "formats": "Images",
+    "formats": "JPG, PNG or WebP in. JPG, PNG or WebP out.",
     "instructions": [
       "Select an image.",
-      "Adjust the crop area.",
-      "Save."
+      "Drag the crop box or type exact pixels, then rotate or flip if needed.",
+      "Crop and save the result."
     ],
     "faqs": [
       [
@@ -2384,8 +2369,8 @@
     "slug": "workspace/recipe",
     "category": "image",
     "name": "Custom Recipe",
-    "shortDescription": "Chain multiple operations together.",
-    "longDescription": "Build a custom pipeline of operations and apply them to your files automatically.",
+    "shortDescription": "Chain resize, crop, compress and convert steps.",
+    "longDescription": "Build a recipe from resize, crop, rotate, compress and convert steps, then apply it to every image you select in one go.",
     "acceptedMimeTypes": [
       "image/jpeg",
       "image/png",
@@ -2401,10 +2386,14 @@
     ],
     "supportsMultipleFiles": true,
     "outputMimeTypes": [
-      "image/webp"
+      "image/webp",
+      "image/jpeg",
+      "image/png"
     ],
     "outputExtensions": [
-      ".webp"
+      ".webp",
+      ".jpg",
+      ".png"
     ],
     "engine": "offscreen",
     "workerRequired": true,
@@ -2413,11 +2402,11 @@
       "image-batch",
       "image-compress"
     ],
-    "formats": "Images",
+    "formats": "JPG, PNG, WebP or AVIF in. JPG, PNG or WebP out.",
     "instructions": [
       "Select your files.",
-      "Add steps to your recipe.",
-      "Process all steps automatically."
+      "Add resize, crop, compress or convert steps and put them in order.",
+      "Run the recipe and download every result."
     ],
     "faqs": [
       [
@@ -2426,7 +2415,7 @@
       ],
       [
         "What does a recipe produce?",
-        "The combined result of your chosen image steps, saved to your device."
+        "One image per input file with every step applied in order. It is saved in the format of the last Convert or Compress step, or in its own format when the recipe has neither."
       ]
     ]
   },

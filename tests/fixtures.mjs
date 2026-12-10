@@ -410,3 +410,5 @@ for (const name of expected) {
 }
 console.log(`Generated ${expected.length} browser-test fixtures.`);
 await import('./fixtures-g4-docs-dev.mjs');
+
+await import('./fixtures-g2-image.mjs');

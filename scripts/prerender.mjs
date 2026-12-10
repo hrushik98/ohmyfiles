@@ -28,8 +28,8 @@ for(const [index,asset] of assets.entries()){
   else if(asset.includes('/engines/pdf/')||asset.includes('/engines/qpdf/')||/pdf\.worker|pdf-[\w-]+\.js|pdf\.worker-[\w-]+/.test(asset))group='pdf';
   else if(asset.includes('/engines/tesseract/'))group='ocr';
   else if(asset.includes('/engines/models/')||asset.includes('whisper.worker'))group='transcription';
-  else if(asset.includes('/engines/imgly/'))group='background_removal';
-  else if(asset.includes('image.worker')||asset.includes('imgly.worker'))group='image';
+  else if(asset.includes('/engines/imgly/')||asset.includes('imgly.worker')||asset.includes('ort.wasm.bundle'))group='background_removal';
+  else if(asset.includes('image.worker'))group='image';
   else if(asset.includes('media.worker')||asset.includes('inspect.worker'))group='media';
   
   groups[group].assets.push(asset);

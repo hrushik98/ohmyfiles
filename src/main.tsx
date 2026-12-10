@@ -35,6 +35,7 @@ import { cleanupAbandoned, cleanupJob } from './storage/jobs';
 import { cachedGroups, cacheGroup, getPack } from './offline/engine-cache';
 import { capabilities } from './capabilities/browser';
 import { VideoSettings, hasVideoSettings } from './tools/video-settings';
+import { ImageCropper, ResizeSizeNote } from './image-tools';
 import './style.css';
 
 function Icon({name,size=24}:{name:string;size?:number}){const paths:Record<string,React.ReactNode>={file:<><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></>,image:<><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></>,audio:<><path d="M9 18V5l12-3v13M9 9l12-3"/><ellipse cx="6" cy="18" rx="3" ry="3"/><ellipse cx="18" cy="15" rx="3" ry="3"/></>,video:<><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4z"/></>,search:<><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></>,arrow:<><path d="M5 12h14m-5-5 5 5-5 5"/></>,lock:<><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V6a4 4 0 0 1 8 0v4M12 14v3"/></>,download:<><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></>,upload:<><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></>,check:<path d="m5 12 4 4L19 6"/>,chevron:<path d="m6 9 6 6 6-6"/>,close:<path d="m6 6 12 12M6 18 18 6"/>,offline:<><path d="M3 8a16 16 0 0 1 18 0M6 12a10 10 0 0 1 12 0M9 16a4 4 0 0 1 6 0"/><circle cx="12" cy="20" r=".5"/></>,merge:<><path d="M5 3v4l7 6v8M19 3v4l-7 6m-4 4 4 4 4-4"/></>,resize:<><path d="M3 9V3h6m6 0h6v6M21 15v6h-6M9 21H3v-6M8 8l-5-5m13 13 5 5"/></>,compress:<><path d="M3 3l6 6m0-5v5H4m17 12-6-6m0 5v-5h5M3 21l6-6m-5 0h5v5M21 3l-6 6m5 0h-5V4"/></>};return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]||paths.file}</svg>;}
@@ -276,18 +277,7 @@ async function select(selected:File[]){const token=++version.current;if(jobRef.c
 async function run(){setError('');setResult(null);setElapsed(0);const token=++version.current;
     let finalToolId = tool.id;
     let finalOptions = {...options};
-    if (tool.id === 'custom-recipe') {
-      finalToolId = 'image-batch';
-      finalOptions = {};
-      const hasResize = recipeSteps.find(s => s.toolId === 'image-resize');
-      const hasConvert = recipeSteps.find(s => s.toolId === 'image-convert');
-      const hasCompress = recipeSteps.find(s => s.toolId === 'image-compress');
-      const hasMeta = recipeSteps.find(s => s.toolId === 'image-remove-metadata');
-      if (hasResize) { finalOptions.resizeMode = hasResize.options.resizeMode; finalOptions.percent = hasResize.options.percent; }
-      if (hasConvert) { finalOptions.format = hasConvert.options.format; }
-      if (hasCompress) { finalOptions.quality = hasCompress.options.quality; }
-      if (hasMeta) { finalOptions.stripMeta = true; }
-    }
+    if (tool.id === 'custom-recipe') finalOptions = { steps: JSON.stringify(recipeSteps) };
     const job:FileJob={id:Date.now()+'-'+crypto.randomUUID(),toolId:finalToolId,inputs:files,options:finalOptions};jobRef.current=job;
 setState('processing');setProgress({progress:null,stage:'Starting local worker'});try{const processed=await engine.process(job,setProgress);if(token!==version.current)return;const out={...processed,files:renameOutputs(processed.files,String(options.nameTemplate||''),files.map(f=>f.name),toolSlugName(tool))};
       // Saved before the result shows, so leaving the page straight away cannot lose the history entry.
@@ -306,7 +296,7 @@ return <><section className="tool-heading">{landing?<div className="breadcrumb">
   e.target.value='';
 }}/>
 {!files.length?<div className={'dropzone '+(dragging?'dragging':'')} onDragOver={e=>{e.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={e=>{e.preventDefault();setDragging(false);void select(Array.from(e.dataTransfer.files));}} onPaste={e=>{if(e.clipboardData.files.length)void select(Array.from(e.clipboardData.files));}} tabIndex={0} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){adding.current=false;picker.current?.click();}}}><span className={'drop-icon '+tool.category}><Icon name="upload" size={32}/></span><h2>Drop your {tool.category==='pdf'?'PDFs':tool.category==='image'?'images':'file'} here</h2><p>or give that file picker a little click.</p><button className="primary" onClick={()=>{adding.current=false;picker.current?.click();}}>Select {tool.supportsMultipleFiles?'files':'file'} <Icon name="arrow" size={18}/></button><small>{tool.formats} · {tool.supportsMultipleFiles?'Batch friendly':'One file at a time'}</small><span className="drop-privacy"><Icon name="lock" size={14}/>Files stay on your device</span></div>:<div className="selected-workspace"><div className="file-list">{files.map((file,i)=><div className="selected-file" key={i} draggable={!busy&&files.length>1} onDragStart={()=>dragged.current=i} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(dragged.current===null||busy)return;const next=[...files];const [item]=next.splice(dragged.current,1);next.splice(i,0,item);setFiles(next);dragged.current=null;}}><FilePreview file={file}/><div><strong>{file.name}</strong><small>{size(file.size)} · {file.type||'Detected from file signature'}</small></div>{files.length>1&&!busy&&<div className="file-actions"><button aria-label={'Move '+file.name+' up'} disabled={i===0} onClick={()=>setFiles(previous=>{const next=[...previous];[next[i-1],next[i]]=[next[i],next[i-1]];return next;})}>↑</button><button aria-label={'Move '+file.name+' down'} disabled={i===files.length-1} onClick={()=>setFiles(previous=>{const next=[...previous];[next[i],next[i+1]]=[next[i+1],next[i]];return next;})}>↓</button>{!result&&<button aria-label={'Remove '+file.name} onClick={()=>void select(files.filter((_,index)=>index!==i))}>×</button>}</div>}</div>)}</div>{tool.supportsMultipleFiles&&!busy&&!result&&<div className="selection-actions"><button className="text-button" onClick={()=>{adding.current=true;picker.current?.click();}}>Add more files</button><button className="text-button" onClick={()=>{adding.current=false;picker.current?.click();}}>Replace selection</button></div>}
-{!result&&!busy&&<>{tool.id==='audio-trim'&&<AudioWaveform file={files[0]} start={Number(options.start)} end={Number(options.end)} set={set}/>}{tool.id==='ai-object-remove'&&files.length>0&&<MaskEditor file={files[0]} maskFile={files[1]} set={set}/>}{tool.id==='image-blur-pixelate'&&<RegionPicker file={files[0]} options={options} set={set}/>}{tool.id==='video-crop'&&<VideoCropper file={files[0]} options={options} set={set}/>}{tool.id==='pdf-organize'&&<PdfOrganizer file={files[0]} set={set}/>}{tool.id==='pdf-compare'&&<PdfComparer files={files}/>}{tool.id==='pdf-redact'&&<PdfRedactor file={files[0]} set={set}/>}{tool.id==='custom-recipe'?<RecipeBuilder steps={recipeSteps} setSteps={setRecipeSteps}/>:tool.id==='pdf-organize'?null:<Settings tool={tool} options={options} set={set}/>}{(tool.category==='audio'||tool.category==='video')&&<p className="device-note">Native codecs are tried first. Compatibility mode downloads about 32 MB only if needed. Files over 128 MB require native codecs. {files[0].size>100*1024**2?'This is a large processing job and may be faster on a desktop computer.':''}</p>}
+{!result&&!busy&&<>{tool.id==='audio-trim'&&<AudioWaveform file={files[0]} start={Number(options.start)} end={Number(options.end)} set={set}/>}{tool.id==='ai-object-remove'&&files.length>0&&<MaskEditor file={files[0]} maskFile={files[1]} set={set}/>}{tool.id==='image-blur-pixelate'&&<RegionPicker file={files[0]} options={options} set={set}/>}{tool.id==='video-crop'&&<VideoCropper file={files[0]} options={options} set={set}/>}{tool.id==='pdf-organize'&&<PdfOrganizer file={files[0]} set={set}/>}{tool.id==='pdf-compare'&&<PdfComparer files={files}/>}{tool.id==='pdf-redact'&&<PdfRedactor file={files[0]} set={set}/>}{tool.id==='image-crop'&&<ImageCropper file={files[0]} options={options} set={set}/>}{tool.id==='custom-recipe'?<RecipeBuilder steps={recipeSteps} setSteps={setRecipeSteps}/>:tool.id==='pdf-organize'?null:<Settings tool={tool} options={options} set={set}/>}{tool.id==='image-resize'&&<ResizeSizeNote file={files[0]} options={options} set={set}/>}{(tool.category==='audio'||tool.category==='video')&&<p className="device-note">Native codecs are tried first. Compatibility mode downloads about 32 MB only if needed. Files over 128 MB require native codecs. {files[0].size>100*1024**2?'This is a large processing job and may be faster on a desktop computer.':''}</p>}
   {problem&&<p className="option-problem" role="status">{problem}</p>}
   <details className="naming-template settings"><summary>Rename output files</summary>
     <label>Name template
@@ -318,7 +308,7 @@ return <><section className="tool-heading">{landing?<div className="breadcrumb">
     )}
   </details>
   <button className="primary process-button"
- disabled={!valid||!files.length||!!problem||(tool.id==='pdf-organize'&&!options.pages)} onClick={()=>void run()}>{tool.name} <Icon name="arrow" size={19}/></button></>}
+ disabled={!valid||!files.length||!!problem||(tool.id==='pdf-organize'&&!options.pages)||(tool.id==='custom-recipe'&&!recipeSteps.length)} onClick={()=>void run()}>{tool.name} <Icon name="arrow" size={19}/></button></>}
 {busy&&<div className="processing-state" aria-live="polite"><h2>{progress.stage||'Validating files'}</h2>{progress.progress===null?<div className="indeterminate" aria-label="Processing, progress unavailable"/>:<><progress max={1} value={progress.progress} aria-label="Processing progress"/><span>{Math.round(progress.progress*100)}%</span></>}<p>{elapsed.toFixed(0)} seconds · Running on your device</p><button className="secondary" onClick={()=>void cancel()}>Cancel processing</button></div>}
 {result&&<div className="results"><div className="result-heading"><span className="success-icon"><Icon name="check"/></span><h2>All done. All yours.</h2></div><div className="result-stats"><div><small>Original</small><strong>{size(result.inputBytes)}</strong></div><div><small>Output</small><strong>{size(result.outputBytes)}</strong></div>{sameKind(files,result.files)?<><div><small>{result.outputBytes<result.inputBytes?'Saved':'Size change'}</small><strong>{result.outputBytes<result.inputBytes?size(result.inputBytes-result.outputBytes):'+'+size(result.outputBytes-result.inputBytes)}</strong></div>{result.outputBytes<result.inputBytes?<div><small>Reduction</small><strong>{((1-result.outputBytes/result.inputBytes)*100).toFixed(1)}%</strong></div>:<div><small>{result.files.length===1?'File':'Files'}</small><strong>{result.files.length}</strong></div>}</>:<><div><small>Format</small><strong>{[...new Set(result.files.map(f=>extensionOf(f.name).slice(1).toUpperCase()||'FILE'))].slice(0,2).join(', ')}</strong></div><div><small>{result.files.length===1?'File':'Files'}</small><strong>{result.files.length}</strong></div></>}</div>{result.failures?.length?<><p className="error">{result.failures.length} files could not be processed: {result.failures.join('; ')}. Size totals include successful files only.</p><button className="secondary" onClick={()=>{const failed=files.filter(file=>result.failures!.some(message=>message.startsWith(file.name+':')));void select(failed);}}>Retry failed files</button></>:null}{result.files.map((file,i)=><div className="output-file" key={i}><ResultPreview file={file.blob}/><div><strong>{file.name}</strong><small>{size(file.blob.size)}</small></div><button className="secondary" onClick={()=>{download(file);if(jobRef.current){const id=jobRef.current.id;setTimeout(()=>void cleanupJob(id),15000);}}}>Download <Icon name="download" size={16}/></button><button className="text-button" onClick={()=>void saveAs(file).then(()=>jobRef.current?cleanupJob(jobRef.current.id):undefined).catch(e=>setError(e.message))}>Save As</button><TextPreview file={file.blob} name={file.name} open={result.files.length===1}/></div>)}{result.files.length>1&&<div className="batch-downloads"><button className="secondary" onClick={()=>result.files.forEach(download)}>Download All <Icon name="download" size={17}/></button><button className="primary" onClick={()=>void downloadZip(result.files).catch(e=>setError(e.message))}>Download ZIP <Icon name="download" size={17}/></button></div>}<p className="small">{(result.processingTimeMs/1000).toFixed(1)}s · {result.engineUsed} · No uploads</p><ContinueWith tool={tool} outputs={result.files}/></div>}
 {result&&tool.id==='doc-preview-print'&&result.files[0]&&<DocPreview file={result.files[0].blob}/>}
@@ -400,41 +390,39 @@ function VideoCropper({file, options, set}: {file: File; options: Record<string,
 
 
 
-function RecipeBuilder({steps, setSteps}: {steps: {toolId: string, options: any}[]; setSteps: (v: any) => void}) {
-  const availableTools = tools.filter(t => t.id.startsWith('image-') && t.id !== 'image-batch' && t.id !== 'image-exif');
-  
+/** Default options for a new recipe step. Steps are resolution independent so one recipe fits every file in a batch. */
+const RECIPE_STEP_DEFAULTS: Record<string, Record<string, string | number | boolean>> = {
+  'image-resize': { resizeMode: 'percentage', percent: 50, width: 1920, height: 1080, aspect: true },
+  'image-crop': { cropAspect: '1:1', rotate: '0', flipH: false, flipV: false },
+  'image-compress': { format: 'original', quality: 82, width: 1920 },
+  'image-convert': { format: 'webp', quality: 82 },
+};
+type RecipeStep = { toolId: string; options: Record<string, string | number | boolean> };
+function RecipeBuilder({steps, setSteps}: {steps: RecipeStep[]; setSteps: (v: RecipeStep[]) => void}) {
+  const available = Object.keys(RECIPE_STEP_DEFAULTS).map(id => tools.find(t => t.id === id)).filter((t): t is ToolDefinition => !!t);
+  const swap = (from: number, to: number) => { const copy = [...steps]; [copy[from], copy[to]] = [copy[to], copy[from]]; setSteps(copy); };
   return (
-    <div className="recipe-builder" style={{border: '1px solid var(--border)', padding: '15px', borderRadius: '8px', marginBottom: '20px'}}>
-      <h3>Recipe Steps</h3>
+    <div className="recipe-builder">
+      <h3>Recipe steps</h3>
+      <p>Steps run from top to bottom on every file. The result is saved once at the end, in the format and quality of the last Convert or Compress step. Without one, each file keeps its own format. Metadata is always removed.</p>
       {steps.map((step, i) => {
         const t = tools.find(x => x.id === step.toolId);
+        if (!t) return null;
         return (
-          <div key={i} style={{padding: '10px', background: 'var(--surface)', marginBottom: '10px', borderRadius: '4px'}}>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-              <strong>{i+1}. {t?.name}</strong>
-              <button className="text-button" onClick={() => {
-                const copy = [...steps]; copy.splice(i, 1); setSteps(copy);
-              }}>Remove</button>
+          <div key={i} className="recipe-step" role="group" aria-label={`Step ${i + 1}: ${t.name}`}>
+            <div className="recipe-step-head">
+              <strong>{i + 1}. {t.name}</strong>
+              <button type="button" aria-label={`Move step ${i + 1} up`} disabled={i === 0} onClick={() => swap(i, i - 1)}>↑</button>
+              <button type="button" aria-label={`Move step ${i + 1} down`} disabled={i === steps.length - 1} onClick={() => swap(i, i + 1)}>↓</button>
+              <button type="button" aria-label={`Remove step ${i + 1}`} onClick={() => setSteps(steps.filter((_, index) => index !== i))}>Remove</button>
             </div>
-            {/* Extremely simplified settings */}
-            {step.toolId === 'image-resize' && <p className="small">Resize to 50%</p>}
-            {step.toolId === 'image-convert' && <p className="small">Convert to WebP</p>}
-            {step.toolId === 'image-compress' && <p className="small">Quality 70%</p>}
-            {step.toolId === 'image-remove-metadata' && <p className="small">Strip EXIF</p>}
+            <Settings tool={t} options={step.options} recipe set={(key, value) => setSteps(steps.map((other, index) => index === i ? { ...other, options: { ...other.options, [key]: value } } : other))}/>
           </div>
-        )
+        );
       })}
-      
-      <div style={{display: 'flex', gap: '10px', flexWrap: 'wrap'}}>
-        {availableTools.map(t => (
-          <button key={t.id} className="secondary" onClick={() => {
-            const defaults: any = {};
-            if (t.id === 'image-resize') { defaults.resizeMode = 'percentage'; defaults.percent = 50; }
-            if (t.id === 'image-convert') { defaults.format = 'webp'; }
-            if (t.id === 'image-compress') { defaults.quality = 0.7; }
-            setSteps([...steps, { toolId: t.id, options: defaults }]);
-          }}>+ {t.name}</button>
-        ))}
+      <div className="recipe-add">
+        <span>{steps.length ? 'Add another step:' : 'Add a step to begin:'}</span>
+        {available.map(t => <button key={t.id} type="button" className="secondary" onClick={() => setSteps([...steps, { toolId: t.id, options: { ...RECIPE_STEP_DEFAULTS[t.id] } }])}>+ {t.name}</button>)}
       </div>
     </div>
   );
@@ -455,12 +443,18 @@ const FORM_PRESETS:{id:string;label:string;w?:number;h?:number;min?:number;max?:
   {id:'under-200',label:'Under 200 KB, keeps the shape',w:0,h:0,min:0,max:200},
   {id:'custom',label:'Custom size'},
 ];
-function Settings({tool,options:o,set}:{tool:ToolDefinition;options:Record<string,string|number|boolean>;set:(k:string,v:string|number|boolean)=>void}){const number=(key:string,label:string,min:number,max:number,step=1)=><label>{label}<input type="number" value={Number(o[key]??0)} min={min} max={max} step={step} onChange={e=>set(key,Number(e.target.value))}/></label>;const fallbacks:[string,string][]=[];useEffect(()=>{for(const [key,value] of fallbacks)set(key,value);});const select=(key:string,label:string,items:[string,string][])=>{const value=items.some(([v])=>v===String(o[key]))?String(o[key]):items[0][0];if(value!==String(o[key]))fallbacks.push([key,value]);return <label>{label}<select value={value} onChange={e=>set(key,e.target.value)}>{items.map(([value,name])=><option value={value} key={value}>{name}</option>)}</select></label>;};
+/** Image tools whose output format is fixed, so the generic format and quality controls do not apply. */
+const IMAGE_NO_FORMAT=['image-form-size','image-exif','image-remove-background','image-batch'];
+/** Image tools that can keep the format of the file they were given. */
+const IMAGE_SAME_FORMAT=['image-compress','image-resize','image-metadata','image-crop','image-convert'];
+/** Recipe steps that only change pixels. The recipe's Convert or Compress step decides format and quality. */
+const IMAGE_PIXEL_STEPS=['image-resize','image-crop'];
+function Settings({tool,options:o,set,recipe=false}:{tool:ToolDefinition;options:Record<string,string|number|boolean>;set:(k:string,v:string|number|boolean)=>void;recipe?:boolean}){const number=(key:string,label:string,min:number,max:number,step=1)=><label>{label}<input type="number" value={Number(o[key]??0)} min={min} max={max} step={step} onChange={e=>set(key,Number(e.target.value))}/></label>;const fallbacks:[string,string][]=[];useEffect(()=>{for(const [key,value] of fallbacks)set(key,value);});const select=(key:string,label:string,items:[string,string][])=>{const value=items.some(([v])=>v===String(o[key]))?String(o[key]):items[0][0];if(value!==String(o[key]))fallbacks.push([key,value]);return <label>{label}<select value={value} onChange={e=>set(key,e.target.value)}>{items.map(([value,name])=><option value={value} key={value}>{name}</option>)}</select></label>;};
 if(hasVideoSettings(tool.id))return <VideoSettings tool={tool} options={o} set={set}/>;
 if(hasImageEffectSettings(tool.id))return <ImageEffectSettings tool={tool} options={o} set={set}/>;
 return <fieldset className="settings"><legend>Make it yours</legend><div className="settings-grid">{tool.category==='image'&&<>
 {tool.id==='image-batch'&&<>
-  {select('format','Output format',[['webp','WebP'],['jpg','JPG'],['png','PNG'],['avif','AVIF']])}
+  {select('format','Output format',[['original','Same as input'],['webp','WebP'],['jpg','JPG'],['png','PNG']])}
   <label>Quality <span>{String(o.quality)}%</span><input type="range" min={1} max={100} value={Number(o.quality)} onChange={e=>set('quality',Number(e.target.value))}/></label>
   {select('resizeMode','Resize by',[['none','Do not resize'],['pixels','Pixels'],['percentage','Percentage']])}
   {o.resizeMode==='percentage'?number('percent','Scale (%)',1,400):o.resizeMode==='pixels'?<>
@@ -469,7 +463,7 @@ return <fieldset className="settings"><legend>Make it yours</legend><div classNa
     <label className="checkbox"><input type="checkbox" checked={o.aspect!==false} onChange={e=>set('aspect',e.target.checked)}/>Keep aspect ratio</label>
   </>:null}
 </>}
-{tool.id!=='image-form-size'&&select('format','Output format',[['webp','WebP'],['jpg','JPG'],['png','PNG'],['avif','AVIF']])}{tool.id!=='image-metadata'&&tool.id!=='image-form-size'&&<label>Quality <span>{String(o.quality)}%</span><input type="range" min={1} max={100} value={Number(o.quality)} onChange={e=>set('quality',Number(e.target.value))}/></label>}{tool.id==='image-compress'&&number('width','Maximum width (px)',1,16384)}{tool.id==='image-resize'&&<>{select('resizeMode','Resize by',[['pixels','Pixels'],['percentage','Percentage']])}{o.resizeMode==='percentage'?number('percent','Scale (%)',1,400):<>{number('width','Width (px)',1,16384)}{o.aspect===false&&number('height','Height (px)',1,16384)}<label className="checkbox"><input type="checkbox" checked={o.aspect!==false} onChange={e=>set('aspect',e.target.checked)}/>Keep aspect ratio</label></>}</>}
+{!IMAGE_NO_FORMAT.includes(tool.id)&&!(recipe&&IMAGE_PIXEL_STEPS.includes(tool.id))&&select('format','Output format',tool.id==='image-convert'&&!recipe?[['webp','WebP'],['jpg','JPG'],['png','PNG']]:IMAGE_SAME_FORMAT.includes(tool.id)?[['original',recipe?'Keep the current format':'Same as input'],['webp','WebP'],['jpg','JPG'],['png','PNG']]:[['webp','WebP'],['jpg','JPG'],['png','PNG'],['avif','AVIF']])}{tool.id!=='image-metadata'&&!IMAGE_NO_FORMAT.includes(tool.id)&&!(recipe&&IMAGE_PIXEL_STEPS.includes(tool.id))&&<label>Quality <span>{String(o.quality)}%</span><input type="range" min={1} max={100} value={Number(o.quality)} onChange={e=>set('quality',Number(e.target.value))}/></label>}{tool.id==='image-compress'&&number('width','Maximum width (px)',1,16384)}{tool.id==='image-resize'&&<>{select('resizeMode','Resize by',[['pixels','Pixels'],['percentage','Percentage']])}{o.resizeMode==='percentage'?number('percent','Scale (%)',1,400):<>{number('width','Width (px)',1,16384)}{o.aspect===false&&number('height','Height (px)',1,16384)}<label className="checkbox"><input type="checkbox" checked={o.aspect!==false} onChange={e=>set('aspect',e.target.checked)}/>Keep aspect ratio</label></>}</>}
 {tool.id==='image-form-size'&&<>
   <label className="span-2">Form preset<select value={String(o.formPreset)} onChange={e=>{const preset=FORM_PRESETS.find(p=>p.id===e.target.value);set('formPreset',e.target.value);if(preset?.w!==undefined){set('formWidth',preset.w);set('formHeight',preset.h!);set('minKb',preset.min!);set('maxKb',preset.max!);}}}>{FORM_PRESETS.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
   {([['formWidth','Width (px)',0,8000],['formHeight','Height (px)',0,8000],['minKb','Minimum size (KB)',0,10000],['maxKb','Maximum size (KB)',1,10000]] as const).map(([key,label,min,max])=><label key={key}>{label}<input type="number" value={Number(o[key]??0)} min={min} max={max} onChange={e=>{set(key,Number(e.target.value));set('formPreset','custom');}}/></label>)}
@@ -561,9 +555,10 @@ return <fieldset className="settings"><legend>Make it yours</legend><div classNa
   <p className="small">{o.action==='remove'?'Removes the title, author, subject, keywords, creation date, software names and XMP metadata. Only the last-modified date is kept. Pages stay exactly the same.':'Shows the title, author, dates, software names and XMP metadata. Your PDF is not changed.'}</p>
 </>}
 {tool.id==='image-crop'&&<>
-  {select('aspect', 'Aspect Ratio', [['free', 'Free'], ['1:1', 'Square (1:1)'], ['16:9', 'Widescreen (16:9)'], ['4:3', 'Standard (4:3)']])}
-  {select('rotate', 'Rotate', [['0', '0°'], ['90', '90° Clockwise'], ['270', '90° Counter-Clockwise'], ['180', '180°']])}
-  <label className="checkbox"><input type="checkbox" checked={o.flipH===true} onChange={e=>set('flipH',e.target.checked)}/>Flip Horizontally</label>
+  {select('cropAspect', recipe?'Crop to shape (centred)':'Crop shape', [['free', recipe?'Do not crop':'Free'], ['1:1', 'Square (1:1)'], ['4:3', 'Landscape (4:3)'], ['3:2', 'Landscape (3:2)'], ['16:9', 'Widescreen (16:9)'], ['3:4', 'Portrait (3:4)'], ['2:3', 'Portrait (2:3)'], ['9:16', 'Tall (9:16)']])}
+  {select('rotate', 'Rotate', [['0', 'No rotation'], ['90', '90° clockwise'], ['270', '90° counter-clockwise'], ['180', '180°']])}
+  <label className="checkbox"><input type="checkbox" checked={o.flipH===true} onChange={e=>set('flipH',e.target.checked)}/>Flip horizontally</label>
+  <label className="checkbox"><input type="checkbox" checked={o.flipV===true} onChange={e=>set('flipV',e.target.checked)}/>Flip vertically</label>
 </>}
 {tool.id==='audio-fade'&&<>
   {number('fadeIn', 'Fade in (seconds)', 0, 60, 0.1)}
