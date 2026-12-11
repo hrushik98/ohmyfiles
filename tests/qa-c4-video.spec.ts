@@ -632,7 +632,8 @@ test.describe('pages', () => {
       await expect(page.locator('.state-label')).toHaveText(/ready/i);
       // Labels of number fields and selects inside the settings, without the option texts of selects.
       const shown = await page.locator('.waveform-editor label, fieldset.settings label:not(.checkbox)').evaluateAll(nodes => nodes.map(node => node.firstChild?.textContent ?? ''));
-      expect(shown, slug).toEqual(labels);
+      // The crop preview slider only appears where the browser can play the clip (not H.264 in Linux Chromium).
+      expect(shown.filter(label => label !== 'Preview time'), slug).toEqual(labels.filter(label => label !== 'Preview time'));
       if (labels.includes('Maximum resolution')) await expect(page.getByLabel('Maximum resolution')).toHaveValue(slug === 'video/compress' ? '720' : '0');
       if (labels.includes('Output format')) await expect(page.getByLabel('Output format')).toHaveValue('mp4');
       for (const width of [1280, 390]) {
