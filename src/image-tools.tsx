@@ -113,17 +113,10 @@ export function ImageCropper({ file, options, set }: { file: File; options: Opti
 }
 
 /** Resize Image: starts the pixel fields at the image's own size and shows what will come out. */
-export function ResizeSizeNote({ file, options, set }: { file: File; options: Options; set: Setter }) {
+export function ResizeSizeNote({ file, options, suggest }: { file: File; options: Options; suggest: Setter }) {
   const size = useImageSize(file);
-  // The fields start at the picture's own size. Measuring takes a moment, so a number typed in the meantime is kept.
-  const latest = useRef(options); latest.current = options;
-  const before = useRef({ width: options.width, height: options.height });
-  useEffect(() => { before.current = { width: latest.current.width, height: latest.current.height }; }, [file]);
-  useEffect(() => {
-    if (!size) return;
-    if (latest.current.width === before.current.width) set('width', size.width);
-    if (latest.current.height === before.current.height) set('height', size.height);
-  }, [size]);
+  // The fields start at the picture's own size. `suggest` leaves alone any field the user has already typed in.
+  useEffect(() => { if (size) { suggest('width', size.width); suggest('height', size.height); } }, [size]);
   if (!size) return null;
   let width = size.width, height = size.height;
   if (options.resizeMode === 'percentage') { width = Math.round(width * Number(options.percent) / 100); height = Math.round(height * Number(options.percent) / 100); }
