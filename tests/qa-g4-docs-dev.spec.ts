@@ -2,7 +2,7 @@
 // Every test drives the real page and then checks the downloaded result itself.
 // Fixtures come from tests/fixtures-g4-docs-dev.mjs (run `node tests/fixtures.mjs`).
 import { test, expect, type Page } from '@playwright/test';
-import { unzipSync, strFromU8 } from 'fflate';
+import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { PDFDocument } from 'pdf-lib';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -217,6 +217,7 @@ test('doc-metadata: shows author, dates, company, custom properties and hidden d
   expect(sheet.summary.author).toBe('Asha Rao');
   expect(sheet.hidden.hiddenSheets).toEqual(['Hidden']);
   expect(sheet.hidden.localPaths).toEqual(['C:\\Users\\asha.rao\\Documents\\Finance\\', 'file:///C:/Users/asha.rao/Budget.xlsx']);
+  expect(sheet.hidden.linkedFiles).toEqual(['Budget.xlsx']);
 });
 
 /** Every internal relationship and content type override must point at a part that exists. */
@@ -271,6 +272,7 @@ test('doc-strip-metadata: the cleaned DOCX has no properties, custom XML or name
 
 test('doc-strip-metadata: the cleaned XLSX keeps its cells and loses names and the local path', async ({ page }) => {
   await open(page, 'document/strip-metadata', g('rich.xlsx'));
+  await expect(page.getByText('Links to other files are kept, but their folder paths are removed')).toBeVisible();
   await run(page);
   const out = await download(page);
   expect(out.name).toBe('rich-clean.xlsx');
@@ -283,7 +285,54 @@ test('doc-strip-metadata: the cleaned XLSX keeps its cells and loses names and t
   expect(workbook).toContain('<sheet name="Sales"');
   const original = unzipSync(bytesOf('rich.xlsx'));
   for (const sheet of ['xl/worksheets/sheet1.xml', 'xl/worksheets/sheet2.xml', 'xl/worksheets/sheet3.xml', 'xl/sharedStrings.xml', 'xl/styles.xml']) expect(Buffer.from(parts[sheet]).equals(Buffer.from(original[sheet])), sheet).toBe(true);
-  expect(Object.keys(parts).map(n => (n.startsWith('xl/externalLinks') ? '' : strFromU8(parts[n]))).join('\n')).not.toMatch(/Asha|Ravi|Acme/);
+  // No part of the package names a person, a company or a user folder any more, the link to another workbook included.
+  expect(Object.keys(parts).map(n => strFromU8(parts[n])).join('\n')).not.toMatch(/Asha|Ravi|Acme|asha\.rao|Users/i);
+  // The link itself is kept and now points at the file name only, which Excel resolves next to the workbook.
+  expect(strFromU8(parts['xl/externalLinks/_rels/externalLink1.xml.rels'])).toContain('Target="Budget.xlsx" TargetMode="External"');
+  expect(Buffer.from(parts['xl/externalLinks/externalLink1.xml']).equals(Buffer.from(original['xl/externalLinks/externalLink1.xml']))).toBe(true);
+
+  // The report on the clean copy shows no local path, and still says which file the workbook links to.
+  await open(page, 'document/metadata', { name: out.name, mimeType: 'application/zip', buffer: out.bytes });
+  await run(page);
+  const report = JSON.parse((await download(page)).bytes.toString('utf8'));
+  expect(report.hidden.localPaths).toEqual([]);
+  expect(report.hidden.linkedFiles).toEqual(['Budget.xlsx']);
+});
+
+test('doc-strip-metadata: every kind of file link loses its folder, web links stay', async ({ page }) => {
+  // A workbook whose links cover the ways a path is written: a file URL, a drive letter, a network share, a Mac path and a relative path.
+  const parts = unzipSync(bytesOf('rich.xlsx'));
+  const targets = ['file:///C:/Users/asha.rao/Budget.xlsx', 'C:\\Users\\asha.rao\\Plan%202026.xlsx', '\\\\fileserver\\finance\\asha.rao\\Rates.xlsx', '/Users/asha.rao/Desktop/Mac.xlsx', '../asha.rao/Sibling.xlsx', 'Beside.xlsx', 'https://example.com/asha.rao/sheet.xlsx', 'mailto:asha.rao@example.com'];
+  const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${targets.map((target, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLinkPath" Target="${target}" TargetMode="External"/>`).join('')}</Relationships>`;
+  parts['xl/externalLinks/_rels/externalLink1.xml.rels'] = strToU8(rels);
+  await open(page, 'document/strip-metadata', { name: 'links.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(zipSync(parts)) });
+  await run(page);
+  const clean = strFromU8(unzipSync((await download(page)).bytes)['xl/externalLinks/_rels/externalLink1.xml.rels']);
+  expect([...clean.matchAll(/ Target="([^"]*)"/g)].map(match => match[1])).toEqual(['Budget.xlsx', 'Plan%202026.xlsx', 'Rates.xlsx', 'Mac.xlsx', 'Sibling.xlsx', 'Beside.xlsx', 'https://example.com/asha.rao/sheet.xlsx', 'mailto:asha.rao@example.com']);
+});
+
+test('keep going: follow-on tools fit what the tool wrote', async ({ page }) => {
+  const chips = () => page.locator('.continue-chip').allInnerTexts();
+  // Plain text taken out of a document is prose: text tools are offered, spreadsheet tools are not.
+  await open(page, 'document/word-to-text', g('rich.docx'));
+  await run(page);
+  await expect(page.locator('.continue-with h3')).toHaveText('Keep going with this file');
+  const afterText = await chips();
+  expect(afterText).toEqual(expect.arrayContaining(['Search Large Text', 'Summarize Document']));
+  expect(afterText).not.toEqual(expect.arrayContaining(['CSV to Workbook']));
+  expect(afterText).not.toEqual(expect.arrayContaining(['Filter Spreadsheet Data']));
+  // A CSV is a table: the spreadsheet tools come first.
+  await open(page, 'document/sheet-to-csv', g('rich.xlsx'));
+  await page.getByLabel('Sheet name or number (blank = every sheet)').fill('Sales');
+  await run(page);
+  expect((await chips()).slice(0, 2).sort()).toEqual(['CSV to Workbook', 'Filter Spreadsheet Data']);
+  // Reports about a file (properties, checksums) have no follow-on tool.
+  for (const [slug, file] of [['document/metadata', 'rich.docx'], ['dev/hash', 'data.csv'], ['document/workbook-inspect', 'rich.xlsx']]) {
+    await open(page, slug, g(file));
+    await run(page);
+    await expect(page.locator('.output-file'), slug).toHaveCount(1);
+    await expect(page.locator('.continue-with'), slug).toHaveCount(0);
+  }
 });
 
 test('doc-preview-print: the preview renders on the page and the print button prints only the document', async ({ page }) => {

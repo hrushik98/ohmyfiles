@@ -45,6 +45,13 @@ function attributeValues(xml: string, name: string): string[] {
 }
 const count = (xml: string | undefined, pattern: RegExp) => (xml ? (xml.match(pattern) ?? []).length : 0);
 
+/** A link to a file, as opposed to a web address or another app (http, mailto and so on). A drive letter such as C: is not a scheme. */
+const isFileLink = (target: string) => /^file:/i.test(target) || !/^[A-Za-z][A-Za-z0-9+.-]+:/.test(target);
+/** A file link that also says where the file sits: a file: URL, a drive, a network share or any folder path. */
+const isLocalPath = (target: string) => isFileLink(target) && fileNameOf(target) !== target;
+/** The last piece of a path, with either kind of slash. */
+const fileNameOf = (target: string) => target.replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? '';
+
 export function readMetadata(files: Record<string, Uint8Array>, fileName: string, size: number) {
   const names = Object.keys(files);
   const kind = officeKind(files);
@@ -59,8 +66,9 @@ export function readMetadata(files: Record<string, Uint8Array>, fileName: string
   const persons = unique(names.filter(n => /^(xl\/persons\/|word\/people\.xml)/.test(n)).flatMap(n => [...attributeValues(text(files, n)!, 'displayName'), ...attributeValues(text(files, n)!, 'w15:author')]));
   const localPaths = unique([
     ...attributeValues(text(files, 'xl/workbook.xml') ?? '', 'url'),
-    ...names.filter(n => n.endsWith('.rels')).flatMap(n => findAll(parseXml(text(files, n)!), 'Relationship').filter(r => r.attrs.TargetMode === 'External' && /^(file:|[A-Za-z]:\\|\\\\)/.test(r.attrs.Target ?? '')).map(r => r.attrs.Target)),
+    ...names.filter(n => n.endsWith('.rels')).flatMap(n => findAll(parseXml(text(files, n)!), 'Relationship').filter(r => r.attrs.TargetMode === 'External' && isLocalPath(r.attrs.Target ?? '')).map(r => r.attrs.Target)),
   ]);
+  const linkedFiles = unique(names.filter(n => n.endsWith('.rels')).flatMap(n => findAll(parseXml(text(files, n)!), 'Relationship').filter(r => r.attrs.TargetMode === 'External' && r.attrs.Target && isFileLink(r.attrs.Target)).map(r => fileNameOf(r.attrs.Target))));
   const externalLinks = unique(names.filter(n => n.endsWith('.rels')).flatMap(n => findAll(parseXml(text(files, n)!), 'Relationship').filter(r => r.attrs.TargetMode === 'External' && /^https?:/i.test(r.attrs.Target ?? '')).map(r => r.attrs.Target)));
   const hasMacros = names.some(n => /vbaProject\.bin$/i.test(n));
   const people = unique([core.creator, core.lastModifiedBy, app.Manager, ...reviewAuthors, ...sheetCommentAuthors, ...persons]);
@@ -86,6 +94,7 @@ export function readMetadata(files: Record<string, Uint8Array>, fileName: string
       thumbnail: names.some(n => /^docProps\/thumbnail\./i.test(n)),
       hiddenSheets: attributeValuesOfHiddenSheets(text(files, 'xl/workbook.xml')),
       localPaths,
+      linkedFiles,
       externalLinks,
       embeddedFiles: names.filter(n => /\/embeddings\//.test(n)).length,
       macros: hasMacros,
@@ -114,6 +123,9 @@ function resolveTarget(ownerPath: string, target: string): string {
  * Returns a copy without document properties, custom XML, macros, the thumbnail and the names of
  * people. The parts that are removed are also removed from the package's content type list and
  * relationship lists, so Office does not find dangling references.
+ * Links to other files stay, but a link that includes a folder (file:///C:/Users/name/Budget.xlsx,
+ * ..\name\Budget.xlsx) is cut down to the file name. Office then looks for that file
+ * next to the document, and the values it last read from it are still stored in the document.
  */
 export function stripMetadata(files: Record<string, Uint8Array>): { files: Record<string, Uint8Array>; removed: string[] } {
   if (!officeKind(files)) throw new Error('CORRUPTED_FILE: This file is not a Word or Excel document. It may be another kind of file saved with an Office name.');
@@ -135,7 +147,7 @@ export function stripMetadata(files: Record<string, Uint8Array>): { files: Recor
         const target = /\sTarget="([^"]*)"/.exec(whole)?.[1] ?? '';
         const type = /\sType="([^"]*)"/.exec(whole)?.[1] ?? '';
         if (/\/attachedTemplate$/.test(type)) return '';
-        if (/TargetMode="External"/.test(whole)) return whole;
+        if (/TargetMode="External"/.test(whole)) return isLocalPath(target) ? whole.replace(/(\sTarget=")[^"]*(")/, (_, before: string, after: string) => before + fileNameOf(target) + after) : whole;
         return removed.has(resolveTarget(owner, target.replace(/&amp;/g, '&'))) ? '' : whole;
       }));
     } else if (/^word\/.*\.xml$/.test(name)) {
