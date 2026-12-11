@@ -42,7 +42,7 @@ const files=all.filter(p=>!p.endsWith('sw.js') && !p.endsWith('_headers') && !p.
 for(const [index,asset] of assets.entries()){
   let group='core';
   if(asset.includes('/engines/ffmpeg/'))group='compatibility';
-  else if(asset.includes('/engines/pdf/')||asset.includes('/engines/qpdf/')||/pdf\.worker|pdf-[\w-]+\.js|pdf\.worker-[\w-]+/.test(asset))group='pdf';
+  else if(asset.includes('/engines/pdf/')||asset.includes('/engines/qpdf/')||/^\/assets\/pdf\.worker-[\w-]+\.js$/.test(asset))group='pdf';
   else if(asset.includes('/engines/tesseract/'))group='ocr';
   else if(asset.includes('/engines/models/')||asset.includes('whisper.worker'))group='transcription';
   else if(asset.includes('/engines/imgly/')||asset.includes('imgly.worker')||asset.includes('ort.wasm.bundle'))group='background_removal';

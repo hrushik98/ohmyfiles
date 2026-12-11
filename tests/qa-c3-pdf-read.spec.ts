@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
-import { PDFDocument, PDFName, PDFRawStream } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFRawStream, StandardFonts } from 'pdf-lib';
 import { unzipSync } from 'fflate';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 // QA for the PDF reading, rendering and OCR tools: pdf-to-jpg, pdf-redact, pdf-compare, pdf-extract-images,
@@ -10,16 +10,14 @@ import path from 'node:path';
 const BASE = process.env.BASE_URL || 'http://localhost:4173';
 const fixture = (name: string) => path.resolve('tests/fixtures', name);
 let problems: string[] = [];
-let allowedErrors: RegExp[] = [];
 
 test.beforeEach(async ({ context, page }) => {
   await context.route('**/*', async route => { const r = route.request(); const url = new URL(r.url()); if (url.protocol === 'http:' || url.protocol === 'https:') { expect(url.origin).toBe(BASE); expect(r.method()).toBe('GET'); expect(r.postData()).toBeNull(); expect(url.search).toBe(''); } await route.continue(); });
   problems = [];
-  allowedErrors = [];
   page.on('console', message => { if (message.type() === 'error' || message.type() === 'warning') problems.push(`${message.type()}: ${message.text()}`); });
   page.on('pageerror', error => problems.push(`pageerror: ${error.message}`));
 });
-test.afterEach(() => { expect(problems.filter(problem => !allowedErrors.some(pattern => pattern.test(problem)))).toEqual([]); });
+test.afterEach(() => { expect(problems).toEqual([]); });
 
 async function open(page: Page, slug: string, files: string[]) {
   await page.goto('/pdf/' + slug);
@@ -215,7 +213,6 @@ test('Extract Text keeps lines, handles several PDFs and both output modes', asy
 });
 
 test('Extract Text points scans to OCR instead of returning empty pages', async ({ page }) => {
-  allowedErrors = [/no selectable text/];
   await open(page, 'extract-text', ['ocr-scan.pdf']);
   await expect(await failure(page, 'Extract PDF Text')).toContainText('use OCR PDF');
 });
@@ -264,7 +261,6 @@ test('Extract Images saves JPEGs byte for byte, other images as PNG with transpa
 });
 
 test('Extract Images explains when a PDF has no images', async ({ page }) => {
-  allowedErrors = [/no embedded images/];
   await open(page, 'extract-images', ['mixed.pdf']);
   await expect(await failure(page, 'Extract Images')).toContainText('no embedded images');
 });
@@ -322,7 +318,6 @@ test('Redact blacks out drawn boxes for good and keeps every page size, at every
 });
 
 test('Redact: whole-page blackout, removing boxes and the no-box message', async ({ page }) => {
-  allowedErrors = [/Draw at least one box/];
   await open(page, 'redact', ['one.pdf']);
   await expect(page.getByTestId('redaction-page').getByRole('img', { name: 'Page 1', exact: true })).toBeVisible();
   await expect(await failure(page, 'Redact PDF')).toContainText('Draw at least one box');
@@ -388,13 +383,15 @@ test('Compare shows pages side by side, marks differences and word changes', asy
 
 test('Compare downloads a report that marks every page', async ({ page }) => {
   await open(page, 'compare', ['compare-a.pdf', 'compare-b.pdf']);
+  // The page view and the report measure the same pages the same way.
+  const onScreen = (await page.locator('.pdf-compare').getByRole('status').filter({ hasText: 'These pages differ' }).innerText()).match(/differ: (.+ of the page changed)/)![1];
   await run(page, 'Compare PDF');
   const [file] = await outputs(page);
   expect(file.name).toBe('compare-a-comparison.pdf');
   const text = await pdfText(file.bytes);
   expect(text).toHaveLength(4);
   expect(text[0]).toContain('2 of 3 pages differ');
-  expect(text[0]).toContain('Page 1: Differences found');
+  expect(text[0]).toContain(`Page 1: Differences found (${onScreen})`);
   expect(text[0]).toContain('Page 2: No visible differences');
   expect(text[0]).toContain('Page 3: Only in compare-b.pdf');
   expect(text[3]).toContain('Page 3: Only in compare-b.pdf');
@@ -403,6 +400,25 @@ test('Compare downloads a report that marks every page', async ({ page }) => {
   await expect(page.locator('.pdf-compare').getByRole('status').filter({ hasText: 'No visible differences' })).toBeVisible();
   await run(page, 'Compare PDF');
   expect((await pdfText((await outputs(page))[0].bytes))[0]).toContain('No visible differences.');
+});
+
+test('Compare gives the same share of changed pixels on the page and in the report', async ({ page }, testInfo) => {
+  // One deleted line of body text: about 0.6% of the page, which earlier came out as 0.6% on the page and 0.7% in the report.
+  const lines = ['TERMS', 'Either party may end this agreement with 15 days notice.', 'The Studio keeps the right to show the work in its portfolio.', 'The Client owns the final website and its content.', 'Signed for Northwind Studio: R. Menon', 'Signed for the Client: S. Iyer'];
+  const files: string[] = [];
+  for (const [name, text] of [['terms-v1.pdf', lines], ['terms-v2.pdf', lines.filter((_, i) => i !== 2)]] as const) {
+    const pdf = await PDFDocument.create();
+    const [regular, bold] = [await pdf.embedFont(StandardFonts.Helvetica), await pdf.embedFont(StandardFonts.HelveticaBold)];
+    const sheet = pdf.addPage([595.28, 841.89]);
+    text.forEach((line, i) => sheet.drawText(line, { x: 60, y: 770 - i * 28, size: i === 0 ? 18 : 12, font: i === 0 ? bold : regular }));
+    files.push(testInfo.outputPath(name));
+    await writeFile(files.at(-1)!, await pdf.save());
+  }
+  await page.goto('/pdf/compare');
+  await page.getByLabel('Select files', { exact: true }).setInputFiles(files);
+  await expect(page.locator('.pdf-compare').getByRole('status')).toHaveText('These pages differ: 0.6% of the page changed.');
+  await run(page, 'Compare PDF');
+  expect((await pdfText((await outputs(page))[0].bytes))[0]).toContain('Page 1: Differences found (0.6% of the page changed)');
 });
 
 test('Compare asks for a second PDF and notes when more than two are chosen', async ({ page }) => {
@@ -428,4 +444,48 @@ test('OCR and the PDF reading tools work offline once the PDF and OCR packs are 
     await open(page, 'compare', ['compare-a.pdf', 'compare-b.pdf']);
     await expect(page.locator('.pdf-compare').getByRole('status').filter({ hasText: 'These pages differ' })).toBeVisible();
   } finally { await context.setOffline(false); }
+});
+
+test('the OCR and PDF packs hold only the files the tools use', async ({ page }) => {
+  await page.goto('/');
+  const pack = await page.evaluate(async () => (await fetch('/offline-pack.json')).json());
+  expect(pack.groups.ocr.assets.sort()).toEqual(['eng.traineddata.gz', 'fra.traineddata.gz', 'spa.traineddata.gz', 'tesseract-core-lstm.wasm.js', 'tesseract-core-relaxedsimd-lstm.wasm.js', 'tesseract-core-simd-lstm.wasm.js', 'worker.min.js'].map(name => '/engines/tesseract/' + name));
+  // Blog articles about PDFs are pages of the site, not part of the PDF tools.
+  expect(pack.groups.pdf.assets.filter((asset: string) => asset.startsWith('/assets/'))).toEqual([expect.stringMatching(/^\/assets\/pdf\.worker-[\w-]+\.js$/)]);
+  // Cores that an older Tesseract shipped are not served at all.
+  for (const stale of ['tesseract-core.wasm.js', 'tesseract-core-simd.wasm.js']) expect((await page.request.get('/engines/tesseract/' + stale)).status()).toBe(404);
+});
+
+test('a tool opened but never run explains that it is not saved for offline use', async ({ page, context }) => {
+  for (const [path, file, button] of [['/pdf/pdf-to-jpg', 'one.pdf', 'PDF to JPG'], ['/image/resize', 'embedded-photo.jpg', 'Resize Image']]) {
+    await page.goto(path);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await expect(page.locator('.engine-status')).toHaveText('Online - engine not cached');
+    await context.setOffline(true);
+    try {
+      await expect(page.locator('.engine-status')).toHaveText('Offline - not saved on this device');
+      await page.getByLabel('Select files', { exact: true }).setInputFiles(fixture(file));
+      await page.getByRole('button', { name: button, exact: true }).click();
+      await expect(page.getByRole('alert')).toContainText('This tool is not saved on this device yet, so it cannot run offline.');
+      await expect(page.getByRole('alert')).toContainText('Offline ready');
+      await expect(page.getByRole('alert')).not.toContainText('too large');
+    } finally { await context.setOffline(false); }
+  }
+});
+
+test('after one online run the status says how much of the tool works offline', async ({ page, context }) => {
+  for (const [path, file, button, status] of [['/pdf/pdf-to-jpg', 'one.pdf', 'PDF to JPG', 'Offline - ready for most files'], ['/image/resize', 'embedded-photo.jpg', 'Resize Image', 'Offline - ready']]) {
+    await page.goto(path);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload();
+    await page.getByLabel('Select files', { exact: true }).setInputFiles(fixture(file));
+    await run(page, button);
+    await context.setOffline(true);
+    try {
+      await page.reload();
+      await expect(page.locator('.engine-status')).toHaveText(status);
+      await page.getByLabel('Select files', { exact: true }).setInputFiles(fixture(file));
+      await run(page, button);
+    } finally { await context.setOffline(false); }
+  }
 });

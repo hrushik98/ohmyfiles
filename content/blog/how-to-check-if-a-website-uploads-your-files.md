@@ -3,6 +3,7 @@
   "title": "How to Check if a Website Uploads Your Files",
   "description": "A five minute test with the browser's Network tab and airplane mode that shows whether a 'no upload' file tool really keeps your file on your device.",
   "date": "2026-12-11",
+  "updated": "2026-12-11",
   "tag": "privacy",
   "tools": ["pdf-merge", "pdf-protect", "image-metadata"],
   "faqs": [
@@ -127,15 +128,16 @@ No file was selected, and that box has no way to attach one.
 
 I ran three versions of the offline test, because the first one is the one people get wrong.
 
-1. Cold: open a tool page in a brand new browser profile, go offline straight away, then run it. The three document tools I tried worked. The three PDF tools and two image tools I tried failed, because their worker script had not been downloaded yet. The error said "The processing worker stopped unexpectedly. The file may be too large for this device.", which does not describe the real cause.
+1. Cold: open a tool page in a brand new browser profile, go offline straight away, then run it. The three document tools I tried worked. The three PDF tools and two image tools I tried failed, because their worker script had not been downloaded yet. The error says so: "This tool is not saved on this device yet, so it cannot run offline.", and points to "Offline ready".
 2. After one online run: run the tool once online, go offline, run it again. Merge PDF, Compress PDF, Protect PDF, Remove Image Metadata and Strip Document Metadata all worked. They also worked after I reloaded the page while still offline.
 3. After saving the pack: press "Offline ready" at the top of the page, press "Download" next to "PDF tools", go offline, reload. Merge, compress and protect all worked, and the status line read "Offline - ready".
 
-One more thing I noticed in the second version.
-On the PDF tool pages the status line read "Offline - required engine unavailable" even though the tool completed the job offline.
-The line is only accurate after the pack is saved from the "Offline ready" panel.
+The status line next to the tool name tells you which of these states you are in.
+Before anything is saved it reads "Offline - not saved on this device".
+After one online run of a PDF tool it reads "Offline - ready for most files": the tool itself is stored, but not the extra fonts that some PDFs need.
+After saving the pack it reads "Offline - ready".
 
-So the reliable way to run the offline test on this site is version 3.
+So the most complete way to run the offline test on this site is version 3.
 Save the pack for the tools you use, then go offline.
 
 ## How to repeat this on OhMyFiles

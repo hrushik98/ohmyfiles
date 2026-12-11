@@ -3,6 +3,7 @@
   "title": "Compare Two PDF Files and Find Every Difference",
   "description": "Find what changed between two versions of a PDF: changed words highlighted, page differences marked in colour, and a report to share. No upload needed.",
   "date": "2026-12-11",
+  "updated": "2026-12-11",
   "tag": "pdf",
   "tools": ["pdf-compare", "pdf-extract-text"],
   "faqs": [
@@ -48,11 +49,11 @@ The Differences view looked much busier, for a reason explained below.
 
 **Page 3.** The annexure only exists in B, and the report says so.
 
-**The report.** Compare PDF made a 4-page report in 0.8 seconds, 51.3 KB in size.
+**The report.** Compare PDF made a 4-page report in 0.8 seconds, 83.5 KB in size.
 Its first page names both files with their page counts, says "3 of 3 pages differ.", and then gives one line per page:
 
 - Page 1: Differences found (under 0.1% of the page changed)
-- Page 2: Differences found (0.7% of the page changed)
+- Page 2: Differences found (0.6% of the page changed)
 - Page 3: Only in agreement-v2.pdf
 
 The next pages show each page pair with the differences marked.

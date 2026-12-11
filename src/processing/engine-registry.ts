@@ -2,6 +2,12 @@ import { AppError, normalizeError, ERROR_CODES } from './errors';
 import type { FileJob, ProcessingEngine, ProcessingResult, Progress, WorkerResponse } from './types';
 import { cleanupJob, checkStorage } from '../storage/jobs';
 import { rasterizeSvg } from './svg-raster';
+/** The tool's code could not be downloaded: offline before the tool was saved on this device, or the connection dropped. */
+function workerUnavailable() {
+ return navigator.onLine === false
+  ? new AppError(ERROR_CODES.ENGINE_UNAVAILABLE_OFFLINE, 'This tool is not saved on this device yet, so it cannot run offline. Connect to the internet and try again, or save it for next time from Offline ready at the top of the page.')
+  : new AppError(ERROR_CODES.ENGINE_UNAVAILABLE_OFFLINE, 'This tool could not be loaded. Check your internet connection and try again.');
+}
 class WorkerEngine implements ProcessingEngine {
  private active = new Map<string, { worker: Worker; reject: (reason: Error) => void }>();
  async supports() { return typeof Worker !== 'undefined'; }
@@ -13,8 +19,10 @@ class WorkerEngine implements ProcessingEngine {
   return new Promise((resolve, reject) => {
    this.active.set(job.id, { worker, reject });
    const dispose = () => { worker.terminate(); this.active.delete(job.id); };
-   worker.onmessage = ({ data }: MessageEvent<WorkerResponse>) => { if (data.jobId !== job.id) return; if (data.type === 'progress') onProgress(data.value); else if (data.type === 'result') { dispose(); resolve(data.result); } else { dispose(); void cleanupJob(job.id); reject(normalizeError(data.error)); } };
-   worker.onerror = () => { dispose(); void cleanupJob(job.id); reject(new AppError(ERROR_CODES.PROCESSING_FAILED, 'The processing worker stopped unexpectedly. The file may be too large for this device.')); };
+   let started = false;
+   worker.onmessage = ({ data }: MessageEvent<WorkerResponse>) => { started = true; if (data.jobId !== job.id) return; if (data.type === 'progress') onProgress(data.value); else if (data.type === 'result') { dispose(); resolve(data.result); } else { dispose(); void cleanupJob(job.id); reject(normalizeError(data.error)); } };
+   // A worker that never answered and reports no script error could not be loaded at all: tell that apart from a crash.
+   worker.onerror = event => { dispose(); void cleanupJob(job.id); reject(started || (event instanceof ErrorEvent && event.message) ? new AppError(ERROR_CODES.PROCESSING_FAILED, 'The processing worker stopped unexpectedly. The file may be too large for this device.') : workerUnavailable()); };
    worker.postMessage({ job });
   });
  }

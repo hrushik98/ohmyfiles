@@ -59,7 +59,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
             pages.push(await pageText(page));
             page.cleanup();
           }
-          if (!pages.some(text => text.trim())) throw new Error(`${multiple ? input.name + ' has' : 'This PDF has'} no selectable text. It may be a scan or a photo of a page - use OCR PDF to read the text in it.`);
+          if (!pages.some(text => text.trim())) throw new Error(`NOTHING_FOUND: ${multiple ? input.name + ' has' : 'This PDF has'} no selectable text. It may be a scan or a photo of a page - use OCR PDF to read the text in it.`);
           if (job.options.outputMode === 'zip') {
             const entries: Record<string, Uint8Array> = {};
             pages.forEach((text, i) => { entries[`page-${i + 1}.txt`] = new TextEncoder().encode(text); });
@@ -102,8 +102,8 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
   }
   else if (job.toolId === 'pdf-compare-render') {
     // Internal job for the comparison view: one page of each PDF, a difference image and the pages' text.
-    if (job.inputs.length < 2) throw new Error('Choose two PDFs to compare.');
-    const dpi = Number(job.options.dpi) || 150;
+    if (job.inputs.length < 2) throw new Error('INVALID_OPTIONS: Choose two PDFs to compare.');
+    const dpi = COMPARE_DPI;
     const meta = { numPages1: 0, numPages2: 0, text1: '', text2: '', changedRatio: 0, changed: false };
     const canvases: (OffscreenCanvas | null)[] = [null, null];
     for (let i = 0; i < 2; i++) {
@@ -129,9 +129,9 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
     files.push({ name: 'meta.json', blob: new Blob([JSON.stringify(meta)], { type: 'application/json' }) });
   }
   else if (job.toolId === 'pdf-compare') {
-    if (job.inputs.length < 2) throw new Error('Choose two PDFs to compare.');
+    if (job.inputs.length < 2) throw new Error('INVALID_OPTIONS: Choose two PDFs to compare.');
     const { StandardFonts, rgb } = await import('pdf-lib');
-    const dpi = 100;
+    const dpi = COMPARE_DPI;
     const [a, b] = await Promise.all(job.inputs.slice(0, 2).map(input => openPdf(input)));
     try {
       const report = await PDFDocument.create();
@@ -139,7 +139,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
       const bold = await report.embedFont(StandardFonts.HelveticaBold);
       const [nameA, nameB] = job.inputs.slice(0, 2).map(input => winAnsi(input.name));
       const total = Math.max(a.pdf.numPages, b.pdf.numPages);
-      if (total > 200) throw new Error('This version compares up to 200 pages. Split the documents first.');
+      if (total > 200) throw new Error('LIMIT_EXCEEDED: This version compares up to 200 pages. Split the documents first.');
       const statuses: string[] = [];
       const pages: { image: Uint8Array; width: number; height: number; status: string }[] = [];
       for (let n = 1; n <= total; n++) {
@@ -185,7 +185,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
   else if (job.toolId === 'pdf-ocr') {
     progress(null, 'Loading OCR engine');
     const language = String(job.options.language || 'eng');
-    if (!['eng', 'spa', 'fra'].includes(language)) throw new Error('Choose English, Spanish or French.');
+    if (!['eng', 'spa', 'fra'].includes(language)) throw new Error('INVALID_OPTIONS: Choose English, Spanish or French.');
     const input = job.inputs[0];
     const isPdf = input.type === 'application/pdf' || /\.pdf$/i.test(input.name);
     // Open the document before loading the OCR engine so a damaged or locked PDF fails fast.
@@ -213,7 +213,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
       };
       if (source) {
         const { pdf } = source;
-        if (pdf.numPages > 50) throw new Error('OCR is limited to 50 pages per job in this version. Split the document first.');
+        if (pdf.numPages > 50) throw new Error('LIMIT_EXCEEDED: OCR is limited to 50 pages per job in this version. Split the document first.');
         const original = await PDFDocument.load(await input.arrayBuffer(), { updateMetadata: false });
         const copied = await out.copyPages(original, original.getPageIndices());
         for (let n = 1; n <= pdf.numPages; n++) {
@@ -231,7 +231,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
       } else {
         pageProgress = value => progress(value, 'Reading text in the image');
         pageProgress(0);
-        const bitmap = await createImageBitmap(input).catch(() => { throw new Error('This image could not be read. Choose a JPG, PNG or WebP file.'); });
+        const bitmap = await createImageBitmap(input).catch(() => { throw new Error('CORRUPTED_FILE: This image could not be read. Choose a JPG, PNG or WebP file.'); });
         const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
         const context = canvas.getContext('2d')!;
         context.fillStyle = '#ffffff';
@@ -262,7 +262,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
     const { pdf, task } = await openPdf(job.inputs[0]);
     try {
       const dpi = Number(job.options.dpi) || 150;
-      if (!job.options.preview && pdf.numPages > 100) throw new Error('This version exports up to 100 pages per job. Split the document first.');
+      if (!job.options.preview && pdf.numPages > 100) throw new Error('LIMIT_EXCEEDED: This version exports up to 100 pages per job. Split the document first.');
       const count = job.options.preview ? 1 : pdf.numPages;
       for (let n = 1; n <= count; n++) {
         progress((n - 1) / count, `Rendering page ${n} of ${count}`);
@@ -278,14 +278,14 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
   else if (job.toolId === 'pdf-redact') {
     // Boxes are fractions of the page as displayed (0 to 1 from the top left), so they do not depend on the resolution.
     const areas = redactionAreas(job.options.areas);
-    if (!areas.length) throw new Error('Draw at least one box over the content you want to remove.');
+    if (!areas.length) throw new Error('INVALID_OPTIONS: Draw at least one box over the content you want to remove.');
     progress(null, 'Loading PDF renderer');
     const { pdf, task } = await openPdf(job.inputs[0]);
     try {
       const dpi = Number(job.options.dpi) || 150;
-      if (pdf.numPages > 100) throw new Error('This version redacts up to 100 pages per job. Split the document first.');
+      if (pdf.numPages > 100) throw new Error('LIMIT_EXCEEDED: This version redacts up to 100 pages per job. Split the document first.');
       const missing = areas.find(area => area.page > pdf.numPages);
-      if (missing) throw new Error(`This PDF has ${pdf.numPages} ${pdf.numPages === 1 ? 'page' : 'pages'}, so there is no page ${missing.page} to redact.`);
+      if (missing) throw new Error(`INVALID_OPTIONS: This PDF has ${pdf.numPages} ${pdf.numPages === 1 ? 'page' : 'pages'}, so there is no page ${missing.page} to redact.`);
       const out = await PDFDocument.create();
       for (let n = 1; n <= pdf.numPages; n++) {
         progress((n - 1) / pdf.numPages, `Redacting page ${n} of ${pdf.numPages}`);
@@ -344,7 +344,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
         }
         page.cleanup();
       }
-      if (!files.length) throw new Error('This PDF has no embedded images. To save whole pages as pictures, use PDF to JPG.');
+      if (!files.length) throw new Error('NOTHING_FOUND: This PDF has no embedded images. To save whole pages as pictures, use PDF to JPG.');
     } finally { await task.destroy(); }
     engineUsed = 'PDF.js and pdf-lib';
   } else throw new Error(`Unknown PDF tool ${job.toolId}.`);
@@ -405,7 +405,7 @@ type RedactionArea = { page: number; x: number; y: number; width: number; height
 /** Redaction boxes from the editor: page 0 means every page; coordinates are fractions of the displayed page. */
 function redactionAreas(value: unknown): RedactionArea[] {
   let list: unknown;
-  try { list = JSON.parse(String(value || '[]')); } catch { throw new Error('The redaction boxes could not be read. Draw them again.'); }
+  try { list = JSON.parse(String(value || '[]')); } catch { throw new Error('INVALID_OPTIONS: The redaction boxes could not be read. Draw them again.'); }
   if (!Array.isArray(list)) return [];
   const unit = (n: unknown) => Math.min(1, Math.max(0, Number(n) || 0));
   return list.map(item => {
@@ -475,6 +475,9 @@ function diffPages(a: OffscreenCanvas | null, b: OffscreenCanvas | null) {
   // A few stray pixels are anti-aliasing noise, not a change a person would notice.
   return { canvas, changedRatio, changed: changed > Math.max(16, width * height * 0.00002) };
 }
+
+/** The one resolution Compare PDF renders and measures pages at, so the page view and the report give the same share of changed pixels. */
+const COMPARE_DPI = 150;
 
 function formatRatio(ratio: number) { return ratio < 0.001 ? 'under 0.1%' : `${(ratio * 100).toFixed(1)}%`; }
 

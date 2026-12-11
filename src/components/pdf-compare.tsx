@@ -44,7 +44,7 @@ export function PdfComparer({ files }: { files: File[] }) {
     const id = Date.now() + '-' + crypto.randomUUID();
     setLoading(true);
     setError('');
-    engine.process({ id, toolId: 'pdf-compare-render', inputs: [a, b], options: { page1, page2, dpi: 150 } }, () => {}).then(async result => {
+    engine.process({ id, toolId: 'pdf-compare-render', inputs: [a, b], options: { page1, page2 } }, () => {}).then(async result => {
       if (!active) return;
       const url = (name: string) => { const file = result.files.find(f => f.name === name); if (!file) return null; const local = URL.createObjectURL(file.blob); urls.push(local); return local; };
       const meta = JSON.parse(await result.files.find(f => f.name === 'meta.json')!.blob.text()) as Meta;
