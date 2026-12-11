@@ -5,6 +5,7 @@ import { test, expect, type Page } from '@playwright/test';
 import exifr from 'exifr';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { crc32 } from 'node:zlib';
 
 const ORIGIN = process.env.BASE_URL || 'http://localhost:4173';
 const g2 = (name: string) => path.resolve('tests/fixtures/g2', name);
@@ -74,6 +75,53 @@ async function corners(page: Page, bytes: Buffer) {
   const result = await decode(page, bytes, [[4, 4], [width - 5, 4], [4, height - 5], [width - 5, height - 5]]);
   return { width, height, tl: result.colours[0], tr: result.colours[1], bl: result.colours[2], br: result.colours[3] };
 }
+/** A fingerprint of every decoded pixel, to prove that two files show exactly the same picture. */
+async function pixelHash(page: Page, bytes: Buffer) {
+  return page.evaluate(async base64 => {
+    const raw = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([raw]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    ctx.drawImage(bitmap, 0, 0);
+    const digest = await crypto.subtle.digest('SHA-256', ctx.getImageData(0, 0, bitmap.width, bitmap.height).data);
+    return `${bitmap.width}x${bitmap.height}:` + Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  }, bytes.toString('base64'));
+}
+/** The text under a result's file name: its size and, when there is one, a remark such as "original kept". */
+const resultNote = (page: Page, index = 0) => page.locator('.output-file small').nth(index);
+type Upload = { name: string; mimeType: string; buffer: Buffer };
+async function openBytes(page: Page, slug: string, file: Upload) {
+  await page.goto('/' + slug);
+  await page.getByLabel('Select files', { exact: true }).setInputFiles(file);
+  await expect(page.locator('.state-label')).toHaveText('ready');
+}
+/** One JPEG segment: marker byte, two length bytes, then the payload. */
+function jpegSegment(marker: number, payload: Buffer | string) {
+  const body = Buffer.isBuffer(payload) ? payload : Buffer.from(payload, 'latin1');
+  const head = Buffer.alloc(4); head.writeUInt16BE(0xff00 | marker, 0); head.writeUInt16BE(body.length + 2, 2);
+  return Buffer.concat([head, body]);
+}
+/** One PNG chunk with its checksum. */
+function pngChunk(type: string, data: Buffer | string) {
+  const body = Buffer.concat([Buffer.from(type, 'latin1'), Buffer.isBuffer(data) ? data : Buffer.from(data, 'latin1')]);
+  const out = Buffer.alloc(body.length + 8); out.writeUInt32BE(body.length - 4, 0); body.copy(out, 4); out.writeUInt32BE(crc32(body), body.length + 4);
+  return out;
+}
+/** One RIFF chunk as used by WebP, padded to an even length. */
+function riffChunk(type: string, data: Buffer | string) {
+  const body = Buffer.isBuffer(data) ? data : Buffer.from(data, 'latin1');
+  const head = Buffer.alloc(8); head.write(type, 0, 'latin1'); head.writeUInt32LE(body.length, 4);
+  return Buffer.concat([head, body, Buffer.alloc(body.length & 1)]);
+}
+/** A minimal little-endian EXIF block: an Orientation tag and an Artist tag holding a name. */
+function tinyExif(orientation: number) {
+  const tiff = Buffer.alloc(8 + 2 + 24 + 4 + 12);
+  tiff.write('II', 0, 'latin1'); tiff.writeUInt16LE(42, 2); tiff.writeUInt32LE(8, 4); tiff.writeUInt16LE(2, 8);
+  tiff.writeUInt16LE(0x0112, 10); tiff.writeUInt16LE(3, 12); tiff.writeUInt32LE(1, 14); tiff.writeUInt16LE(orientation, 18);
+  tiff.writeUInt16LE(0x013b, 22); tiff.writeUInt16LE(2, 24); tiff.writeUInt32LE(12, 26); tiff.writeUInt32LE(38, 30);
+  tiff.write('SecretOwner\0', 38, 'latin1');
+  return tiff;
+}
 const options = (page: Page, label: string) => page.getByLabel(label).locator('option').evaluateAll(list => list.map(option => (option as HTMLOptionElement).value));
 const setQuality = (page: Page, value: number) => page.getByLabel(/^Quality/).fill(String(value));
 
@@ -81,7 +129,8 @@ test.describe('image-compress', () => {
   test('every output format, quality and maximum width', async ({ page }) => {
     await open(page, 'image/compress', g2('photo.jpg'));
     expect(await options(page, 'Output format')).toEqual(['original', 'webp', 'jpg', 'png']);
-    await expect(page.getByLabel('Output format')).toHaveValue('webp');
+    // A JPG stays a JPG unless another format is chosen.
+    await expect(page.getByLabel('Output format')).toHaveValue('original');
     const sizes: Record<string, number> = {};
     for (const format of ['webp', 'jpg', 'png', 'original']) {
       await page.getByLabel('Output format').selectOption(format);
@@ -114,6 +163,12 @@ test.describe('image-compress', () => {
 
   test('several files at once, including a non-ASCII name', async ({ page }) => {
     await open(page, 'image/compress', [fixture('私密-image.png'), g2('photo.jpg'), g2('transparent.png')]);
+    // By default every file keeps its own format.
+    await run(page, 'Compress Image');
+    await expect(page.locator('.output-file strong')).toHaveText(['私密-image-compress.png', 'photo-compress.jpg', 'transparent-compress.png']);
+    await page.getByRole('button', { name: 'Process another' }).click();
+    await page.getByLabel('Select files', { exact: true }).setInputFiles([fixture('私密-image.png'), g2('photo.jpg'), g2('transparent.png')]);
+    await page.getByLabel('Output format').selectOption('webp');
     await run(page, 'Compress Image');
     await expect(page.locator('.output-file strong')).toHaveText(['私密-image-compress.webp', 'photo-compress.webp', 'transparent-compress.webp']);
     const first = await download(page, 0);
@@ -123,6 +178,54 @@ test.describe('image-compress', () => {
     const transparent = await decode(page, (await download(page, 2)).bytes, [[5, 5], [100, 100]]);
     expect(transparent.colours[0][3]).toBe(0);
     near(transparent.colours[1], RED);
+  });
+});
+
+test.describe('image-compress keeps the input format without growing the file', () => {
+  test('a PNG comes back as a smaller PNG with exactly the same pixels', async ({ page }) => {
+    for (const file of [g2('subject.png'), g2('quadrants.png'), g2('transparent.png'), fixture('ocr-text.png'), fixture('私密-image.png'), fixture('embedded-alpha.png')]) {
+      const source = await readFile(file);
+      await open(page, 'image/compress', file);
+      const out = await output(page, 'Compress Image');
+      expect(kind(out.bytes), file).toBe('png');
+      expect(out.bytes.length, file).toBeLessThan(source.length);
+      expect(await pixelHash(page, out.bytes), file).toBe(await pixelHash(page, source));
+    }
+  });
+
+  test('the PNG is stored in the smallest layout its pixels allow', async ({ page }) => {
+    // Byte 24 of a PNG is its bit depth and byte 25 its colour type: 0 grey, 2 RGB, 3 palette, 6 RGB with alpha.
+    const layout = async (file: string) => { await open(page, 'image/compress', file); const out = await output(page, 'Compress Image'); return [out.bytes[24], out.bytes[25]]; };
+    expect(await layout(g2('quadrants.png'))).toEqual([2, 3]); // four colours: a 2-bit palette
+    expect(await layout(g2('transparent.png'))).toEqual([1, 3]); // red and transparent: a 1-bit palette with transparency
+    expect(await layout(g2('subject.png'))).toEqual([8, 2]); // an opaque photo: no alpha channel
+    expect(await layout(fixture('ocr-text.png'))).toEqual([8, 0]); // grey text: one channel
+  });
+
+  test('an image that is already compact is returned unchanged and the result says so', async ({ page }) => {
+    // A PNG this tool has already compressed cannot get smaller.
+    await open(page, 'image/compress', g2('subject.png'));
+    const once = await output(page, 'Compress Image');
+    await expect(resultNote(page)).not.toContainText('original kept');
+    await openBytes(page, 'image/compress', { name: 'compact.png', mimeType: 'image/png', buffer: once.bytes });
+    const twice = await output(page, 'Compress Image');
+    expect(twice.name).toBe('compact-compress.png');
+    expect(twice.bytes.equals(once.bytes)).toBe(true);
+    await expect(resultNote(page)).toHaveText(/ · Already compact, original kept$/);
+    // A JPG saved at low quality would grow at the default quality. It is kept as it is.
+    await open(page, 'image/compress', g2('photo.jpg'));
+    await setQuality(page, 20);
+    const low = await output(page, 'Compress Image');
+    await openBytes(page, 'image/compress', { name: 'low.JPG', mimeType: 'image/jpeg', buffer: low.bytes });
+    const kept = await output(page, 'Compress Image');
+    expect(kept.name).toBe('low-compress.jpg');
+    expect(kept.bytes.equals(low.bytes)).toBe(true);
+    await expect(resultNote(page)).toHaveText(/ · Already compact, original kept$/);
+    // Asking for a smaller picture or another format is still honoured.
+    await openBytes(page, 'image/compress', { name: 'compact.png', mimeType: 'image/png', buffer: once.bytes });
+    await page.getByLabel('Maximum width (px)').fill('256');
+    expect(await decode(page, (await output(page, 'Compress Image')).bytes)).toMatchObject({ width: 256, height: 256 });
+    await expect(resultNote(page)).not.toContainText('original kept');
   });
 });
 
@@ -254,7 +357,9 @@ test.describe('image-metadata', () => {
     await open(page, 'image/remove-metadata', g2('rotated-exif.jpg'));
     const rotated = await output(page, 'Remove Image Metadata');
     expect(kind(rotated.bytes)).toBe('jpg');
-    expect(await exifr.orientation(rotated.bytes).catch(() => undefined)).toBeUndefined();
+    // The picture is not re-encoded, so the rotation stays a tag. It is the only tag left.
+    expect(await exifr.parse(rotated.bytes, { tiff: true, exif: true, gps: true, iptc: true, xmp: true, icc: false, jfif: false })).toEqual({ Orientation: 'Rotate 90 CW' });
+    expect(rotated.bytes.length).toBeLessThan((await readFile(g2('rotated-exif.jpg'))).length);
     const image = await corners(page, rotated.bytes);
     expect(image).toMatchObject({ width: 300, height: 400 });
     near(image.tl, BLUE, 30); near(image.br, GREEN, 30);
@@ -262,6 +367,81 @@ test.describe('image-metadata', () => {
     const png = await output(page, 'Remove Image Metadata');
     expect(kind(png.bytes)).toBe('png');
     expect(await corners(page, png.bytes)).toEqual({ width: 400, height: 300, tl: RED, tr: GREEN, bl: BLUE, br: YELLOW });
+  });
+});
+
+test.describe('image-metadata without re-encoding', () => {
+  const SECRETS = ['SecretOwner', 'SecretCaption', 'SecretComment', 'SecretTrailer', 'SecretXmp', 'SecretVendor'];
+  const expectNoSecrets = (bytes: Buffer) => { for (const secret of SECRETS) expect(bytes.includes(secret), secret).toBe(false); };
+
+  test('a JPG keeps its picture data byte for byte and never grows', async ({ page }) => {
+    // photo-exif.jpg is photo.jpg plus an EXIF block, so the clean copy must be photo.jpg again, colour profile included.
+    const plain = await readFile(g2('photo.jpg'));
+    await open(page, 'image/remove-metadata', g2('photo-exif.jpg'));
+    const clean = await output(page, 'Remove Image Metadata');
+    expect(clean.bytes.equals(plain)).toBe(true);
+    expect(clean.bytes.includes('ICC_PROFILE')).toBe(true);
+    await expect(resultNote(page)).toHaveText(/ · Picture data untouched$/);
+    // Every kind of metadata block, a thumbnail header and data hidden after the end of the picture.
+    const loaded = Buffer.concat([
+      plain.subarray(0, 2), jpegSegment(0xe0, plain.subarray(6, 20)), jpegSegment(0xe0, 'JFXX\0\x10SecretVendor'), jpegSegment(0xe1, Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), tinyExif(1)])),
+      jpegSegment(0xe1, 'http://ns.adobe.com/xap/1.0/\0<x:xmpmeta>SecretXmp</x:xmpmeta>'), jpegSegment(0xed, 'Photoshop 3.0\x008BIM\x04\x04SecretCaption'), jpegSegment(0xe2, 'MPF\0SecretVendor'),
+      jpegSegment(0xfe, 'SecretComment'), jpegSegment(0xeb, 'JP\0SecretVendor'), plain.subarray(20), Buffer.from('SecretTrailer with a hidden video'),
+    ]);
+    for (const secret of SECRETS) expect(loaded.includes(secret), secret).toBe(true);
+    await openBytes(page, 'image/remove-metadata', { name: 'loaded.jpeg', mimeType: 'image/jpeg', buffer: loaded });
+    const stripped = await output(page, 'Remove Image Metadata');
+    expect(stripped.name).toBe('loaded-metadata.jpg');
+    expect(stripped.bytes.equals(plain)).toBe(true);
+    expectNoSecrets(stripped.bytes);
+  });
+
+  test('a sideways JPG keeps only its rotation tag', async ({ page }) => {
+    const source = await readFile(g2('rotated-exif.jpg'));
+    await open(page, 'image/remove-metadata', g2('rotated-exif.jpg'));
+    const clean = await output(page, 'Remove Image Metadata');
+    for (const secret of ['OhMyCam', 'QA-1000', 'FixtureWriter', '2024:03:15']) expect(clean.bytes.includes(secret), secret).toBe(false);
+    // Everything from the first quantisation table to the end of the picture is the original data.
+    const from = (bytes: Buffer) => bytes.subarray(bytes.indexOf(Buffer.from([0xff, 0xdb])));
+    expect(from(clean.bytes).equals(from(source))).toBe(true);
+    expect(await decode(page, clean.bytes)).toMatchObject({ width: 300, height: 400 });
+  });
+
+  test('a PNG and a WebP lose their metadata chunks and nothing else', async ({ page }) => {
+    const png = await readFile(g2('quadrants.png'));
+    const header = png.subarray(0, 33); // signature and IHDR
+    const loadedPng = Buffer.concat([header, pngChunk('tEXt', 'Author\0SecretOwner'), pngChunk('iTXt', 'XML:com.adobe.xmp\0\0\0\0\0SecretXmp'), pngChunk('eXIf', tinyExif(1)), pngChunk('tIME', Buffer.from([7, 232, 3, 15, 10, 20, 30])), pngChunk('prVt', 'SecretVendor'), png.subarray(33), Buffer.from('SecretTrailer')]);
+    await openBytes(page, 'image/remove-metadata', { name: 'loaded.png', mimeType: 'image/png', buffer: loadedPng });
+    const cleanPng = await output(page, 'Remove Image Metadata');
+    expect(cleanPng.name).toBe('loaded-metadata.png');
+    expect(cleanPng.bytes.equals(png)).toBe(true);
+    await expect(resultNote(page)).toHaveText(/ · Picture data untouched$/);
+
+    const webp = await readFile(g2('quadrants.webp'));
+    expect(webp.toString('latin1', 12, 16)).toBe('VP8X');
+    const flagged = Buffer.from(webp); flagged[20] |= 0x0c; // the header now announces EXIF and XMP chunks
+    const loadedWebp = Buffer.concat([flagged, riffChunk('EXIF', tinyExif(1)), riffChunk('XMP ', '<x:xmpmeta>SecretXmp</x:xmpmeta>'), riffChunk('priv', 'SecretVendor')]);
+    loadedWebp.writeUInt32LE(loadedWebp.length - 8, 4);
+    await openBytes(page, 'image/remove-metadata', { name: 'loaded.webp', mimeType: 'image/webp', buffer: loadedWebp });
+    const cleanWebp = await output(page, 'Remove Image Metadata');
+    expect(cleanWebp.name).toBe('loaded-metadata.webp');
+    expect(cleanWebp.bytes.equals(webp)).toBe(true);
+    expect(await corners(page, cleanWebp.bytes)).toMatchObject({ width: 400, height: 300 });
+  });
+
+  test('a PNG or WebP with an EXIF rotation is re-encoded upright, and other formats are re-encoded too', async ({ page }) => {
+    const png = await readFile(g2('quadrants.png'));
+    const turned = Buffer.concat([png.subarray(0, 33), pngChunk('eXIf', tinyExif(6)), png.subarray(33)]);
+    await openBytes(page, 'image/remove-metadata', { name: 'turned.png', mimeType: 'image/png', buffer: turned });
+    const clean = await output(page, 'Remove Image Metadata');
+    expect(kind(clean.bytes)).toBe('png');
+    expectNoSecrets(clean.bytes);
+    expect(clean.bytes.includes('eXIf')).toBe(false);
+    // The clean copy shows the picture the way the browser showed the original.
+    expect(await pixelHash(page, clean.bytes)).toBe(await pixelHash(page, turned));
+    await expect(resultNote(page)).not.toContainText('untouched');
+    await open(page, 'image/remove-metadata', g2('quadrants.avif'));
+    expect(kind((await output(page, 'Remove Image Metadata')).bytes)).toBe('png');
   });
 });
 
@@ -410,6 +590,9 @@ test.describe('image-exif', () => {
     for (const line of ['Location: 17.385000, 78.486667 (this image reveals where it was taken)', 'Make: OhMyCam', 'Model: QA-1000', 'Orientation: Horizontal (normal)', 'Software: FixtureWriter 1.0', 'DateTimeOriginal: 2024-03-15 10:20:30', 'ISO: 200', 'GPSLatitude: 17, 23, 6', 'GPSLongitudeRef: E']) expect(lines).toContain(line);
     // No colour-profile byte dumps.
     expect(file.bytes.toString('utf8')).not.toMatch(/ProfileDescription|RedMatrixColumn|\{"0":/);
+    // A metadata report is the end of the road: no spreadsheet or document tools are offered for it.
+    await expect(page.locator('.output-file')).toHaveCount(1);
+    await expect(page.locator('.continue-with')).toHaveCount(0);
     await again(page, g2('rotated-exif.jpg'));
     expect((await output(page, 'View Image EXIF')).bytes.toString('utf8')).toContain('Orientation: Rotate 90 CW');
   });
@@ -555,8 +738,9 @@ test.describe('image-remove-background', () => {
 
   test('cuts the subject out with real transparency', async ({ page }) => {
     await open(page, 'image/remove-background', g2('subject.png'));
-    // The result is always PNG: no format or quality controls.
+    // A transparent result is always PNG: no format or quality controls.
     await expect(page.getByLabel('Output format')).toHaveCount(0);
+    await expect(page.getByLabel('File format')).toHaveCount(0);
     await expect(page.getByLabel(/^Quality/)).toHaveCount(0);
     expect(await options(page, 'Background')).toEqual(['transparent', 'white', 'black', 'green']);
     await expect(page.getByLabel('Background')).toHaveValue('transparent');
@@ -590,15 +774,38 @@ test.describe('image-remove-background', () => {
       await page.getByLabel('Background').selectOption(background);
       const file = await output(page, 'Remove Background', 180_000);
       expect(file.name).toBe('subject-foreground.png');
+      // On a solid background the PNG is opaque: colour type 2 (RGB), with no alpha channel and no transparency chunk.
+      expect(file.bytes[25]).toBe(2);
+      expect(file.bytes.includes('tRNS')).toBe(false);
       const image = await decode(page, file.bytes, points);
       expect(image.colours[0][0]).toBeGreaterThan(150); // the ball is still there
       for (const corner of image.colours.slice(1)) near(corner, colour, 6);
       await again(page, g2('subject.jpg'));
     }
+    // A solid background can also be saved as JPG, which is smaller. The choice is not offered for a transparent result.
+    await page.getByLabel('Background').selectOption('white');
+    expect(await options(page, 'File format')).toEqual(['png', 'jpg']);
+    await expect(page.getByLabel('File format')).toHaveValue('png');
+    const png = await output(page, 'Remove Background', 180_000);
+    await again(page, g2('subject.jpg'));
+    await page.getByLabel('File format').selectOption('jpg');
+    const jpg = await output(page, 'Remove Background', 180_000);
+    expect(jpg.name).toBe('subject-foreground.jpg');
+    expect(kind(jpg.bytes)).toBe('jpg');
+    expect(jpg.bytes.length).toBeLessThan(png.bytes.length);
+    const flat = await decode(page, jpg.bytes, points);
+    expect(flat).toMatchObject({ width: 512, height: 512 });
+    expect(flat.colours[0][0]).toBeGreaterThan(150);
+    for (const corner of flat.colours.slice(1)) near(corner, [255, 255, 255, 255], 6);
+    await again(page, g2('subject.jpg'));
     // Softening blurs the edge of the mask: a pixel just outside the ball becomes partly transparent.
     const edge: [number, number][] = [[256, 256], [8, 8], [256, 103]];
     await page.getByLabel('Background').selectOption('transparent');
-    const hard = await decode(page, (await output(page, 'Remove Background', 180_000)).bytes, edge);
+    await expect(page.getByLabel('File format')).toHaveCount(0);
+    const cut = await output(page, 'Remove Background', 180_000);
+    // The JPG choice made for the white background does not leak into a transparent result.
+    expect(cut.name).toBe('subject-nobg.png');
+    const hard = await decode(page, cut.bytes, edge);
     await again(page, g2('subject.jpg'));
     await page.getByLabel('Edge softening (px)').fill('4');
     const soft = await decode(page, (await output(page, 'Remove Background', 180_000)).bytes, edge);
@@ -797,7 +1004,7 @@ test.describe('pages', () => {
     for (const slug of ['image/compress', 'image/resize', 'image/convert', 'image/remove-metadata', 'image/batch']) expect(await html(slug), slug).toContain('JPG, PNG, WebP, AVIF, BMP or GIF in. JPG, PNG or WebP out.');
     expect(await html('image/crop')).toContain('JPG, PNG or WebP in. JPG, PNG or WebP out.');
     expect(await html('image/exif')).toContain('JPG, PNG, WebP or AVIF in. Text report out.');
-    expect(await html('image/remove-background')).toContain('JPG, PNG, WebP or AVIF in. PNG out.');
+    expect(await html('image/remove-background')).toContain('JPG, PNG, WebP or AVIF in. PNG out, or JPG on a solid background.');
     expect(await html('image/form-photo')).toContain('JPG, PNG, WebP, AVIF or BMP in. JPG out, as most forms require.');
     expect(await html('workspace/recipe')).toContain('JPG, PNG, WebP or AVIF in. JPG, PNG or WebP out.');
   });

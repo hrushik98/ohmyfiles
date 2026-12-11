@@ -1,6 +1,8 @@
 import exifr from 'exifr';
 import type { FileJob, OutputFile, WorkerRequest } from '../processing/types';
 import { EFFECT_TOOLS, processEffect } from './image-effects';
+import { canvasToPng } from './image-png';
+import { stripMetadataLossless } from './image-strip';
 self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
  const job = data.job; const started = performance.now(); const files: OutputFile[] = []; const failures: string[] = [];let processedInputBytes=0;
  try {
@@ -25,6 +27,12 @@ async function processImage(file: File, job: FileJob): Promise<OutputFile> {
  if (job.toolId === 'image-form-size') return formSize(file, job);
  if (job.toolId === 'image-exif') return exifReport(file);
  if (job.toolId === 'custom-recipe') return runRecipe(file, job);
+ const stem = file.name.replace(/\.[^.]+$/, '');
+ if (job.toolId === 'image-metadata' && job.options.format === 'original') {
+  // JPG, PNG and WebP are cleaned without re-encoding: the picture stays exactly as it was and the file never grows.
+  const clean = stripMetadataLossless(new Uint8Array(await file.arrayBuffer()));
+  if (clean) return { name: `${stem}-metadata.${clean.extension}`, blob: new Blob([clean.bytes], { type: clean.mime }), note: 'Picture data untouched' };
+ }
 
  const bitmap = await createImageBitmap(file); const o = job.options;
  try {
@@ -58,9 +66,13 @@ async function processImage(file: File, job: FileJob): Promise<OutputFile> {
 
   }
 
-  const blob = await canvas.convertToBlob({ type: mime, quality: Number(o.quality || 82) / 100 });
+  // Steps inside a recipe pass the picture on as a quick PNG. Every PNG that is handed to the user goes through the compact encoder.
+  const blob = format === 'png' && o.draft !== true ? await canvasToPng(canvas) : await canvas.convertToBlob({ type: mime, quality: Number(o.quality || 82) / 100 });
   if (blob.type !== mime) throw new Error('CODEC_UNAVAILABLE: This browser cannot encode ' + format + '. Choose PNG or JPG.');
-  return { name: file.name.replace(/\.[^.]+$/, '') + '-' + job.toolId.replace('image-', '') + '.' + format, blob };
+  const suffix = '-' + job.toolId.replace('image-', '');
+  // Compress Image never hands back a bigger file with the same pixels: an image that is already compact is returned as it was.
+  if (job.toolId === 'image-compress' && o.format === 'original' && width === bitmap.width && height === bitmap.height && blob.size >= file.size) return { name: stem + suffix + (/\.[^.]+$/.exec(file.name)?.[0].toLowerCase() ?? '.' + format), blob: file.slice(0, file.size, file.type), note: 'Already compact, original kept' };
+  return { name: stem + suffix + '.' + format, blob };
  } finally { bitmap.close(); }
 }
 
@@ -122,7 +134,7 @@ async function runRecipe(file: File, job: FileJob): Promise<OutputFile> {
       quality = Number(options.quality) || quality;
       if (step.toolId === 'image-convert') continue;
     }
-    const out = await processImage(current, { ...job, toolId: step.toolId, options: { ...options, format: 'png' } });
+    const out = await processImage(current, { ...job, toolId: step.toolId, options: { ...options, format: 'png', draft: true } });
     current = new File([out.blob], file.name, { type: 'image/png' });
   }
   if (format === 'original') format = sameFormat(file);

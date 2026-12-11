@@ -3,6 +3,7 @@
   "title": "Remove Metadata From Word Documents and Excel Files",
   "description": "DOCX and XLSX files carry author names, company, comments, tracked changes and file paths. See what yours reveals and export a clean copy with no upload.",
   "date": "2026-12-11",
+  "updated": "2026-12-11",
   "tag": "documents",
   "tools": ["doc-metadata", "doc-strip-metadata", "sheet-inspect"],
   "faqs": [
@@ -58,7 +59,7 @@ No macro is run and no link is opened.
 The report has three parts.
 `summary` gives the author, the last editor, the dates, the company, the program, and a list called `peopleNamed`.
 `properties` lists every core, app and custom property.
-`hidden` counts comments and tracked changes, and lists review authors, custom XML parts, a thumbnail, hidden sheets, local paths, external links, embedded files and macros.
+`hidden` counts comments and tracked changes, and lists review authors, custom XML parts, a thumbnail, hidden sheets, local paths, linked files, external links, embedded files and macros.
 
 ### What a test document gave away
 
@@ -121,11 +122,12 @@ The test workbook went from 5.7 KB to 4.8 KB.
 | Names and initials on comments and tracked changes | Replaced with "Author" and "A" |
 | Text of comments and tracked changes, and their dates | Kept |
 | Hidden sheets, hidden rows and columns | Kept |
-| Links to other files and web links | Kept |
+| Links to other files | Kept, but only the file name stays. The folder path is removed |
+| Web links | Kept |
 | Embedded files | Kept |
 | The document text, cells, formulas and styles | Kept, unchanged |
 
-The page states the same thing in one line under "Make it yours", ending with "The content itself is not changed. Links to other files are kept."
+The page states the same thing in one line under "Make it yours", ending with "Links to other files are kept, but their folder paths are removed: only the file name stays, so the link still works when that file sits next to this one."
 
 ### Check the clean copy
 
@@ -145,10 +147,13 @@ Before stripping, open the document in Word, accept or reject every change, and 
 Word's own Document Inspector, found under File, Info, Check for Issues, can remove them in one pass.
 
 **Links to other files.**
-This is the one that caught me out in testing.
+A link to another file is kept, but the folder it points into is not.
 The test workbook had its saved folder path, `C:\Users\asha.rao\Documents\Finance\`, and a link to another workbook at `file:///C:/Users/asha.rao/Budget.xlsx`.
-After stripping, the folder path was gone, but the link was still listed under `localPaths`, user name included.
-If Inspect Document Metadata shows anything under `localPaths` or `externalLinks` in the clean copy, break those links in Excel's link manager and run the file through again.
+After stripping, the saved folder path was gone and the link pointed at `Budget.xlsx` alone, with no drive, folder or user name.
+In the report on the clean copy `localPaths` was empty and `linkedFiles` listed `Budget.xlsx`.
+Excel looks for a file linked this way in the same folder as the workbook, and the values it last read from it are still stored in the cells.
+The name of the linked file is still there, and so are web links, listed under `externalLinks`.
+If either should not be seen, break those links in Excel's link manager and run the file through again.
 
 **Hidden sheets.**
 A hidden sheet is one right-click away from being shown.

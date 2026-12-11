@@ -222,7 +222,7 @@
       ],
       [
         "Will every image get smaller?",
-        "Some formats or already-compressed images can grow. The result size is shown before download."
+        "With \"Same as input\" the result is never bigger: an image that is already compact comes back unchanged, marked \"Already compact, original kept\". If you pick a different format, the new file can be larger, for example a photo saved as PNG."
       ]
     ]
   },
@@ -404,7 +404,7 @@
     "category": "image",
     "name": "Remove Image Metadata",
     "shortDescription": "Create a clean copy without embedded image details.",
-    "longDescription": "Re-encode your image in the browser to remove embedded EXIF metadata such as camera settings and location tags.",
+    "longDescription": "Remove embedded EXIF metadata such as camera settings and location tags. JPG, PNG and WebP files keep their picture data byte for byte, so quality does not change and the file does not grow.",
     "acceptedMimeTypes": [
       "image/jpeg",
       "image/png",
@@ -443,13 +443,17 @@
     "formats": "JPG, PNG, WebP, AVIF, BMP or GIF in. JPG, PNG or WebP out.",
     "instructions": [
       "Choose one or more images.",
-      "The clean copy is re-encoded without the original metadata.",
+      "The metadata is taken out. With \"Same as input\" the picture itself is not re-encoded.",
       "Download the new files. Your originals are untouched."
     ],
     "faqs": [
       [
         "Does this edit my original image?",
         "No. The cleaned image is a new download, and your original stays unchanged."
+      ],
+      [
+        "Does removing metadata reduce the quality?",
+        "Not with \"Same as input\". For JPG, PNG and WebP only the metadata blocks are removed and the picture data is copied as it is. The colour profile stays so colours look the same, and a photo stored sideways keeps its rotation tag and nothing else. Other formats, or choosing a different output format, re-encode the picture."
       ]
     ]
   },
@@ -1462,7 +1466,7 @@
     "category": "image",
     "name": "Remove Background",
     "shortDescription": "Automatically remove image backgrounds.",
-    "longDescription": "Remove the background of an image with a locally executed ONNX model. Review the result: fine hair, semi-transparent edges, low contrast, multiple subjects and small objects are all hard cases. Choose a transparent or solid background and optional edge softening. The cutout is an estimate, never a perfect mask.",
+    "longDescription": "Remove the background of an image with a locally executed ONNX model. Review the result: fine hair, semi-transparent edges, low contrast, multiple subjects and small objects are all hard cases. Choose a transparent or solid background and optional edge softening. A solid background gives an opaque picture, as PNG or JPG. The cutout is an estimate, never a perfect mask.",
     "acceptedMimeTypes": [
       "image/jpeg",
       "image/png",
@@ -1478,10 +1482,12 @@
     ],
     "supportsMultipleFiles": false,
     "outputMimeTypes": [
-      "image/png"
+      "image/png",
+      "image/jpeg"
     ],
     "outputExtensions": [
-      ".png"
+      ".png",
+      ".jpg"
     ],
     "engine": "imgly",
     "workerRequired": true,
@@ -1492,10 +1498,10 @@
       "ai-upscale",
       "ai-object-remove"
     ],
-    "formats": "JPG, PNG, WebP or AVIF in. PNG out.",
+    "formats": "JPG, PNG, WebP or AVIF in. PNG out, or JPG on a solid background.",
     "instructions": [
       "Select an image file.",
-      "Choose a transparent or solid background and edge softening.",
+      "Choose a transparent or solid background and edge softening. On a solid background you can save as JPG.",
       "Remove and save the foreground to your device."
     ],
     "faqs": [
@@ -3696,7 +3702,7 @@
     "category": "document",
     "name": "Strip Document Metadata",
     "shortDescription": "Export a clean copy without hidden properties.",
-    "longDescription": "Remove docProps, custom XML and macro parts (vbaProject.bin) from DOCX/XLSX and export a clean copy. Author names on comments and tracked changes are replaced with \"Author\". Content is preserved; hidden properties are dropped.",
+    "longDescription": "Remove docProps, custom XML and macro parts (vbaProject.bin) from DOCX/XLSX and export a clean copy. Author names on comments and tracked changes are replaced with \"Author\". Links to other files keep only the file name, not the folder path. Content is preserved; hidden properties are dropped.",
     "acceptedMimeTypes": [
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -3728,6 +3734,10 @@
       [
         "Are macros removed?",
         "Yes. vbaProject.bin is dropped and never executed."
+      ],
+      [
+        "What happens to links to other files?",
+        "They are kept, without their folder path. A link such as file:///C:/Users/name/Budget.xlsx becomes Budget.xlsx, so the user name and folders are gone and the link still works when that file sits in the same folder. Web links are not changed."
       ]
     ]
   },

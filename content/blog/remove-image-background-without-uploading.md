@@ -3,14 +3,15 @@
   "title": "Remove Background From an Image Free, Without Uploading",
   "description": "Cut the background out of a photo in your browser, offline after one model download. What worked and what failed when I tested it on seven real photos.",
   "date": "2026-12-11",
+  "updated": "2026-12-11",
   "tag": "images",
   "tools": ["image-remove-background", "image-convert", "image-compress"],
   "faqs": [
     ["Is the photo uploaded to remove the background?", "No. A model runs inside your browser on your own device. The only download is the model itself, about 95 MB, the first time you use the tool."],
     ["Does it work offline?", "Yes, after the first use. I switched the browser to offline mode after one run and removed a background again without a connection."],
     ["Why is part of my subject see-through?", "The model was unsure whether that area was subject or background, so it made it partly transparent. It happened in my tests where a dark body met a dark background and where the subject ran out of focus. A background with more contrast gives a cleaner cut."],
-    ["Can I get a white background instead of a transparent one?", "Yes. Set Background to White, Black or Studio green before you press Remove Background. Transparent is the default."],
-    ["Why is the result so much larger than my photo?", "The result is always a PNG, which is lossless. A 90.2 KB JPG became a 355.0 KB PNG in my test. Converting the cutout to WebP brought it to 49.3 KB and kept the transparency."],
+    ["Can I get a white background instead of a transparent one?", "Yes. Set Background to White, Black or Studio green before you press Remove Background. Transparent is the default. On a solid background the picture has no transparency left, and you can save it as JPG under File format."],
+    ["Why is the result so much larger than my photo?", "A transparent result is always a PNG, which is lossless. A 90.2 KB JPG became a 325.9 KB PNG in my test. Converting the cutout to WebP brought it to 49.3 KB and kept the transparency."],
     ["Can I fix the edges by hand?", "Not in this tool. You can soften the edge by up to 4 pixels, but there is no brush to add or remove areas. For a cutout that must be perfect, finish it in an image editor."]
   ],
   "related": ["jpg-vs-png-vs-webp"]
@@ -32,15 +33,17 @@ Both are shown below, so you know what to expect before you spend the download.
 3. Under "Make it yours", set "Background".
    The choices are "Transparent", "White", "Black" and "Studio green".
    Transparent is selected at first.
+   With a solid colour a "File format" setting appears: "PNG (lossless)" or "JPG (smaller file)".
 4. Leave "Edge softening (px)" at 0 for a crisp edge, or raise it, up to 4, to blur the edge slightly.
 5. Press "Remove Background".
 6. The first time, the model is downloaded before the work starts.
    Later runs go straight to work.
 7. When "All done. All yours." appears, press "Download".
 
-The result is always a PNG.
-With a transparent background the file name ends in "-nobg".
-With a solid colour it ends in "-foreground".
+A transparent result is always a PNG, and its file name ends in "-nobg".
+With a solid colour the name ends in "-foreground", and the file is a PNG or a JPG, whichever you chose.
+It has no transparency left in it.
+On white, the 512 x 512 zebra test photo came out as a 277.0 KB PNG or a 68.3 KB JPG.
 
 Your original picture is not changed, and the page itself reminds you to keep it: "The cutout is an estimate.
 Check hair, glass and shadows, and keep your original."
@@ -139,17 +142,18 @@ If the background is transparent and you see faint ghosting, a solid "White" bac
 The first run took 4.5 seconds, which included fetching the model on a fast connection.
 On a slow connection the download will dominate.
 After that each 512 x 512 photo took 2.2 to 2.4 seconds.
-A 4000 x 4000 version of the zebra photo took 2.7 seconds.
+A 4000 x 4000 version of the zebra photo took about 60% longer than the small one when I measured both again.
 
-Size barely changed the time because the model always studies a copy of the picture at one fixed size, 1024 x 1024, and then applies the mask to the full-size image.
+Size changes the time less than you might expect, because the model always studies a copy of the picture at one fixed size, 1024 x 1024, and then applies the mask to the full-size image.
+The extra time on a large photo goes into writing the larger PNG.
 The side effect is that on a very large photo the edge is less precise, pixel for pixel, than on a small one.
 
 The output is large, because PNG is lossless.
 
 | Input | Cutout PNG | Cutout converted to WebP |
 | --- | --- | --- |
-| 512 x 512 JPG, 90.2 KB | 355.0 KB | 49.3 KB |
-| 4000 x 4000 JPG, 911.1 KB | 8.2 MB | 557.6 KB |
+| 512 x 512 JPG, 90.2 KB | 325.9 KB | 49.3 KB |
+| 4000 x 4000 JPG, 911.1 KB | 6.5 MB | 557.6 KB |
 
 The WebP column is the same cutout run through the [Image Converter](/image/convert) at its default quality of 82%.
 The transparency was kept in both.
@@ -158,7 +162,7 @@ Keep the PNG if you will edit it further, or if the place you are sending it doe
 There is more on that choice in [JPG vs PNG vs WebP](/blog/jpg-vs-png-vs-webp).
 
 If the cutout is bigger than you need, [Compress Image](/image/compress) also limits the width.
-With its settings as I found them (WebP, 82%, maximum width 1920) it turned the 8.2 MB cutout into a 218.6 KB WebP at 1920 x 1920, still transparent.
+With "Output format" set to WebP, quality at 82% and maximum width at 1920, it turned the 6.5 MB cutout into a 221.1 KB WebP at 1920 x 1920, still transparent.
 
 Do not convert a transparent cutout to JPG.
 JPG has no transparency, so the clear area becomes white.

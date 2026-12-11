@@ -2,11 +2,15 @@
 // The model file is assembled at build time by scripts/prepare-engines.mjs and served from this origin.
 // onnxruntime-web is used directly, not through @imgly/background-removal: that wrapper loads its runtime
 // from blob: URLs, which the site's Content-Security-Policy (script-src 'self') rightly refuses.
+import { canvasToPng } from './image-png';
+
 const ENGINE_PATH = '/engines/imgly/';
 const MODEL_URL = ENGINE_PATH + 'isnet-fp16.onnx';
 /** The model takes a fixed 1024x1024 input and returns a 1024x1024 foreground mask. */
 const MODEL_SIZE = 1024;
 const BACKGROUNDS: Record<string, string> = { white: '#ffffff', black: '#000000', green: '#00b140' };
+/** JPG has no transparency, so it is only written when the subject sits on a solid background. */
+const JPG_QUALITY = 0.92;
 
 /** The part of the onnxruntime-web API used here. The package's own types do not resolve through its "exports" map. */
 interface OrtSession { inputNames: readonly string[]; outputNames: readonly string[]; run(feeds: Record<string, unknown>): Promise<Record<string, { data: unknown }>>; release(): Promise<void>; }
@@ -31,8 +35,9 @@ self.onmessage = async (e: MessageEvent) => {
       say(null, 'Cutting out the subject');
       const background = String(options.background ?? 'transparent');
       const feather = Math.min(4, Math.max(0, Number(options.feather ?? 0) || 0));
-      const outBlob = await cutOut(bitmap, mask, BACKGROUNDS[background], feather);
-      const suffix = background in BACKGROUNDS ? '-foreground.png' : '-nobg.png';
+      const jpg = background in BACKGROUNDS && options.saveAs === 'jpg';
+      const outBlob = await cutOut(bitmap, mask, BACKGROUNDS[background], feather, jpg);
+      const suffix = background in BACKGROUNDS ? (jpg ? '-foreground.jpg' : '-foreground.png') : '-nobg.png';
       self.postMessage({
         type: 'result',
         jobId,
@@ -114,8 +119,8 @@ async function predictMask(bitmap: ImageBitmap, model: Uint8Array): Promise<Floa
   } finally { await session.release().catch(() => undefined); }
 }
 
-/** Applies the mask to the full-size image. With a background colour the subject is flattened onto it. */
-async function cutOut(bitmap: ImageBitmap, mask: Float32Array, background: string | undefined, feather: number): Promise<Blob> {
+/** Applies the mask to the full-size image. With a background colour the subject is flattened onto it and the result is fully opaque. */
+async function cutOut(bitmap: ImageBitmap, mask: Float32Array, background: string | undefined, feather: number, jpg: boolean): Promise<Blob> {
   const { width, height } = bitmap;
   const small = new OffscreenCanvas(MODEL_SIZE, MODEL_SIZE);
   const smallCtx = small.getContext('2d');
@@ -138,5 +143,6 @@ async function cutOut(bitmap: ImageBitmap, mask: Float32Array, background: strin
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, width, height);
   }
-  return canvas.convertToBlob({ type: 'image/png' });
+  // On a solid background every pixel is opaque, and the PNG encoder then stores no alpha channel at all.
+  return jpg ? canvas.convertToBlob({ type: 'image/jpeg', quality: JPG_QUALITY }) : canvasToPng(canvas);
 }
