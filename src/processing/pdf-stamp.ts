@@ -31,7 +31,7 @@ function frame(page: PDFPage) {
 function measure(font: PDFFont, text: string, size: number, what: string) {
   try { return font.widthOfTextAtSize(text, size); } catch {
     const bad = [...text].find(ch => { try { font.encodeText(ch); return false; } catch { return true; } });
-    return fail('PROCESSING_FAILED', `The ${what} can only use Latin letters, digits and common punctuation${bad ? `, and "${bad}" is not one of them` : ''}.`);
+    return fail('INVALID_OPTIONS', `The ${what} can only use Latin letters, digits and common punctuation${bad ? `, and "${bad}" is not one of them` : ''}.`);
   }
 }
 
@@ -46,8 +46,8 @@ async function open(input: Uint8Array) {
 export async function addPageNumbers(input: Uint8Array, options: Options): Promise<Uint8Array> {
   const { doc, font } = await open(input);
   const format = String(options.format ?? '').trim();
-  if (!format) fail('PROCESSING_FAILED', 'Enter a page number format, for example Page {n} of {total}.');
-  if (!format.includes('{n}')) fail('PROCESSING_FAILED', 'The format needs {n} where the page number goes, for example Page {n} of {total}.');
+  if (!format) fail('INVALID_OPTIONS', 'Enter a page number format, for example Page {n} of {total}.');
+  if (!format.includes('{n}')) fail('INVALID_OPTIONS', 'The format needs {n} where the page number goes, for example Page {n} of {total}.');
   const size = Math.min(72, Math.max(6, Number(options.size) || 12));
   const [vertical, horizontal] = String(options.position || 'bottom-center').split('-');
   const pages = doc.getPages();
@@ -67,7 +67,7 @@ export async function addPageNumbers(input: Uint8Array, options: Options): Promi
 export async function addWatermark(input: Uint8Array, options: Options): Promise<Uint8Array> {
   const { doc, font } = await open(input);
   const text = String(options.watermarkText ?? '').trim();
-  if (!text) fail('PROCESSING_FAILED', 'Enter the watermark text.');
+  if (!text) fail('INVALID_OPTIONS', 'Enter the watermark text.');
   const opacity = Math.min(100, Math.max(1, Number(options.opacity) || 30)) / 100;
   const angle = Number(options.angle) || 0;
   const radians = angle * Math.PI / 180;

@@ -1,5 +1,7 @@
 import { PDFDict, PDFDocument, PDFName, PDFRawStream, PDFStream, decodePDFRawStream } from 'pdf-lib';
 import type { Qpdf, QpdfResult } from './qpdf';
+import { shrinkPhotos } from './pdf-photos';
+import { clearExtras, describeExtras, findExtras, type PdfExtras } from './pdf-extras';
 
 /** One output of a qpdf tool, plus a short note on what was done that the result screen shows. */
 export interface QpdfToolOutput { name: string; bytes: Uint8Array; mimeType: string; note?: string }
@@ -20,8 +22,8 @@ function lockState(qpdf: Qpdf, input: Uint8Array, password = ''): Lock {
 }
 
 /** Runs qpdf on input.pdf (appended with output.pdf unless `files` says otherwise), turning its errors into sentences a person can act on. */
-function write(qpdf: Qpdf, input: Uint8Array, args: string[], files = [IN, OUT]): { bytes: Uint8Array; result: QpdfResult } {
-  const result = qpdf.run([...args, ...files], { [IN]: input }, [OUT]);
+function write(qpdf: Qpdf, input: Uint8Array, args: string[], files = [IN, OUT], extra: Record<string, Uint8Array> = {}): { bytes: Uint8Array; result: QpdfResult } {
+  const result = qpdf.run([...args, ...files], { ...extra, [IN]: input }, [OUT]);
   const bytes = result.files[OUT];
   if ((result.code === 0 || result.code === 3) && bytes?.length) return { bytes, result };
   if (/invalid password/.test(result.stderr)) fail('PASSWORD_REQUIRED', 'This PDF is password protected. Unlock it first with Unlock PDF.');
@@ -34,8 +36,8 @@ const pdf = (name: string, bytes: Uint8Array, note?: string): QpdfToolOutput => 
 
 export function protect(qpdf: Qpdf, input: Uint8Array, base: string, options: Options): QpdfToolOutput {
   const password = String(options.password ?? '');
-  if (!password) fail('PROCESSING_FAILED', 'Enter a password to protect the PDF with.');
-  if (String(options.confirmPassword ?? '') !== password) fail('PROCESSING_FAILED', 'The two passwords do not match. Type the same password in both fields.');
+  if (!password) fail('INVALID_OPTIONS', 'Enter a password to protect the PDF with.');
+  if (String(options.confirmPassword ?? '') !== password) fail('INVALID_OPTIONS', 'The two passwords do not match. Type the same password in both fields.');
   if (lockState(qpdf, input) === 'locked') fail('PASSWORD_REQUIRED', 'This PDF already has a password. Unlock it first, then protect it with a new one.');
   // AES-256. The open password also serves as the owner password, so whoever can open the file keeps every permission.
   return pdf(`${base}-protected.pdf`, write(qpdf, input, ['--encrypt', password, password, '256', '--']).bytes, 'AES-256 encryption');
@@ -44,7 +46,7 @@ export function protect(qpdf: Qpdf, input: Uint8Array, base: string, options: Op
 export function unlock(qpdf: Qpdf, input: Uint8Array, base: string, options: Options): QpdfToolOutput {
   const password = String(options.password ?? '');
   const state = lockState(qpdf, input, password);
-  if (state === 'none') fail('PROCESSING_FAILED', 'This PDF is not password protected, so there is nothing to unlock.');
+  if (state === 'none') fail('NOTHING_FOUND', 'This PDF is not password protected, so there is nothing to unlock.');
   if (state === 'locked' && password) fail('INCORRECT_PASSWORD', 'That password did not open this PDF. Check for typing mistakes, capital letters and spaces, then try again.');
   if (state === 'locked') fail('PASSWORD_REQUIRED', 'This PDF needs its password to open. Enter the password and try again.');
   const args = password ? ['--password=' + password, '--decrypt'] : ['--decrypt'];
@@ -55,10 +57,10 @@ export function unlock(qpdf: Qpdf, input: Uint8Array, base: string, options: Opt
 export function aadhaarPasswords(name: string, year: string): string[] {
   const yyyy = year.trim();
   const current = new Date().getFullYear();
-  if (!/^\d{4}$/.test(yyyy) || Number(yyyy) < 1900 || Number(yyyy) > current) fail('PROCESSING_FAILED', `Enter the year of birth as 4 digits between 1900 and ${current}, for example 1994.`);
+  if (!/^\d{4}$/.test(yyyy) || Number(yyyy) < 1900 || Number(yyyy) > current) fail('INVALID_OPTIONS', `Enter the year of birth as 4 digits between 1900 and ${current}, for example 1994.`);
   const upper = name.trim().toUpperCase();
   const letters = upper.replace(/[^A-Z]/g, '');
-  if (!letters) fail('PROCESSING_FAILED', 'Enter your name in English letters, as it is printed on your Aadhaar.');
+  if (!letters) fail('INVALID_OPTIONS', 'Enter your name in English letters, as it is printed on your Aadhaar.');
   // Exactly the first four letters, then the same with spaces dropped but punctuation kept ("K. RAMESH" gives K.RA), then the first four characters as typed, then the last name.
   const candidates = [letters.slice(0, 4), upper.replace(/\s+/g, '').slice(0, 4), upper.replace(/\s+/g, ' ').slice(0, 4), upper.split(/\s+/).pop()!.replace(/[^A-Z]/g, '').slice(0, 4)];
   return [...new Set(candidates.filter(Boolean).map(prefix => prefix + yyyy))];
@@ -66,7 +68,7 @@ export function aadhaarPasswords(name: string, year: string): string[] {
 
 export function unlockAadhaar(qpdf: Qpdf, input: Uint8Array, base: string, options: Options): QpdfToolOutput {
   const candidates = aadhaarPasswords(String(options.aadhaarName ?? ''), String(options.birthYear ?? ''));
-  if (lockState(qpdf, input) === 'none') fail('PROCESSING_FAILED', 'This PDF is not password protected, so there is nothing to unlock. It already opens anywhere.');
+  if (lockState(qpdf, input) === 'none') fail('NOTHING_FOUND', 'This PDF is not password protected, so there is nothing to unlock. It already opens anywhere.');
   const password = candidates.find(candidate => lockState(qpdf, input, candidate) === 'opens');
   if (!password) fail('INCORRECT_PASSWORD', 'This name and year of birth did not open the PDF. Check that the name matches your Aadhaar exactly, including spelling, and that the year is right.');
   return pdf(`${base}-unlocked.pdf`, write(qpdf, input, ['--password=' + password, '--decrypt']).bytes, 'Password removed');
@@ -79,13 +81,24 @@ export const COMPRESSION_ARGS: Record<string, string[]> = {
   strong: ['--object-streams=generate', '--compress-streams=y', '--recompress-flate', '--compression-level=9', '--remove-unreferenced-resources=yes', '--optimize-images'],
 };
 
-export function compress(qpdf: Qpdf, input: Uint8Array, base: string, options: Options): QpdfToolOutput {
-  const args = COMPRESSION_ARGS[String(options.level || 'balanced')] ?? COMPRESSION_ARGS.balanced;
-  if (lockState(qpdf, input) === 'locked') fail('PASSWORD_REQUIRED', 'This PDF is password protected. Unlock it first with Unlock PDF.');
-  const { bytes } = write(qpdf, input, args);
+export async function compress(qpdf: Qpdf, input: Uint8Array, base: string, options: Options): Promise<QpdfToolOutput> {
+  const level = String(options.level || 'balanced');
+  const args = COMPRESSION_ARGS[level] ?? COMPRESSION_ARGS.balanced;
+  const state = lockState(qpdf, input);
+  if (state === 'locked') fail('PASSWORD_REQUIRED', 'This PDF is password protected. Unlock it first with Unlock PDF.');
+  let { bytes } = write(qpdf, input, args);
+  let note: string | undefined;
+  // qpdf leaves JPEG photos as they are. Strong also scales and re-encodes them (not for encrypted files, which pdf-lib cannot rewrite).
+  if (level === 'strong' && state === 'none') {
+    const photos = await shrinkPhotos(bytes).catch(() => ({ bytes, count: 0 }));
+    if (photos.count) {
+      bytes = write(qpdf, photos.bytes, COMPRESSION_ARGS.light).bytes;
+      note = `${photos.count} ${photos.count === 1 ? 'photo' : 'photos'} recompressed`;
+    }
+  }
   // Never hand back a bigger file: an already compact PDF comes back unchanged.
   if (bytes.length >= input.length) return pdf(`${base}-compressed.pdf`, input, 'Already compact, original kept');
-  return pdf(`${base}-compressed.pdf`, bytes);
+  return pdf(`${base}-compressed.pdf`, bytes, note);
 }
 
 export async function repair(qpdf: Qpdf, input: Uint8Array, base: string): Promise<QpdfToolOutput> {
@@ -107,10 +120,10 @@ const clean = (qpdf: Qpdf, bytes: Uint8Array) => qpdf.run(['--check', IN], { [IN
 export function organize(qpdf: Qpdf, input: Uint8Array, base: string, options: Options): QpdfToolOutput {
   let pages: { index: number; rotate: number }[];
   try { pages = JSON.parse(String(options.pages || '[]')); } catch { pages = []; }
-  if (!Array.isArray(pages) || !pages.length) fail('PROCESSING_FAILED', 'Keep at least one page. Wait for the page previews, then arrange the pages.');
+  if (!Array.isArray(pages) || !pages.length) fail('INVALID_OPTIONS', 'Keep at least one page. Wait for the page previews, then arrange the pages.');
   if (lockState(qpdf, input) === 'locked') fail('PASSWORD_REQUIRED', 'This PDF is password protected. Unlock it first with Unlock PDF.');
   const count = Number(qpdf.run(['--show-npages', IN], { [IN]: input }).stdout.trim());
-  if (pages.some(page => !Number.isInteger(page.index) || page.index < 0 || page.index >= count)) fail('PROCESSING_FAILED', 'The page arrangement does not match this PDF. Select the file again.');
+  if (pages.some(page => !Number.isInteger(page.index) || page.index < 0 || page.index >= count)) fail('INVALID_OPTIONS', 'The page arrangement does not match this PDF. Select the file again.');
   const rotations = new Map<number, number[]>();
   pages.forEach((page, position) => {
     const angle = ((Math.round(Number(page.rotate) / 90) * 90) % 360 + 360) % 360;
@@ -124,13 +137,11 @@ export function organize(qpdf: Qpdf, input: Uint8Array, base: string, options: O
 export async function metadata(qpdf: Qpdf, input: Uint8Array, base: string, options: Options): Promise<QpdfToolOutput> {
   const state = lockState(qpdf, input);
   if (state === 'locked') fail('PASSWORD_REQUIRED', 'This PDF is password protected. Unlock it first with Unlock PDF.');
-  if (options.action === 'remove') {
-    const { bytes } = write(qpdf, input, ['--remove-info', '--remove-metadata']);
-    return pdf(`${base}-no-metadata.pdf`, bytes, 'Document information and XMP metadata removed');
-  }
   // Read a decrypted copy, so a PDF with only editing restrictions still shows its real values.
   const plain = state === 'none' ? input : write(qpdf, input, ['--decrypt']).bytes;
   const doc = await PDFDocument.load(plain, { updateMetadata: false });
+  const extras = findExtras(doc);
+  if (options.action === 'remove') return removeMetadata(qpdf, input, base, state, doc, extras, options.removeComments === true);
   const infoRef = doc.context.trailerInfo.Info;
   const info = infoRef ? doc.context.lookupMaybe(infoRef, PDFDict) : undefined;
   const date = (value?: Date) => value && !Number.isNaN(value.getTime()) ? value.toISOString().replace('T', ' ').replace(/\.\d+Z$/, ' UTC') : '';
@@ -146,8 +157,34 @@ export async function metadata(qpdf: Qpdf, input: Uint8Array, base: string, opti
     ...custom, ['Pages', String(doc.getPageCount())], ['First page size', firstPage ? `${round(firstPage.width)} x ${round(firstPage.height)} pt (${mm(firstPage.width)} x ${mm(firstPage.height)} mm)` : ''],
     ['PDF version', version], ['Encryption', encryption], ['XMP metadata', xmp ? `Present (${xmp.length} characters, shown below)` : 'None'],
   ];
-  const text = `PDF metadata for ${base}.pdf\n\n` + rows.map(([key, value]) => `${key}: ${value || '(not set)'}`).join('\n') + (xmp ? `\n\nXMP metadata\n\n${xmp.trim()}\n` : '\n');
+  const { rows: extraRows, details } = describeExtras(extras);
+  rows.push(...extraRows);
+  const text = `PDF metadata for ${base}.pdf\n\n` + rows.map(([key, value]) => `${key}: ${value || '(not set)'}`).join('\n') + details + (xmp ? `\n\nXMP metadata\n\n${xmp.trim()}\n` : '\n');
   return { name: `${base}-metadata.txt`, bytes: new TextEncoder().encode(text), mimeType: 'text/plain;charset=utf-8' };
+}
+/**
+ * qpdf drops the document information (except the modification date) and the document XMP. When there are comments,
+ * attachments or other XMP blocks, pdf-lib clears those first; an encrypted original then gets its encryption copied back.
+ */
+async function removeMetadata(qpdf: Qpdf, input: Uint8Array, base: string, state: Lock, doc: PDFDocument, extras: PdfExtras, deleteComments: boolean): Promise<QpdfToolOutput> {
+  const removed = ['document information', 'all XMP metadata'];
+  const kept: string[] = [];
+  const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  let source = input;
+  if (extras.comments.length || extras.attachments.length || extras.xmp.length) {
+    clearExtras(doc, deleteComments);
+    source = await doc.save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false });
+    if (deleteComments) {
+      if (extras.comments.length) removed.push(count(extras.comments.length, 'comment'));
+      if (extras.attachments.length) removed.push(count(extras.attachments.length, 'attached file'));
+    } else {
+      if (extras.comments.length) { removed.push('comment authors and dates'); kept.push(count(extras.comments.length, 'comment')); }
+      if (extras.attachments.length) kept.push(count(extras.attachments.length, 'attached file'));
+    }
+  }
+  const encrypted = source !== input && state !== 'none';
+  const { bytes } = write(qpdf, source, ['--remove-info', '--remove-metadata', ...(encrypted ? ['--copy-encryption=original.pdf', '--encryption-file-password='] : [])], [IN, OUT], encrypted ? { 'original.pdf': input } : {});
+  return pdf(`${base}-no-metadata.pdf`, bytes, `Removed ${removed.join(', ')}` + (kept.length ? ` · Kept ${kept.join(' and ')}` : ''));
 }
 const round = (n: number) => Math.round(n * 100) / 100;
 const mm = (pt: number) => Math.round(pt / 72 * 25.4);

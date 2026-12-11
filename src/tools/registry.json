@@ -872,7 +872,7 @@
     "category": "pdf",
     "name": "Compress PDF",
     "shortDescription": "Reduce PDF file size by compressing structure and data.",
-    "longDescription": "Optimize PDF structure and compress streams locally. This may not reduce the size of documents that are already heavily compressed or mostly made of images.",
+    "longDescription": "Optimize PDF structure and compress streams locally. Light and Balanced are lossless; Strong also scales down and recompresses photos and scans.",
     "acceptedMimeTypes": [
       "application/pdf"
     ],

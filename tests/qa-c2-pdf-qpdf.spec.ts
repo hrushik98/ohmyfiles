@@ -3,7 +3,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { PDFDict, PDFDocument, PDFName, PDFNumber } from 'pdf-lib';
+import { PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream } from 'pdf-lib';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { qpdf } from './qpdf-node.mjs';
 
@@ -35,9 +35,11 @@ async function run(page: Page, button: string) {
   await page.getByRole('button', { name: button, exact: true }).click();
   await expect(page.getByRole('heading', { name: 'All done. All yours.' })).toBeVisible({ timeout: 90_000 });
 }
-async function failsWith(page: Page, button: string, message: string) {
+/** Runs and expects an error. The heading above the message names the kind of problem: only real file problems blame the file. */
+async function failsWith(page: Page, button: string, message: string, heading = 'We couldn’t process this file.') {
   await page.getByRole('button', { name: button, exact: true }).click();
   await expect(page.getByRole('alert')).toContainText(message, { timeout: 60_000 });
+  await expect(page.getByRole('alert').locator('strong')).toHaveText(heading);
   await expect(page.getByRole('alert')).not.toContainText(/[A-Z_]{6,}:/);
   await expect(page.getByRole('button', { name: button, exact: true })).toBeEnabled();
 }
@@ -81,11 +83,11 @@ async function layout(bytes: Uint8Array, password?: string) {
 test('Protect PDF encrypts with AES-256 and the exact password, and refuses bad input clearly', async ({ page }) => {
   const problems = watchConsole(page);
   await open(page, 'protect', { name: 'résumé 私密.pdf', mimeType: 'application/pdf', buffer: await readFile(fixture('two.pdf')) });
-  await failsWith(page, 'Protect PDF', 'Enter a password to protect the PDF with.');
+  await failsWith(page, 'Protect PDF', 'Enter a password to protect the PDF with.', 'Check the settings.');
   await page.getByLabel('Password', { exact: true }).fill('pässwörd 私');
   await page.getByLabel('Confirm password').fill('pässwörd');
   await expect(page.getByText('The passwords do not match yet.')).toBeVisible();
-  await failsWith(page, 'Protect PDF', 'The two passwords do not match.');
+  await failsWith(page, 'Protect PDF', 'The two passwords do not match.', 'Check the settings.');
   await page.getByLabel('Confirm password').fill('pässwörd 私');
   await run(page, 'Protect PDF');
   await expect(engineNote(page)).toContainText('AES-256 encryption');
@@ -102,7 +104,7 @@ test('Protect PDF encrypts with AES-256 and the exact password, and refuses bad 
   await open(page, 'protect', 'protected.pdf');
   await page.getByLabel('Password', { exact: true }).fill('x');
   await page.getByLabel('Confirm password').fill('x');
-  await failsWith(page, 'Protect PDF', 'This PDF already has a password. Unlock it first');
+  await failsWith(page, 'Protect PDF', 'This PDF already has a password. Unlock it first', 'This file is locked.');
   expect(problems).toEqual([]);
 });
 
@@ -120,11 +122,11 @@ test('Unlock PDF removes AES and RC4 passwords and owner-only restrictions, and 
     expect((await layout(bytes)).length).toBe(3);
   }
   await open(page, 'unlock', 'protected.pdf');
-  await failsWith(page, 'Unlock PDF', 'This PDF needs its password to open.');
+  await failsWith(page, 'Unlock PDF', 'This PDF needs its password to open.', 'This file is locked.');
   await page.getByLabel('Password', { exact: true }).fill('Open Sesame');
-  await failsWith(page, 'Unlock PDF', 'That password did not open this PDF.');
+  await failsWith(page, 'Unlock PDF', 'That password did not open this PDF.', 'That password did not work.');
   await open(page, 'unlock', 'two.pdf');
-  await failsWith(page, 'Unlock PDF', 'This PDF is not password protected, so there is nothing to unlock.');
+  await failsWith(page, 'Unlock PDF', 'This PDF is not password protected, so there is nothing to unlock.', 'There is nothing to do in this file.');
   expect(problems).toEqual([]);
 });
 
@@ -147,7 +149,7 @@ test('Unlock Aadhaar PDF builds the password from name and year, including names
   await page.getByLabel('Select files', { exact: true }).setInputFiles(initials);
   await page.getByLabel('Name as printed on your Aadhaar').fill('K. Ramesh');
   await page.getByLabel('Year of birth').fill('1890');
-  await failsWith(page, 'Unlock Aadhaar PDF', 'Enter the year of birth as 4 digits between 1900');
+  await failsWith(page, 'Unlock Aadhaar PDF', 'Enter the year of birth as 4 digits between 1900', 'Check the settings.');
   await page.getByLabel('Year of birth').fill('1985');
   await run(page, 'Unlock Aadhaar PDF');
   expect(await requiresPassword((await download(page)).bytes)).toBe(2);
@@ -155,7 +157,7 @@ test('Unlock Aadhaar PDF builds the password from name and year, including names
   await open(page, 'unlock-aadhaar', 'two.pdf');
   await page.getByLabel('Name as printed on your Aadhaar').fill('Suresh Kumar');
   await page.getByLabel('Year of birth').fill('1990');
-  await failsWith(page, 'Unlock Aadhaar PDF', 'This PDF is not password protected');
+  await failsWith(page, 'Unlock Aadhaar PDF', 'This PDF is not password protected', 'There is nothing to do in this file.');
   expect(problems).toEqual([]);
 });
 
@@ -202,8 +204,26 @@ test('Compress PDF levels shrink losslessly, Strong recompresses images, and a b
   expect(large.length).toBeLessThanOrEqual((await readFile(fixture('large.pdf'))).length);
   expect((await qpdf(['--show-npages', 'x.pdf'], { 'x.pdf': large })).stdout.trim()).toBe('20');
 
+  // Camera photos already stored as JPEG: lossless levels keep the original, Strong scales them to 2400 pixels and re-encodes them.
+  const report = await readFile(fixture('photo-report.pdf'));
+  await open(page, 'compress', 'photo-report.pdf');
+  await run(page, 'Compress PDF');
+  await expect(engineNote(page)).toContainText('Already compact, original kept');
+  await open(page, 'compress', 'photo-report.pdf');
+  await page.getByLabel('Compression level').selectOption('strong');
+  await expect(page.getByText('scales large ones down to 2400 pixels')).toBeVisible();
+  await run(page, 'Compress PDF');
+  await expect(engineNote(page)).toContainText('2 photos recompressed');
+  const photos = await download(page);
+  expect(photos.bytes.length).toBeLessThan(report.length * 0.2);
+  expect(await check(photos.bytes)).toBe(0);
+  expect((await layout(photos.bytes)).map(p => p.text)).toEqual(['PRIVATE_FIXTURE_photo_0', 'PRIVATE_FIXTURE_photo_1']);
+  const shrunk = await PDFDocument.load(photos.bytes);
+  const sizes2 = shrunk.getPages().map(p => { const xobjects = p.node.Resources()!.lookup(PDFName.of('XObject'), PDFDict); const image = xobjects.lookup(xobjects.keys()[0], PDFRawStream); return [image.dict.lookup(PDFName.of('Width'), PDFNumber).asNumber(), image.dict.lookup(PDFName.of('Height'), PDFNumber).asNumber()]; });
+  expect(sizes2).toEqual([[2400, 1800], [2400, 1800]]);
+
   await open(page, 'compress', 'protected.pdf');
-  await failsWith(page, 'Compress PDF', 'This PDF is password protected. Unlock it first with Unlock PDF.');
+  await failsWith(page, 'Compress PDF', 'This PDF is password protected. Unlock it first with Unlock PDF.', 'This file is locked.');
   expect(problems).toEqual([]);
 });
 
@@ -227,7 +247,8 @@ test('PDF metadata is shown in full and can be removed', async ({ page }) => {
   await open(page, 'metadata', 'metadata-rich.pdf');
   await page.getByLabel('Action').selectOption('remove');
   await expect(page.getByText('Only the last-modified date is kept.')).toBeVisible();
-  await run(page, 'View PDF Metadata');
+  await expect(page.getByRole('button', { name: 'View PDF Metadata', exact: true })).toHaveCount(0);
+  await run(page, 'Remove PDF Metadata');
   const cleaned = await download(page);
   expect(cleaned.name).toBe('metadata-rich-no-metadata.pdf');
   const doc = await PDFDocument.load(cleaned.bytes, { updateMetadata: false });
@@ -236,7 +257,51 @@ test('PDF metadata is shown in full and can be removed', async ({ page }) => {
   expect(cleaned.bytes.toString('latin1')).not.toMatch(/PRIVATE_FIXTURE_COMPANY|PRIVATE_FIXTURE_XMP_AUTHOR|\/Metadata/);
 
   await open(page, 'metadata', 'protected.pdf');
-  await failsWith(page, 'View PDF Metadata', 'This PDF is password protected. Unlock it first with Unlock PDF.');
+  await failsWith(page, 'View PDF Metadata', 'This PDF is password protected. Unlock it first with Unlock PDF.', 'This file is locked.');
+  expect(problems).toEqual([]);
+});
+
+/** Every byte of a PDF after decryption, with streams decompressed, for searching what is left in it. */
+async function plainText(bytes: Uint8Array) {
+  const result = await qpdf(['--decrypt', '--qdf', '--object-streams=disable', 'i.pdf', 'o.pdf'], { 'i.pdf': bytes }, ['o.pdf']);
+  return Buffer.from(result.files['o.pdf']).toString('latin1');
+}
+
+test('PDF metadata reports comments, attachments and page XMP, and Remove clears them, also on restricted files', async ({ page }) => {
+  const problems = watchConsole(page);
+  await open(page, 'metadata', 'commented.pdf');
+  await run(page, 'View PDF Metadata');
+  const report = (await download(page)).bytes.toString('utf8');
+  for (const line of ['Comments: 2 comments (listed below)', 'Attached files: salary-notes.csv, 31 bytes', 'Other XMP blocks: On page 1', 'Page 1, Text, by PRIVATE_FIXTURE_REVIEWER, 2024-11-02 04:00:00 UTC: PRIVATE_FIXTURE_COMMENT check the salary', 'Page 1, Highlight, by PRIVATE_FIXTURE_REVIEWER, 2024-11-03 10:00:00 UTC']) expect(report).toContain(line);
+
+  for (const file of ['commented.pdf', 'commented-restricted.pdf']) {
+    // Without the checkbox: who and when go, the comments and the attachment stay.
+    await open(page, 'metadata', file);
+    await page.getByLabel('Action').selectOption('remove');
+    await expect(page.getByLabel('Also delete comments and attached files')).not.toBeChecked();
+    await run(page, 'Remove PDF Metadata');
+    await expect(engineNote(page)).toContainText('Removed document information, all XMP metadata, comment authors and dates · Kept 2 comments and 1 attached file');
+    const kept = (await download(page)).bytes;
+    const keptText = await plainText(kept);
+    for (const gone of ['PRIVATE_FIXTURE_AUTHOR', 'PRIVATE_FIXTURE_REVIEWER', 'PRIVATE_FIXTURE_PAGE_XMP', 'PRIVATE_FIXTURE_DOC_XMP', 'D:20241102', 'D:20241103']) expect(keptText).not.toContain(gone);
+    for (const stays of ['PRIVATE_FIXTURE_COMMENT', 'PRIVATE_FIXTURE_ATTACHMENT', '/Highlight', '/Link']) expect(keptText).toContain(stays);
+
+    // With the checkbox: comments, their pop-ups and the attachment go; the link stays.
+    await open(page, 'metadata', file);
+    await page.getByLabel('Action').selectOption('remove');
+    await page.getByLabel('Also delete comments and attached files').check();
+    await run(page, 'Remove PDF Metadata');
+    await expect(engineNote(page)).toContainText('Removed document information, all XMP metadata, 2 comments, 1 attached file');
+    const cleaned = (await download(page)).bytes;
+    const cleanText = await plainText(cleaned);
+    for (const gone of ['PRIVATE_FIXTURE_COMMENT', 'PRIVATE_FIXTURE_REVIEWER', 'PRIVATE_FIXTURE_ATTACHMENT', '/Highlight', '/Popup', 'EmbeddedFiles']) expect(cleanText).not.toContain(gone);
+    expect(cleanText).toContain('/Link');
+    expect(await check(cleaned)).toBe(0);
+    expect((await layout(cleaned)).map(p => p.text)).toEqual(['PRIVATE_FIXTURE_letter_body']);
+    // A restricted original stays restricted.
+    const encryption = (await qpdf(['--show-encryption', 'x.pdf'], { 'x.pdf': cleaned })).stdout;
+    expect(encryption.includes('print high resolution: not allowed')).toBe(file === 'commented-restricted.pdf');
+  }
   expect(problems).toEqual([]);
 });
 
@@ -315,11 +380,11 @@ test('Page numbers land upright in every position on portrait, landscape, rotate
 
   await open(page, 'page-numbers', 'two.pdf');
   await page.getByLabel('Format').fill('第 {n} 页');
-  await failsWith(page, 'Add Page Numbers', 'can only use Latin letters');
+  await failsWith(page, 'Add Page Numbers', 'can only use Latin letters', 'Check the settings.');
   await page.getByLabel('Format').fill('Page');
-  await failsWith(page, 'Add Page Numbers', 'The format needs {n}');
+  await failsWith(page, 'Add Page Numbers', 'The format needs {n}', 'Check the settings.');
   await open(page, 'page-numbers', 'restricted.pdf');
-  await failsWith(page, 'Add Page Numbers', 'Remove them with Unlock PDF first');
+  await failsWith(page, 'Add Page Numbers', 'Remove them with Unlock PDF first', 'This file is locked.');
   expect(problems).toEqual([]);
 });
 
@@ -353,11 +418,11 @@ test('Watermark is centred, fitted and turned as chosen on every page shape', as
   }
   await open(page, 'watermark', 'two.pdf');
   await page.getByLabel('Watermark text').fill('');
-  await failsWith(page, 'Watermark PDF', 'Enter the watermark text.');
+  await failsWith(page, 'Watermark PDF', 'Enter the watermark text.', 'Check the settings.');
   await page.getByLabel('Watermark text').fill('Ünïcödé ✓');
-  await failsWith(page, 'Watermark PDF', '"✓" is not one of them');
+  await failsWith(page, 'Watermark PDF', '"✓" is not one of them', 'Check the settings.');
   await open(page, 'watermark', 'restricted.pdf');
-  await failsWith(page, 'Watermark PDF', 'Remove them with Unlock PDF first');
+  await failsWith(page, 'Watermark PDF', 'Remove them with Unlock PDF first', 'This file is locked.');
   expect(problems).toEqual([]);
 });
 
@@ -389,7 +454,7 @@ test('Repair PDF rebuilds broken cross-references and truncated files into valid
   await page.getByLabel('Select files', { exact: true }).setInputFiles(hopeless);
   await failsWith(page, 'Repair PDF', 'This file is too damaged to read');
   await open(page, 'repair', 'protected.pdf');
-  await failsWith(page, 'Repair PDF', 'Unlock it first with Unlock PDF');
+  await failsWith(page, 'Repair PDF', 'Unlock it first with Unlock PDF', 'This file is locked.');
   await open(page, 'repair', 'empty.pdf');
   await expect(page.getByRole('alert')).toContainText('empty file');
   expect(problems).toEqual([]);
