@@ -148,7 +148,8 @@ test.describe('maximum resolution limits the short side', () => {
   test('turning a wide clip upright measures the turned picture, and a crop measures the cropped area', async ({ page }) => {
     await run(page, 'video/rotate', [clip('wide-1280x720.mp4')], all(select('Rotate', '90'), select('Maximum resolution', '480')));
     expect(shownSize(await save(page))).toEqual([480, 854]);
-    await run(page, 'video/crop', [clip('wide-1280x720.mp4')], all(fill('Crop width', 600), fill('Crop height', 720), select('Maximum resolution', '480')));
+    // The preview selects the whole frame once it has measured the video, so the area is typed after it appears.
+    await run(page, 'video/crop', [clip('wide-1280x720.mp4')], all(async p => { await expect(p.getByTestId('crop-box')).toBeVisible(); }, fill('Crop width', 600), fill('Crop height', 720), select('Maximum resolution', '480')));
     expect(shownSize(await save(page))).toEqual([480, 576]);
   });
 });
