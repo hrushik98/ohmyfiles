@@ -6,9 +6,9 @@ No file-processing API, accounts or analytics are present.
 
 Live at https://ohmyfiles.com
 
-<video src="https://github.com/hrushik98/ohmyfiles/raw/main/docs/media/ohmyfiles-launch-film.mp4" controls width="100%"></video>
+[![OhMyFiles launch film preview](docs/media/ohmyfiles-launch-film.gif)](docs/media/ohmyfiles-launch-film.mp4)
 
-[Watch the launch film](docs/media/ohmyfiles-launch-film.mp4)
+[Watch the full launch film with sound (54 s)](docs/media/ohmyfiles-launch-film.mp4)
 
 ## Run
 
