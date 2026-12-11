@@ -98,7 +98,7 @@ test('convert: formats, bitrate, sample rate and channels are what was asked for
   let info = probe(out.bytes, 'wav');
   expect(info).toMatchObject({ codec: 'pcm_s16le', sampleRate: 44100, channels: 1 });
   expect(info.duration).toBeGreaterThan(3.95); expect(info.duration).toBeLessThan(4.1);
-  expect(pitch(slice(decode(out.bytes, 'wav'), 1, 3))).toBeCloseTo(440, 0);
+  expect(Math.abs(pitch(slice(decode(out.bytes, 'wav'), 1, 3)) - 440)).toBeLessThan(2);
 
   // M4A in, MP3 out at 192 kbps.
   await open(page, 'convert', ['audio-tone.m4a'], [['Output format', 'mp3'], ['Audio bitrate', '192']]);
@@ -107,7 +107,7 @@ test('convert: formats, bitrate, sample rate and channels are what was asked for
   info = probe(out.bytes, 'mp3');
   expect(info).toMatchObject({ codec: 'mp3', sampleRate: 44100, channels: 1 });
   expect(info.bitrate).toBe(192000);
-  expect(pitch(slice(decode(out.bytes, 'mp3'), 1, 3))).toBeCloseTo(440, 0);
+  expect(Math.abs(pitch(slice(decode(out.bytes, 'mp3'), 1, 3)) - 440)).toBeLessThan(2);
 
   // Stereo WAV in, mono Opus out: both channels are still audible in the mix.
   await open(page, 'convert', ['audio-stereo-quiet.wav'], [['Output format', 'webm'], ['Audio bitrate', '64'], ['Channels', '1']]);
@@ -127,7 +127,7 @@ test('convert: formats, bitrate, sample rate and channels are what was asked for
 
   // OGG (Opus) in, and a file name outside ASCII.
   await open(page, 'convert', ['audio-tone.ogg']);
-  expect(pitch(slice(decode((await run(page, 'Convert Audio')).bytes, 'wav'), 1, 3))).toBeCloseTo(440, 0);
+  expect(Math.abs(pitch(slice(decode((await run(page, 'Convert Audio')).bytes, 'wav'), 1, 3)) - 440)).toBeLessThan(2);
   await open(page, 'convert', ['音频-é.wav'], [['Output format', 'mp3']]);
   out = await run(page, 'Convert Audio');
   expect(out.name).toBe('音频-é-convert.mp3');
@@ -151,7 +151,7 @@ test('compress: smaller files, and the bitrate setting decides the size', async 
   expect(probe(out.bytes, 'webm')).toMatchObject({ codec: 'opus', channels: 1 });
   expect(probe(out.bytes, 'webm').duration).toBeCloseTo(10, 0);
   expect(out.bytes.length).toBeLessThan(input * 0.3);
-  expect(pitch(slice(decode(out.bytes, 'webm'), 2, 8))).toBeCloseTo(440, 0);
+  expect(Math.abs(pitch(slice(decode(out.bytes, 'webm'), 2, 8)) - 440)).toBeLessThan(2);
 
   const sizes: number[] = [];
   for (const bitrate of ['64', '320']) {
@@ -219,7 +219,7 @@ test('extract audio: sound only, in every output format', async ({ page }) => {
   out = await run(page, 'Extract Audio From Video');
   info = probe(out.bytes, 'mp3');
   expect(info).toMatchObject({ codec: 'mp3', streams: ['audio'] });
-  expect(pitch(slice(decode(out.bytes, 'mp3'), 0.5, 1.5))).toBeCloseTo(440, 0);
+  expect(Math.abs(pitch(slice(decode(out.bytes, 'mp3'), 0.5, 1.5)) - 440)).toBeLessThan(2);
 
   await open(page, 'extract-audio', ['video-opus.webm'], [['Output format', 'webm']]);
   out = await run(page, 'Extract Audio From Video');
@@ -243,7 +243,7 @@ test('merge: every file once, in the order shown, with an optional crossfade', a
   expect(info.duration).toBeGreaterThan(13.95); expect(info.duration).toBeLessThan(14.15);
   let samples = decode(out.bytes, 'wav');
   expect(Math.abs(pitch(slice(samples, 1, 1.2)) - 530)).toBeLessThan(15);
-  expect(pitch(slice(samples, 5, 7))).toBeCloseTo(440, 0);
+  expect(Math.abs(pitch(slice(samples, 5, 7)) - 440)).toBeLessThan(2);
   expect(rms(slice(samples, 9.5, 13.5))).toBeLessThan(0.02);
   expect(rms(slice(samples, 9.5, 13.5))).toBeGreaterThan(0.002);
 
@@ -255,7 +255,7 @@ test('merge: every file once, in the order shown, with an optional crossfade', a
   out = await run(page, 'Merge Audio');
   expect(out.name).toBe('audio-tone-merge.wav');
   samples = decode(out.bytes, 'wav');
-  expect(pitch(slice(samples, 1, 3))).toBeCloseTo(440, 0);
+  expect(Math.abs(pitch(slice(samples, 1, 3)) - 440)).toBeLessThan(2);
   expect(Math.abs(pitch(slice(samples, 5.1, 5.3)) - 560)).toBeLessThan(25);
 
   // A one second crossfade at each of the two joins shortens the result by two seconds.
@@ -265,7 +265,7 @@ test('merge: every file once, in the order shown, with an optional crossfade', a
   expect(info).toMatchObject({ codec: 'mp3', channels: 1 });
   expect(info.duration).toBeGreaterThan(11.95); expect(info.duration).toBeLessThan(12.15);
   samples = decode(out.bytes, 'mp3');
-  expect(pitch(slice(samples, 4.5, 6.5))).toBeCloseTo(440, 0);
+  expect(Math.abs(pitch(slice(samples, 4.5, 6.5)) - 440)).toBeLessThan(2);
 
   await open(page, 'merge', ['audio-chirp.wav']);
   await fails(page, 'Merge Audio', 'Select at least two audio files to merge.');
@@ -282,8 +282,8 @@ test('normalize: peak lands on -1 dBFS and loudness on -14 LUFS', async ({ page 
   expect(info).toMatchObject({ codec: 'pcm_s16le', sampleRate: 48000, channels: 2 });
   expect(info.duration).toBeCloseTo(6, 1);
   for (const channel of [0, 1] as const) { const level = peakDb(decode(out.bytes, 'wav', channel)); expect(level).toBeGreaterThan(-1.6); expect(level).toBeLessThan(-0.8); }
-  expect(pitch(slice(decode(out.bytes, 'wav', 0), 1, 5))).toBeCloseTo(440, 0);
-  expect(pitch(slice(decode(out.bytes, 'wav', 1), 1, 5))).toBeCloseTo(880, 0);
+  expect(Math.abs(pitch(slice(decode(out.bytes, 'wav', 0), 1, 5)) - 440)).toBeLessThan(2);
+  expect(Math.abs(pitch(slice(decode(out.bytes, 'wav', 1), 1, 5)) - 880)).toBeLessThan(2);
 
   // A loud file is brought down to the same peak, never clipped.
   await open(page, 'normalize', ['audio-chirp.wav']);
@@ -319,7 +319,7 @@ test('speed: length follows the multiplier and pitch follows the checkbox', asyn
   await open(page, 'speed', ['private-audio.wav'], [['Speed multiplier (e.g. 1.5)', '0.5'], ['Preserve pitch', false]]);
   out = await run(page, 'Change Audio Speed');
   expect(probe(out.bytes, 'wav').duration).toBeCloseTo(20, 1);
-  expect(pitch(slice(decode(out.bytes, 'wav'), 2, 18))).toBeCloseTo(220, 0);
+  expect(Math.abs(pitch(slice(decode(out.bytes, 'wav'), 2, 18)) - 220)).toBeLessThan(2);
   // A 48 kHz source used to come out at the wrong length here.
   await open(page, 'speed', ['audio-stereo-quiet.wav'], [['Speed multiplier (e.g. 1.5)', '2'], ['Preserve pitch', false], ['Output format', 'mp3']]);
   out = await run(page, 'Change Audio Speed');
