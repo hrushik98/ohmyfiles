@@ -3,7 +3,7 @@ import { zipSync, strToU8, unzipSync } from 'fflate';
 import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFRawStream, PDFString, StandardFonts, degrees } from 'pdf-lib';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 
 const dir = 'tests/fixtures';
 await mkdir(dir, { recursive: true });
@@ -394,6 +394,20 @@ await writeFile(`${dir}/audio-bad.wav`, 'RIFF\x24\x00\x00\x00WAVEthis is not aud
   ff('-f', 'lavfi', '-i', 'testsrc=size=320x240:rate=24', '-i', `${dir}/speech.wav`, '-shortest', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', `${dir}/speech-video.mp4`);
   // ADPCM is a WAV flavour browsers do not decode, so it exercises the FFmpeg fallback.
   ff('-i', `${dir}/speech.wav`, '-c:a', 'adpcm_ms', `${dir}/speech-adpcm.wav`);
+  // Speech in other languages, for language detection. These need macOS voices that are not installed on every
+  // machine, so a missing voice only leaves its fixture out and the tests that use it are skipped.
+  const foreign = {
+    es: ['Mónica', 'Esta mañana hacía muy buen tiempo, así que fuimos caminando al mercado y compramos pan fresco, manzanas y un poco de queso. Después de comer, mi hermana llamó para decir que el tren llegaría tarde. Esperamos en la estación casi una hora hasta que por fin llegó.'],
+    de: ['Anna', 'Heute Morgen war das Wetter sehr schön, deshalb sind wir zu Fuß zum Markt gegangen und haben frisches Brot, Äpfel und etwas Käse gekauft. Nach dem Mittagessen rief meine Schwester an und sagte, dass der Zug später ankommen würde. Wir warteten fast eine Stunde am Bahnhof, bis er endlich kam.'],
+    hi: ['Lekha', 'आज सुबह मौसम बहुत अच्छा था, इसलिए हम पैदल बाज़ार गए और ताज़ी रोटी, सेब और थोड़ा पनीर खरीदा। दोपहर के खाने के बाद मेरी बहन ने फ़ोन करके बताया कि ट्रेन देर से आएगी। हमने स्टेशन पर लगभग एक घंटा इंतज़ार किया, तब जाकर ट्रेन आई।'],
+  };
+  for (const [code, [voice, text]] of Object.entries(foreign)) {
+    await rm(`${dir}/speech-${code}.wav`, { force: true });
+    if (process.platform !== 'darwin') continue;
+    try { execFileSync('say', ['-v', voice, '-o', `${dir}/speech-${code}.aiff`, text], { stdio: 'pipe' }); } catch { continue; }
+    ff('-i', `${dir}/speech-${code}.aiff`, '-ar', '16000', '-ac', '1', `${dir}/speech-${code}.wav`);
+    await rm(`${dir}/speech-${code}.aiff`, { force: true });
+  }
 }
 
 const expected = [

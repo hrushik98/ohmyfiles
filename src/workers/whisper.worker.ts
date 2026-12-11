@@ -14,10 +14,17 @@ env.backends.onnx.wasm.numThreads = 1;
 const warn = console.warn.bind(console);
 console.warn = (...args: unknown[]) => { if (!String(args[0]).includes('CleanUnusedInitializersAndNodeArgs')) warn(...args); };
 
+import { TRANSCRIBE_LANGUAGES, collapseLoops, hasSpeech } from '../tools/transcribe';
+
 const MODEL = 'Xenova/whisper-tiny';
 const MODEL_RATE = 16000;
 const WINDOW_SECONDS = 30;
 const STRIDE_SECONDS = 5;
+// A chosen language is only overruled when the model is this sure that it hears another one.
+const MISMATCH_CONFIDENCE = 0.9;
+// Auto-detect names a language that is not offered only when the model is at least this sure. Below that (music,
+// noise, a faint voice) the likeliest offered language is used.
+const UNSUPPORTED_CONFIDENCE = 0.5;
 
 type Say = (progress: number | null, stage: string) => void;
 type Chunk = { timestamp: [number, number | null]; text: string };
@@ -145,6 +152,46 @@ async function decodeAudio(file: File, say: Say): Promise<Float32Array> {
   }
 }
 
+const OFFERED = Object.keys(TRANSCRIBE_LANGUAGES);
+const offeredNames = () => { const names = Object.values(TRANSCRIBE_LANGUAGES); return names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1]; };
+const languageName = (code: string) => {
+  if (TRANSCRIBE_LANGUAGES[code]) return TRANSCRIBE_LANGUAGES[code];
+  try { const name = new Intl.DisplayNames(['en'], { type: 'language' }).of(code); return name && name !== code ? name : `another language (${code})`; } catch { return `another language (${code})`; }
+};
+
+/** The first 30 seconds that hold sound, so a silent lead-in does not decide which language is heard. */
+function firstLoudWindow(audio: Float32Array) {
+  const block = MODEL_RATE / 10;
+  let from = 0;
+  for (let start = 0; start + block <= audio.length; start += block) {
+    let energy = 0;
+    for (let index = start; index < start + block; index += 1) energy += audio[index] * audio[index];
+    if (Math.sqrt(energy / block) > 0.01) { from = start; break; }
+  }
+  return audio.subarray(from, from + WINDOW_SECONDS * MODEL_RATE);
+}
+
+/**
+ * Asks Whisper which language it hears, the way the reference implementation does: one decoder step after the
+ * start token, looking only at the language tokens. transformers.js 2 has no language detection of its own. Leaving
+ * the language open while asking for timestamps makes it force a timestamp where the task token belongs, and the
+ * transcript comes back empty.
+ */
+async function detectLanguage(audio: Float32Array): Promise<{ code: string; confidence: number; offered: string }> {
+  const languages = Object.entries(transcriber.model.generation_config.lang_to_id as Record<string, number>).map(([token, id]) => ({ code: token.replace(/[<|>]/g, ''), id }));
+  const { input_features } = await transcriber.processor(firstLoudWindow(audio));
+  let heard = { code: 'en', confidence: 0, offered: 'en' };
+  await transcriber.model.generate(input_features, { max_new_tokens: 1 }, [(_ids: unknown, logits: { data: Float32Array }) => {
+    const ranked = languages.map(language => ({ ...language, score: logits.data[language.id] })).sort((a, b) => b.score - a.score);
+    const total = ranked.reduce((sum, language) => sum + Math.exp(language.score - ranked[0].score), 0);
+    heard = { code: ranked[0].code, confidence: 1 / total, offered: ranked.find(language => OFFERED.includes(language.code))?.code ?? 'en' };
+    logits.data.fill(-Infinity);
+    logits.data[ranked[0].id] = 0;
+    return logits;
+  }]);
+  return heard;
+}
+
 const clock = (seconds: number, separator: string) => {
   const ms = Math.max(0, Math.round(seconds * 1000));
   const pad = (value: number, size = 2) => String(value).padStart(size, '0');
@@ -187,7 +234,13 @@ self.onmessage = async (e: MessageEvent) => {
     const windows = Math.max(1, Math.ceil((duration - 2 * STRIDE_SECONDS) / (WINDOW_SECONDS - 2 * STRIDE_SECONDS)));
     let done = 0;
     say(0, 'Transcribing on this device');
-    const language = options.language === 'auto' ? null : String(options.language || 'en');
+    // Only languages this model transcribes usably are offered. The language heard is checked first, so that a
+    // recording in another language gets a clear message instead of invented text.
+    const requested = OFFERED.includes(String(options.language)) ? String(options.language) : 'auto';
+    const heard = await detectLanguage(audio);
+    if (requested === 'auto' && !OFFERED.includes(heard.code) && heard.confidence >= UNSUPPORTED_CONFIDENCE) throw new Error(`This recording sounds like ${languageName(heard.code)}. The small model that runs on this device only gives usable text for ${offeredNames()}, so nothing was transcribed.`);
+    if (requested !== 'auto' && heard.code !== requested && heard.confidence >= MISMATCH_CONFIDENCE) throw new Error(`This recording sounds like ${languageName(heard.code)}, but Language is set to ${languageName(requested)}. ${OFFERED.includes(heard.code) ? `Choose ${languageName(heard.code)} or Auto-detect and run it again.` : `The small model that runs on this device only gives usable text for ${offeredNames()}.`} Transcribing in the wrong language would produce invented text.`);
+    const language = requested === 'auto' ? heard.offered : requested;
     const result = await transcriber(audio, {
       language,
       task: 'transcribe',
@@ -198,9 +251,10 @@ self.onmessage = async (e: MessageEvent) => {
     });
 
     const format = options.outputFormat === 'srt' || options.outputFormat === 'vtt' ? options.outputFormat : 'txt';
-    const transcript = String(result.text ?? '').trim();
-    if (!transcript) throw new Error('No speech was recognised in this file.');
-    const text = format === 'txt' ? transcript + '\n' : subtitles((result.chunks ?? []) as Chunk[], duration, format);
+    const transcript = collapseLoops(String(result.text ?? '').trim());
+    if (!hasSpeech(transcript)) throw new Error('No speech was recognised in this file.');
+    const chunks = ((result.chunks ?? []) as Chunk[]).map(chunk => ({ ...chunk, text: collapseLoops(chunk.text) }));
+    const text = format === 'txt' ? transcript + '\n' : subtitles(chunks, duration, format);
     const blob = new Blob([text], { type: format === 'vtt' ? 'text/vtt' : 'text/plain' });
 
     self.postMessage({
@@ -211,7 +265,7 @@ self.onmessage = async (e: MessageEvent) => {
         inputBytes: file.size,
         outputBytes: blob.size,
         processingTimeMs: performance.now() - started,
-        engineUsed: 'Whisper tiny (on this device)',
+        engineUsed: `Whisper tiny (on this device, ${languageName(language)}${requested === 'auto' ? ' detected' : ''})`,
       },
     });
   } catch (error: any) {

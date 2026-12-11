@@ -1515,7 +1515,7 @@
     "category": "audio",
     "name": "Transcribe Audio",
     "shortDescription": "Convert speech to text.",
-    "longDescription": "Transcribe audio files locally in your browser using an AI model. Includes timestamps for subtitles. Privacy is guaranteed as audio never leaves your device.",
+    "longDescription": "Transcribe speech locally in your browser with a small Whisper model: English best, plus rough drafts in Spanish, German, Italian, Russian and Indonesian. Includes timestamps for subtitles. Your audio never leaves your device.",
     "acceptedMimeTypes": [
       "audio/mpeg",
       "audio/wav",
@@ -1560,17 +1560,21 @@
     "formats": "MP3, WAV, M4A, AAC, FLAC, OGG, Opus, WebM, MP4, MOV, MKV",
     "instructions": [
       "Select an audio or video file.",
-      "Choose a language or auto-detect (detection can be uncertain).",
+      "Leave Language on Auto-detect, or choose the language that is spoken.",
       "Transcribe locally and save TXT, SRT or WebVTT."
     ],
     "faqs": [
       [
         "What are the limits?",
-        "Background noise, overlapping speakers, accents, music, code-switching and low-quality recordings all reduce accuracy. There is no speaker diarization, translation or summarization - transcription only."
+        "Background noise, overlapping speakers, accents, music, switching between languages and low-quality recordings all reduce accuracy. Speakers are not labelled, and nothing is translated or summarized - transcription only."
       ],
       [
         "Is the model downloaded?",
         "Yes, explicitly: about 55 MB the first time you use this tool, then cached for offline use. Your audio never leaves the device."
+      ],
+      [
+        "Which languages can it transcribe?",
+        "English works best. Spanish, German, Italian, Russian and Indonesian come out as a rough draft with a wrong word in most sentences. Auto-detect picks between them. Other languages are not offered, because the small model that fits in a browser gets them wrong too often, and a recording in one of them is stopped with a message instead of being turned into invented text."
       ]
     ]
   },

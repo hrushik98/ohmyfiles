@@ -11,6 +11,7 @@ import '@fontsource/noto-sans-telugu/telugu-500.css';
 import { ModelManagerPage } from './ui/model-manager-page';
 import { MaskEditor } from './ui/mask-editor';
 import { toolDefaults } from './tools/tool-defaults';
+import { TRANSCRIBE_LANGUAGES } from './tools/transcribe';
 import { hasImageEffectSettings, ImageEffectSettings, RegionPicker } from './ui/image-effects';
 import { t, isLocale, type Locale } from './i18n/strings';
 import { isInstallable, getInstallGuidance, onUpdateAvailable } from './pwa/install';
@@ -588,8 +589,8 @@ return <fieldset className="settings"><legend>Make it yours</legend><div classNa
 {select('height','Resolution',[['0','Original'],['1080','1080p'],['720','720p'],['480','480p'],['360','360p']])}{number('videoBitrate','Video bitrate (kbps)',100,50000)}</>}<label className="checkbox"><input type="checkbox" checked={o.compatibility===true} onChange={e=>set('compatibility',e.target.checked)}/>Use local compatibility engine if needed</label>{tool.id==='audio-compress'&&o.format==='wav'&&<p className="small">WAV is uncompressed. Choose MP3 or WebM to reduce file size.</p>}</>}
 {tool.id==='audio-transcribe'&&<>
   {select('outputFormat','Export format',[['txt','Plain Text (.txt)'],['srt','Subtitles (.srt)'],['vtt','WebVTT (.vtt)']])}
-  {select('language','Language',[['en','English'],['es','Spanish'],['fr','French'],['de','German'],['hi','Hindi'],['te','Telugu'],['auto','Auto-detect (may be uncertain)']])}
-  <p className="small">Local 30s-chunk transcription. No diarization, translation or summarization. Noise, overlap, accents, music and code-switching reduce accuracy.</p>
+  {select('language','Language',[['auto','Auto-detect'],...Object.entries(TRANSCRIBE_LANGUAGES)])}
+  <p className="small">A small speech model runs on your device. English works best. {Object.values(TRANSCRIBE_LANGUAGES).slice(1,-1).join(', ')} and {Object.values(TRANSCRIBE_LANGUAGES).slice(-1)[0]} come out as a rough draft, with a wrong word in most sentences. Other languages are not offered because the result would be unusable. Noise, music, accents and people talking over each other add mistakes. Speakers are not labelled and nothing is translated.</p>
 </>}
 {tool.id==='xlsx-to-csv'&&<><label>Sheet name or number (blank = every sheet)<input value={String(o.sheet ?? '')} placeholder="every sheet" onChange={e=>set('sheet',e.target.value)}/></label><label className="checkbox"><input type="checkbox" checked={o.safeExport!==false} onChange={e=>set('safeExport',e.target.checked)}/>Safe export: put an apostrophe before text that starts with =, +, - or @, so a spreadsheet cannot run it as a formula</label><p className="small">Each sheet becomes its own CSV file. Formulas are exported as their last saved result, dates as YYYY-MM-DD, and numbers are never changed by safe export.</p></>}
 {tool.id==='csv-to-xlsx'&&<>{select('delimiter','Delimiter',[['','Auto-detect'],[',','Comma'],['\t','Tab'],[';','Semicolon'],['|','Pipe']])}<p className="small">Every cell is stored as text, so leading zeros, long numbers and dates stay exactly as written, and nothing can run as a formula.</p></>}

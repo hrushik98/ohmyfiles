@@ -3,10 +3,11 @@
 // generator already requires.
 import { test, expect, type Page } from '@playwright/test';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { collapseLoops } from '../src/tools/transcribe';
 
 const ORIGIN = process.env.BASE_URL || 'http://localhost:4173';
 const fixture = (name: string) => path.resolve('tests/fixtures', name);
@@ -406,9 +407,10 @@ test('transcribe: real speech becomes text, subtitles carry timestamps', async (
   const words = (text: string) => text.toLowerCase().replace(/[^a-z]+/g, ' ').trim();
   await open(page, 'transcribe', ['speech.wav']);
   await expect(setting(page, 'Export format')).toHaveValue('txt');
-  await expect(setting(page, 'Language')).toHaveValue('en');
+  await expect(setting(page, 'Language')).toHaveValue('auto');
   let out = await run(page, 'Transcribe Audio');
   expect(out.name).toBe('speech-transcript.txt');
+  expect(out.engine).toContain('Whisper tiny (on this device, English detected)');
   let text = words(out.bytes.toString('utf8'));
   expect(text).toContain('quick brown fox jumps over the lazy dog');
   expect(text).toContain('private files stay on this device');
@@ -421,8 +423,8 @@ test('transcribe: real speech becomes text, subtitles carry timestamps', async (
   expect(srt).toMatch(/^1\n00:00:00,\d{3} --> 00:00:0\d,\d{3}\n\S/);
   expect(words(srt)).toContain('lazy dog');
 
-  // A WAV flavour the browser cannot decode goes through the FFmpeg fallback. WebVTT out, language auto-detected.
-  await open(page, 'transcribe', ['speech-adpcm.wav'], [['Export format', 'vtt'], ['Language', 'auto']]);
+  // A WAV flavour the browser cannot decode goes through the FFmpeg fallback. WebVTT out, language set by hand.
+  await open(page, 'transcribe', ['speech-adpcm.wav'], [['Export format', 'vtt'], ['Language', 'en']]);
   out = await run(page, 'Transcribe Audio');
   const vtt = out.bytes.toString('utf8');
   expect(vtt).toMatch(/^WEBVTT\n\n1\n00:00:00\.\d{3} --> 00:00:0\d\.\d{3}\n\S/);
@@ -430,6 +432,51 @@ test('transcribe: real speech becomes text, subtitles carry timestamps', async (
 
   await open(page, 'transcribe', ['video-silent.mp4']);
   await fails(page, 'Transcribe Audio', 'This file has no audio track to transcribe.');
+
+  // A tone is not speech. The model describes it as "(whistling)", which used to be saved as the transcript.
+  await open(page, 'transcribe', ['audio-tone.mp3']);
+  await fails(page, 'Transcribe Audio', 'No speech was recognised in this file.');
+});
+
+test('transcribe: offers only languages the small model can handle, and detects the one spoken', async ({ page }) => {
+  test.skip(!['es', 'de', 'hi'].every(code => existsSync(fixture(`speech-${code}.wav`))), 'needs the macOS Spanish, German and Hindi voices');
+  const words = (text: string) => text.toLowerCase().replace(/[^\p{L}]+/gu, ' ').trim();
+  await page.goto('/audio/transcribe');
+  await page.getByLabel('Select files', { exact: true }).setInputFiles(fixture('speech-es.wav'));
+  // French, Hindi and Telugu were offered at baseline and gave unusable text.
+  expect(await setting(page, 'Language').locator('option').evaluateAll(options => options.map(option => [(option as HTMLOptionElement).value, option.textContent]))).toEqual([['auto', 'Auto-detect'], ['en', 'English'], ['es', 'Spanish'], ['de', 'German'], ['it', 'Italian'], ['ru', 'Russian'], ['id', 'Indonesian']]);
+  await expect(page.locator('fieldset.settings')).toContainText('English works best. Spanish, German, Italian, Russian and Indonesian come out as a rough draft');
+
+  // Auto-detect on Spanish returned "No speech was recognised in this file." at baseline.
+  let out = await run(page, 'Transcribe Audio');
+  expect(out.engine).toContain('Whisper tiny (on this device, Spanish detected)');
+  let text = words(out.bytes.toString('utf8'));
+  for (const phrase of ['esta mañana hacía muy buen tiempo', 'caminando al mercado', 'pan fresco', 'por fin llegó']) expect(text).toContain(phrase);
+
+  // German, chosen by hand, as subtitles.
+  await open(page, 'transcribe', ['speech-de.wav'], [['Language', 'de'], ['Export format', 'srt']]);
+  out = await run(page, 'Transcribe Audio');
+  expect(out.engine).toContain('Whisper tiny (on this device, German)');
+  text = words(out.bytes.toString('utf8'));
+  for (const phrase of ['heute morgen war das wetter sehr schön', 'bahnhof']) expect(text).toContain(phrase);
+  expect(out.bytes.toString('utf8')).toMatch(/^1\n00:00:00,\d{3} --> /);
+
+  // A language that is not offered is named and stopped, instead of being turned into invented text.
+  await open(page, 'transcribe', ['speech-hi.wav']);
+  await fails(page, 'Transcribe Audio', 'This recording sounds like Hindi. The small model that runs on this device only gives usable text for English, Spanish, German, Italian, Russian and Indonesian, so nothing was transcribed.');
+
+  // A wrong setting produced fluent invented English at baseline. The page stays usable and the right setting works.
+  await open(page, 'transcribe', ['speech-es.wav'], [['Language', 'en']]);
+  await fails(page, 'Transcribe Audio', 'This recording sounds like Spanish, but Language is set to English. Choose Spanish or Auto-detect and run it again.');
+});
+
+test('transcribe: a phrase the model repeats in a loop is kept once', () => {
+  expect(collapseLoops("c'est un exemple, c'est un exemple, c'est un exemple, c'est un exemple.")).toBe("c'est un exemple.");
+  expect(collapseLoops('We will start the project. We will start the project. We will start the project. Then lunch.')).toBe('We will start the project. Then lunch.');
+  expect(collapseLoops('prima prima prima prima prima')).toBe('prima');
+  expect(collapseLoops('bagi ini coa-cha-cha-cha-cha-cha-cha')).toBe('bagi ini coa-cha');
+  // Ordinary speech is left alone: a word said twice, a repeated ending inside longer words, and a refrain said twice.
+  for (const text of ['It was very very good.', 'A banana na na split.', 'Row your boat, row your boat, gently down the stream.']) expect(collapseLoops(text)).toBe(text);
 });
 
 test('transcribe: works offline once the Transcription Model pack is cached', async ({ page, context }) => {
