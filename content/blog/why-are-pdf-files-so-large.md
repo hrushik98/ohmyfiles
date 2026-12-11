@@ -3,10 +3,11 @@
   "title": "Why Is My PDF So Large? What Takes the Space and How to Fix It",
   "description": "A PDF is large because of photos, embedded fonts or uncompressed pages. Measured examples of each, and which fix works for which cause, lossless or lossy.",
   "date": "2026-12-11",
+  "updated": "2026-12-11",
   "tag": "pdf",
   "tools": ["pdf-compress", "pdf-compress-size", "pdf-extract-images"],
   "faqs": [
-    ["Why is my PDF still large after compressing it?", "Usually because the space is taken by photos stored as JPEG at a high resolution. Lossless compression cannot shrink those. Use Compress PDF to Size, which resamples them."],
+    ["Why is my PDF still large after compressing it?", "Usually because the space is taken by photos stored as JPEG at a high resolution. Lossless compression cannot shrink those. Use the Strong level of Compress PDF, which scales them down, or Compress PDF to Size when you need a specific size."],
     ["Will compressing make the text blurry?", "No. Text is stored as text, not as pixels, and stays sharp at any size. Only photos and scans lose detail when they are recompressed."],
     ["Can I keep the text selectable after compressing?", "Yes. Compress PDF never touches text. Compress PDF to Size keeps text as text unless the target can only be reached by turning pages into images. That option is ticked by default, so untick it if the text matters."],
     ["Why is my scanned PDF so much bigger than a typed one?", "A scan stores every page as a picture. A typed page stores only letters and positions, so it is far smaller."],
@@ -97,7 +98,7 @@ I ran each test file through both compression tools.
 
 | Test file | [Compress PDF](/pdf/compress) | [Compress PDF to Size](/pdf/compress-to-size) |
 | --- | --- | --- |
-| Report with photos, 8.7 MB | Unchanged at every level | 183.3 KB with the 200 KB target, text still selectable |
+| Report with photos, 8.7 MB | 1.3 MB with Strong (85.5% smaller), unchanged with Light and Balanced | 183.3 KB with the 200 KB target, text still selectable |
 | Uncompressed text, 320.8 KB | 29.1 KB with Balanced (91% smaller) | Not needed |
 | Scan stored losslessly, 1.7 MB | 1.7 MB with Balanced, 162.6 KB with Strong | Not needed |
 | Full font embedded, 416.2 KB | 416.1 KB (107 bytes saved) | Not needed |
@@ -110,7 +111,9 @@ That took my uncompressed 20-page file from 320.8 KB to 29.1 KB, with every word
 
 **Strong** also converts images that were stored losslessly into JPEG.
 That took the lossless scan from 1.7 MB to 162.6 KB.
-It does not shrink photos that are already JPEG, however large they are, so on the photo report all three levels kept the original and said "Already compact, original kept".
+It also scales photos that are already JPEG down to at most 2400 pixels on the long side and saves them again as JPEG.
+On the photo report that took the 8.7 MB file to 1.3 MB, with each photo stored at 2400 by 1800 pixels.
+Light and Balanced kept the original of that report and said "Already compact, original kept".
 If a file cannot be made smaller, you get your original back unchanged instead of a bigger file.
 
 ### Compress PDF to Size: for photos and size limits
@@ -134,7 +137,7 @@ The real fix is at the source: export again with font subsetting switched on, or
 
 ## A quick way to decide
 
-1. Is the PDF mostly photos or scans? Use [Compress PDF to Size](/pdf/compress-to-size).
+1. Is the PDF mostly photos or scans? Use Compress PDF on Strong, or [Compress PDF to Size](/pdf/compress-to-size) when a form sets a limit.
 2. Is it mostly text but still large? Try [Compress PDF](/pdf/compress) on Balanced first.
 3. Was it scanned and saved losslessly, for example as PNG? Try Compress PDF on Strong.
 4. Still large with little imagery? Check how it was exported. It probably embeds whole fonts.

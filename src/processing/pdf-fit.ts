@@ -41,7 +41,7 @@ function isDct(filter: PDFObject | undefined): boolean {
 }
 
 /** RGB or gray JPEG images that can be decoded and re-encoded without changing their meaning. */
-function findJpegImages(doc: PDFDocument): ImageCandidate[] {
+export function findJpegImages(doc: PDFDocument): ImageCandidate[] {
   const found: ImageCandidate[] = [];
   for (const [ref, object] of doc.context.enumerateIndirectObjects()) {
     if (!(object instanceof PDFRawStream)) continue;

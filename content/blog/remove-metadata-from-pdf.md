@@ -3,10 +3,11 @@
   "title": "How to Remove Metadata from a PDF (Author, Dates, XMP)",
   "description": "See the author, software and dates hidden in a PDF, then remove them in your browser. What the Info dictionary and XMP hold, and what stays behind.",
   "date": "2026-12-11",
+  "updated": "2026-12-11",
   "tag": "privacy",
   "tools": ["pdf-metadata", "doc-strip-metadata", "image-metadata"],
   "faqs": [
-    ["Does removing metadata change how the PDF looks?", "No. Only the document information and the document-level XMP block are dropped. Every page, font and image stays exactly the same."],
+    ["Does removing metadata change how the PDF looks?", "No. The document information, the XMP blocks and the names and dates on comments are dropped, and every page, font and image stays exactly the same. Only if you also tick Also delete comments and attached files do the comment icons and highlights disappear from the pages."],
     ["Why is the modified date still there after I remove metadata?", "The engine behind the tool, qpdf, deliberately keeps the modification date when it removes the document information. It is the one field that survives, and it shows when the file was last saved, not who saved it."],
     ["Can I remove metadata from a password-protected PDF?", "Not directly. The tool says: This PDF is password protected. Unlock it first with Unlock PDF. Unlock it, remove the metadata, then protect the clean copy again if you need to."],
     ["Does a password hide the metadata?", "From outsiders, yes. A PDF protected with AES-256 encrypts its title, author and XMP along with the pages. Anyone who has the password still sees them, so remove metadata before you protect a file you are sending."],
@@ -16,9 +17,9 @@
 }
 ---
 
-To remove metadata from a PDF, open [View PDF Metadata](/pdf/metadata), set **Action** to **Remove metadata (download a clean copy)**, press the button and download the clean copy.
-That removes the title, author, subject, keywords, creation date, the software names and the XMP metadata block, without changing a single page.
-Check the report first with **View metadata** to see what your file was carrying, and read the section on what stays behind: comments, attachments and the last-modified date are not removed.
+To remove metadata from a PDF, open [View PDF Metadata](/pdf/metadata), set **Action** to **Remove metadata (download a clean copy)**, press **Remove PDF Metadata** and download the clean copy.
+That removes the title, author, subject, keywords, creation date, the software names, every XMP block and the names and dates on comments, without changing a single page.
+Check the report first with **View metadata** to see what your file was carrying, including comments and attached files, and tick **Also delete comments and attached files** if those should go too.
 
 ## What PDF metadata is, and where it hides
 
@@ -61,6 +62,8 @@ Clearing only the fields you can see in a PDF reader's properties window can the
 
 You get a text report named after your file, such as `offer-letter-metadata.txt`.
 It lists Title, Author, Subject, Keywords, Creator, Producer, Created and Modified, then any custom fields, the page count, the first page size in points and millimetres, the PDF version, whether it is encrypted, and the full XMP block.
+It also counts the comments, names each attached file with its size, and says where any other XMP blocks sit, such as "On page 1".
+Each comment is listed with its page, its type, who wrote it, when, and its text.
 Fields that are empty show "(not set)".
 Your PDF is not changed.
 
@@ -70,49 +73,50 @@ If a PDF opens without a password but has print or copy restrictions, the report
 
 1. Open [View PDF Metadata](/pdf/metadata) and select the PDF.
 2. Set **Action** to **Remove metadata (download a clean copy)**.
-3. Press **View PDF Metadata**.
-   The button keeps this name in both modes.
-4. Press **Download**.
+3. To delete the comments and attached files as well, tick **Also delete comments and attached files**.
+4. Press **Remove PDF Metadata**.
+   The button name follows the action you chose.
+5. Press **Download**.
    The clean copy ends in `-no-metadata.pdf`.
 
-The result screen says "Document information and XMP metadata removed".
-Both stores are handled in one step.
+The result screen says what was removed and what was kept, for example "Removed document information, all XMP metadata, comment authors and dates · Kept 1 comment and 1 attached file".
+Both metadata stores are handled in one step.
 
-The file usually gets a little smaller.
-A 2.8 KB one-page test letter became 2.0 KB, and a 1.9 KB three-page test file became 1.3 KB, because the removed text no longer takes up space.
+The file usually gets smaller.
+A 2.8 KB one-page test letter became 1.2 KB, or 0.9 KB with the comments and attachment deleted too, and a 1.9 KB three-page test file became 1.3 KB.
 Each run took about a tenth of a second in Chromium on a Mac mini with an M4 chip.
+
+A PDF that opens without a password but blocks printing or copying keeps those restrictions in the clean copy.
 
 ## What we removed, and what stayed behind
 
-We built a one-page test letter that carries metadata in every place we could think of, ran it through Remove on the live site, and searched the clean copy for each piece.
+We built a one-page test letter that carries metadata in every place we could think of, ran it through Remove, and searched the clean copy for each piece.
 
-| Hidden data in the test letter | After Remove |
-| --- | --- |
-| Title "Offer letter - draft 3" | Removed |
-| Author "Priya Sharma" in the Info dictionary | Removed |
-| Creator and Producer software names | Removed |
-| Creation date | Removed |
-| Document-level XMP block | Removed |
-| Last-modified date | Kept |
-| A sticky-note comment, with the commenter's name, its text and its date | Kept |
-| An XMP block attached to the page itself, not to the document | Kept |
-| An attached file, `salary-notes.csv` | Kept |
-
-The first five rows are what most people mean by "PDF metadata", and they are gone.
-The rest is not metadata in the PDF format's sense, so a metadata tool does not touch it, but it can give away just as much.
+| Hidden data in the test letter | After Remove | With "Also delete comments and attached files" |
+| --- | --- | --- |
+| Title "Offer letter - draft 3" | Removed | Removed |
+| Author "Priya Sharma" in the Info dictionary | Removed | Removed |
+| Creator and Producer software names | Removed | Removed |
+| Creation date | Removed | Removed |
+| Document-level XMP block | Removed | Removed |
+| An XMP block attached to the page itself | Removed | Removed |
+| The commenter's name and date on a sticky note | Removed | Removed |
+| The sticky note and its text | Kept | Removed |
+| An attached file, `salary-notes.csv` | Kept | Removed |
+| Last-modified date | Kept | Kept |
 
 ### Comments and annotations
 
 Every comment, highlight and sticky note stores the name of the person who made it and when.
-They survive metadata removal.
-Delete them in the program you made the PDF with, or before you export it.
-The report from **View metadata** does not list comments either, so open the PDF in a reader and look at its comments panel.
+Remove clears those names and dates but keeps the comments themselves, because they are part of what the reader sees.
+Tick **Also delete comments and attached files** to delete them, with their pop-ups.
+Links and form fields are not comments, so they always stay.
 
 ### Attached files
 
 PDFs can carry other files inside them, such as a spreadsheet or an earlier draft.
-They survive metadata removal and keep their original names.
-Most PDF readers show them in an attachments panel.
+The report names each one with its size.
+They are kept unless you tick **Also delete comments and attached files**.
 
 ### The last-modified date
 
@@ -160,4 +164,4 @@ The [privacy page](/privacy) has the details.
 - Password-protected PDFs must be unlocked first.
   See [how to remove a password from a PDF](/blog/remove-password-from-pdf).
 - One PDF at a time.
-- Comments, attachments, page-level XMP, image metadata and the last-modified date are kept, as tested above.
+- The last-modified date and any camera details inside images are kept, and so are comments and attached files unless you tick the box, as tested above.

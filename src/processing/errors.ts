@@ -17,8 +17,23 @@ export const ERROR_CODES = {
   MODEL_UNAVAILABLE: 'MODEL_UNAVAILABLE',
   ENGINE_UNAVAILABLE_OFFLINE: 'ENGINE_UNAVAILABLE_OFFLINE',
   PROCESSING_FAILED: 'PROCESSING_FAILED',
+  LIMIT_EXCEEDED: 'LIMIT_EXCEEDED',
+  INVALID_OPTIONS: 'INVALID_OPTIONS',
+  NOTHING_FOUND: 'NOTHING_FOUND',
   CANCELLED: 'CANCELLED'
 } as const;
+
+/** The heading above an error message. Settings mistakes, limits and passwords are not the file's fault. */
+export function errorHeading(code: string): string {
+  switch (code) {
+    case ERROR_CODES.INVALID_OPTIONS: return 'Check the settings.';
+    case ERROR_CODES.LIMIT_EXCEEDED: return 'This goes past what the tool can do.';
+    case ERROR_CODES.NOTHING_FOUND: return 'There is nothing to do in this file.';
+    case ERROR_CODES.PASSWORD_REQUIRED: return 'This file is locked.';
+    case ERROR_CODES.INCORRECT_PASSWORD: return 'That password did not work.';
+    default: return 'We couldn’t process this file.';
+  }
+}
 
 export function normalizeError(error: unknown): AppError {
   if (error instanceof AppError) return error;

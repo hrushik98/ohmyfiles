@@ -3,13 +3,14 @@
   "title": "Compress PDF to 200 KB or 100 KB for Online Forms",
   "description": "Get a scanned PDF under 200 KB or 100 KB for an exam or job portal, with no upload. Real results from a 7 MB scan, and what to do if it will not fit.",
   "date": "2026-12-11",
+  "updated": "2026-12-11",
   "tag": "forms",
   "tools": ["pdf-compress-size", "pdf-compress", "pdf-from-images", "pdf-split"],
   "faqs": [
     ["Will the text in my PDF still be selectable?", "Yes, as long as the result line says Lossless compression or Images recompressed, text kept. Only when it says Pages converted to images is the text turned into a picture. Untick the box about turning pages into images if you need selectable text, and the tool will tell you if the size cannot be reached without it."],
     ["Why can't my PDF reach 50 KB?", "Every page needs some pixels to stay readable. A two-page scan in my test could not go below 64 KB, and the page said so. Remove pages you do not need, or split the PDF and upload the parts separately if the form allows it."],
     ["Is 200 KB counted as 200,000 or 204,800 bytes?", "OhMyFiles counts 1024 bytes per KB, so a 200 KB target means at most 204,800 bytes. If a portal counts 1000 bytes per KB, type a slightly lower target such as 195."],
-    ["Why did Compress PDF not make my scan smaller?", "Compress PDF rewrites how the PDF is stored, and its Strong level converts suitable images to JPEG. Scans inside a PDF are usually JPEG already, and in my tests every level returned the scan unchanged with the note Already compact, original kept. Compress PDF to Size recompresses those images to reach a number."],
+    ["Can Compress PDF make my scan smaller?", "Yes, on its Strong level. It scales photos and scans down to 2400 pixels on the long side and saves them again as JPEG: my 7.0 MB certificate scan became 1.4 MB. Light and Balanced are lossless and returned it unchanged. Strong does not aim for a number, so for a form limit use Compress PDF to Size."],
     ["Is my PDF uploaded anywhere?", "No. The PDF is compressed in your browser and saved straight to your device. In my test runs the page made no request that carried the file."]
   ]
 }
@@ -98,8 +99,8 @@ OhMyFiles has two PDF compressors, and they suit different jobs.
 | | [Compress PDF](/pdf/compress) | [Compress PDF to Size](/pdf/compress-to-size) |
 | --- | --- | --- |
 | You choose | A level: Light, Balanced or Strong | A size in KB |
-| Changes the pictures | Only Strong, and it left my JPEG scans unchanged | Yes, as much as the target needs |
-| Certificate scan, 7.0 MB | Unchanged at every level, Already compact | 196.9 KB at a 200 KB target |
+| Changes the pictures | Only Strong, which scales them to 2400 pixels on the long side | Yes, as much as the target needs |
+| Certificate scan, 7.0 MB | 1.4 MB with Strong, unchanged with Light and Balanced | 196.9 KB at a 200 KB target |
 | Typed letter, 24.5 KB | 22.2 KB with Balanced | Returned unchanged, already under the target |
 
 Use Compress PDF when you want a smaller file with no visible change.
