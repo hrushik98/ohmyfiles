@@ -1,6 +1,26 @@
 const SHELL='ohmyfiles-shell-v2';const RUNTIME='ohmyfiles-runtime-v2';
 self.addEventListener('install',event=>event.waitUntil((async()=>{const pack=await(await fetch('/offline-pack.json')).json();const cache=await caches.open(SHELL);await cache.addAll(pack.groups.core.assets);await self.skipWaiting();})()));
-self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('ohmyfiles-')&&![SHELL,RUNTIME].includes(key))await caches.delete(key);await self.clients.claim();})()));
+// An update replaces the caches of the previous version. Before they go, every saved file that the new version still
+// uses unchanged is moved across, so offline packs and models a person downloaded (up to hundreds of MB) survive updates.
+const readPack=async name=>{try{const response=await(await caches.open(name)).match('/offline-pack.json');return response?await response.json():null;}catch{return null;}};
+async function unchanged(path,response,previous,next){
+  const now=next.files?.[path];if(!now)return false;
+  // Build output under /assets/ carries a content hash in its name.
+  if(/^\/assets\/.+-[\w-]{8}\.\w+$/.test(path))return true;
+  const before=previous?.files?.[path];if(before)return before[1]===now[1];
+  // Versions from before the manifest listed hashes: keep engine files whose size still matches.
+  return path.startsWith('/engines/')&&(await response.clone().blob()).size===now[0];
+}
+async function carryOver(old){
+  const next=await readPack(SHELL);if(!next||!old.length)return;
+  let previous=null;for(const name of old){previous=await readPack(name);if(previous)break;}
+  const wanted=new Set(next.assets);const shell=await caches.open(SHELL);const runtime=await caches.open(RUNTIME);
+  for(const name of old){const cache=await caches.open(name);for(const request of await cache.keys()){
+    const path=new URL(request.url).pathname;if(path==='/offline-pack.json'||!wanted.has(path)||await shell.match(request)||await runtime.match(request))continue;
+    const response=await cache.match(request);if(response&&await unchanged(path,response,previous,next))await runtime.put(request,response);
+  }}
+}
+self.addEventListener('activate',event=>event.waitUntil((async()=>{const old=(await caches.keys()).filter(key=>key.startsWith('ohmyfiles-')&&![SHELL,RUNTIME].includes(key));try{await carryOver(old);}catch{/* Storage is full or unreadable: the update still goes ahead and the files download again when needed. */}for(const key of old)await caches.delete(key);await self.clients.claim();})()));
 // Android "Share to OhMyFiles": the OS posts the files here. They go into the same local hand-off store
 // the app uses between pages (src/storage/handoff.ts), then the home page opens and offers matching tools.
 const HANDOFF_MAX_FILES=20;
