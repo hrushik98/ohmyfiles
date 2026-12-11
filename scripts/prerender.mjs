@@ -50,7 +50,10 @@ for(const [index,asset] of assets.entries()){
   else if(asset.includes('media.worker')||asset.includes('inspect.worker'))group='media';
   
   groups[group].assets.push(asset);
-  groups[group].bytes+=(await stat(files[index])).size;
+  const bytes=(await stat(files[index])).size;
+  groups[group].bytes+=bytes;
+  // The model packs also list each file's size, so a tool page can say exactly what its first run will download.
+  if(['ocr','transcription','background_removal'].includes(group))(groups[group].sizes??={})[asset]=bytes;
 }
 groups.core.assets.push('/offline-pack.json');const version=createHash('sha256').update(assets.join('\n')).digest('hex').slice(0,12);const cacheName='ohmyfiles-runtime-'+version;await writeFile('dist/offline-pack.json',JSON.stringify({version,cacheName,assets:[...assets,'/offline-pack.json'],groups},null,2));await writeFile('dist/sw.js',(await readFile('dist/sw.js','utf8')).replaceAll('shell-v2','shell-'+version).replaceAll('runtime-v2','runtime-'+version));
 await writeFile('dist/sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/','/pdf','/image','/audio','/video','/document','/archive','/text','/dev','/ai','/models','/feedback','/guide','/privacy',...tools.map(t=>'/'+t.slug),...landings.map(l=>'/'+l.slug),'/blog'].map(route=>`<url><loc>https://ohmyfiles.com${route}</loc></url>`).join('')}${posts.map(p=>`<url><loc>https://ohmyfiles.com/blog/${p.slug}</loc><lastmod>${p.meta.updated}</lastmod></url>`).join('')}</urlset>`);

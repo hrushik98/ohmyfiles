@@ -73,7 +73,7 @@ Answer the question in the first two or three sentences, then give the steps, th
 
 - OhMyFiles processes files in the browser, on the user's device. Files are not uploaded. The one network request the app can make about your work is the optional "Say what you want to do" box on the home page, which sends only the typed sentence, never a file.
 - It works offline after the needed pack is downloaded from "Offline ready".
-- Three tools download a model the first time: Transcribe Audio (about 55 MB), Remove Background (about 95 MB) and OCR PDF (language data).
+- Three tools download a model the first time: Transcribe Audio (about 52 MB), Remove Background (about 96 MB) and OCR PDF (engine and language data, about 14 MB for English). Each tool page shows the exact size next to its button before the first run.
 - Do not state the photo or document rules of an exam, bank or government body from memory. Use only the sizes that the preset pages in `src/tools/landings.json` already use, and tell the reader to confirm against the current official notice, because these rules change.
 - Do not name or criticise specific competing products. Describe the category ("upload-based converters") instead.
 - Do not invent statistics, studies, quotes or user counts.

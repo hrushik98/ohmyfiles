@@ -35,10 +35,17 @@ const even = (value: number) => Math.max(2, Math.floor(value / 2) * 2);
 const megabytes = (bytes: number) => Math.round(bytes / 1024 ** 2);
 const seconds = (value: number) => (Math.round(value * 100) / 100).toString();
 
-/** The output height to scale to, or undefined to keep the source size. Video is never upscaled. */
-function targetHeight(o: Options, sourceHeight: number) {
-  const requested = Math.round(Number(o.height) || 0);
-  return requested > 0 && requested < sourceHeight ? even(requested) : undefined;
+/**
+ * The output size for the "Maximum resolution" option, or undefined to keep the source size.
+ * "720p" limits the short side of the picture as it is shown, so an upright 1080 x 1920 clip becomes 720 x 1280
+ * just as a 1920 x 1080 one becomes 1280 x 720. Video is never upscaled. Both sides are even, as encoders require.
+ */
+function targetSize(o: Options, width: number, height: number) {
+  const requested = even(Math.round(Number(o.height) || 0));
+  const short = Math.min(width, height);
+  if (!(Number(o.height) > 0) || requested >= short) return undefined;
+  const long = Math.max(2, Math.round(Math.max(width, height) * requested / short / 2) * 2);
+  return width < height ? { width: requested, height: long } : { width: long, height: requested };
 }
 
 function trimRange(o: Options, duration: number) {
@@ -115,7 +122,7 @@ async function nativeTranscode(job: FileJob, progress: Report): Promise<OutputFi
     const encode: ConversionVideoOptions = { codec: format === 'webm' ? 'vp9' : 'avc', bitrate: videoKbps(o) * 1000, forceTranscode: true };
     const audio: ConversionAudioOptions = { codec: format === 'webm' ? 'opus' : 'aac', bitrate: audioKbps(o) * 1000, forceTranscode: true };
     const plan: Pick<ConversionOptions, 'video' | 'audio' | 'trim' | 'copy'> = { video: encode, audio, copy: false };
-    let sourceHeight = track.displayHeight;
+    let shown = { width: track.displayWidth, height: track.displayHeight };
     let copied = false;
     if (job.toolId === 'video-convert' && o.remux === true) {
       plan.video = {}; plan.audio = {}; plan.copy = { mode: 'forced' }; copied = true;
@@ -124,7 +131,7 @@ async function nativeTranscode(job: FileJob, progress: Report): Promise<OutputFi
       if (o.fastTrim === true) { plan.video = {}; plan.audio = {}; plan.copy = { mode: 'forced', shiftTolerance: Infinity }; copied = true; }
     } else if (job.toolId === 'video-crop') {
       encode.crop = cropRect(o, track.displayWidth, track.displayHeight);
-      sourceHeight = encode.crop.height;
+      shown = encode.crop;
     } else if (job.toolId === 'video-rotate') {
       const turn = rotation(o);
       if (turn.mute) plan.audio = { discard: true };
@@ -133,13 +140,14 @@ async function nativeTranscode(job: FileJob, progress: Report): Promise<OutputFi
         encode.rotate = ((turn.degrees + (turn.flipV ? 180 : 0)) % 360) as Rotation;
         encode.flip = turn.flipH !== turn.flipV;
         encode.allowTransformationMetadata = false;
-        if (turn.degrees === 90 || turn.degrees === 270) sourceHeight = track.displayWidth;
+        if (turn.degrees === 90 || turn.degrees === 270) shown = { width: track.displayHeight, height: track.displayWidth };
       } else {
         // Only the audio is removed, so the picture is copied untouched.
         plan.video = {}; plan.copy = { mode: 'forced' }; copied = true;
       }
     }
-    if (!copied) encode.height = targetHeight(o, sourceHeight);
+    const size = copied ? undefined : targetSize(o, shown.width, shown.height);
+    if (size) { encode.width = size.width; encode.height = size.height; encode.fit = 'fill'; }
 
     let target: BufferTarget | StreamTarget;
     let handle: FileSystemFileHandle | undefined;
@@ -323,7 +331,7 @@ async function transcode(job: FileJob, ff: Ffmpeg): Promise<OutputFile> {
   const before: string[] = [];
   const after: string[] = [];
   const filters: string[] = [];
-  let height = video.height;
+  let shown = { width: video.width, height: video.height };
   let audio = audioPart(info);
   if (job.toolId === 'video-trim') {
     const range = trimRange(o, info.duration);
@@ -334,7 +342,7 @@ async function transcode(job: FileJob, ff: Ffmpeg): Promise<OutputFile> {
   } else if (job.toolId === 'video-crop') {
     const rect = cropRect(o, video.width, video.height);
     filters.push(`crop=${rect.width}:${rect.height}:${rect.left}:${rect.top}`);
-    height = rect.height;
+    shown = rect;
   } else if (job.toolId === 'video-rotate') {
     const turn = rotation(o);
     if (turn.mute) audio = 'none';
@@ -347,10 +355,10 @@ async function transcode(job: FileJob, ff: Ffmpeg): Promise<OutputFile> {
     else if (turn.degrees === 180) filters.push('hflip', 'vflip');
     if (turn.flipH) filters.push('hflip');
     if (turn.flipV) filters.push('vflip');
-    if (turn.degrees === 90 || turn.degrees === 270) height = video.width;
+    if (turn.degrees === 90 || turn.degrees === 270) shown = { width: video.height, height: video.width };
   }
-  const scaled = targetHeight(o, height);
-  filters.push(scaled ? `scale=-2:${scaled}` : EVEN_SIZE);
+  const size = targetSize(o, shown.width, shown.height);
+  filters.push(size ? `scale=${size.width}:${size.height}` : EVEN_SIZE);
   ff.run([...before, '-i', source, ...after, ...streams, '-vf', filters.join(','), ...encoderArgs(format, o, { video: 'encode', audio }), out], 'Encoding with compatibility engine');
   return videoFile(job, ff, out, format);
 }

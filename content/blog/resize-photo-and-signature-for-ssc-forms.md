@@ -128,7 +128,7 @@ The resizer changes size and shape.
 It does not fix lighting, straighten a tilted photo or change the background.
 
 If you need a plain background, [Remove Background](/image/remove-background) can cut you out of the photo first.
-It downloads a model of about 95 MB the first time you use it.
+It downloads a model of about 96 MB the first time you use it, and shows the size next to the button before you start.
 When you then run the cut-out through the SSC photo page, the empty background becomes white.
 
 The tool cannot read HEIC, the format many iPhones save photos in.

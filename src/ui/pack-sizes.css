@@ -1,0 +1,4 @@
+.model-download-note{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:#f1f4ec;color:#3d4437;font-size:13px;line-height:1.55;text-align:left}
+.model-download-note strong{display:block;color:#292c26}
+.model-download-note[data-state="ready"],.model-download-note[data-state="checking"]{background:transparent;color:var(--muted)}
+.model-download-note[data-state="blocked"]{background:#fff6e5;border-color:#ecd9ae;color:#5c4a1c}

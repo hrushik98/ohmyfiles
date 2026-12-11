@@ -238,6 +238,99 @@ test('Download ZIP keeps the file names shown in the result list', async ({ page
   for (const bytes of Object.values(entries)) expect(Buffer.from(bytes.subarray(0, 3))).toEqual(Buffer.from([255, 216, 255]));
 });
 
+test.describe('download sizes come from the build manifest', () => {
+  // Without the service worker every request for the manifest can be held back by the test.
+  test.use({ serviceWorkers: 'block' });
+  const megabytes = (bytes: number) => `${(bytes / 1024 ** 2).toFixed(1)} MB`;
+  type Manifest = { cacheName: string; groups: Record<string, { assets: string[]; bytes: number; sizes?: Record<string, number> }> };
+  const manifest = async (request: import('@playwright/test').APIRequestContext) => (await (await request.get('/offline-pack.json')).json()) as Manifest;
+  /** Holds every answer for the manifest until the returned function is called. */
+  async function holdManifest(page: import('@playwright/test').Page) {
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/offline-pack.json', async route => { await held; await route.continue(); });
+    return release;
+  }
+
+  test('the offline panel shows a loading state until the sizes are known, never 0 B', async ({ page, request }) => {
+    const pack = await manifest(request);
+    const release = await holdManifest(page);
+    await page.goto('/');
+    await page.getByRole('button', { name: /Offline/ }).first().click();
+    const panel = page.getByRole('dialog');
+    await expect(panel.locator('.pack-total')).toContainText('Full offline pack: checking size.');
+    await expect(panel.locator('.pack-row small')).toHaveText(Array(8).fill('Checking size'));
+    await expect(panel).not.toContainText('0 B');
+    await expect(panel).not.toContainText('Not downloaded');
+    release();
+    const total = Object.values(pack.groups).reduce((sum, group) => sum + group.bytes, 0);
+    await expect(panel.locator('.pack-total')).toContainText(`Full offline pack: ${megabytes(total)}.`);
+    await expect(panel.locator('.pack-row', { hasText: 'Transcription Model' }).locator('small')).toHaveText(`${megabytes(pack.groups.transcription.bytes)} download`);
+    await expect(panel.locator('.pack-row', { hasText: 'Background Removal Model' }).locator('small')).toHaveText(`${megabytes(pack.groups.background_removal.bytes)} download`);
+  });
+
+  test('the privacy page states the real size of each engine and model', async ({ page, request }) => {
+    const pack = await manifest(request);
+    const release = await holdManifest(page);
+    await page.goto('/privacy');
+    await expect(page.locator('.pack-size[data-group="transcription"]')).toHaveText('checking the size');
+    release();
+    for (const group of ['pdf', 'compatibility', 'transcription', 'background_removal', 'ocr']) await expect(page.locator(`.pack-size[data-group="${group}"]`)).toHaveText(megabytes(pack.groups[group].bytes));
+    // The card used to be squeezed into the first of three grid columns.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    expect((await page.locator('.privacy-inspector .tool-list > div').boundingBox())!.width).toBe(800);
+    // The page used to say 150 MB for transcription and 50 MB for background removal.
+    await expect(page.locator('.privacy-inspector')).not.toContainText(/150 ?MB|approx/);
+    await expect(page.locator('li', { hasText: 'Whisper tiny' })).toContainText(`(${megabytes(pack.groups.transcription.bytes)}) - A speech-to-text model, downloaded the first time you run Transcribe Audio.`);
+  });
+
+  test('a tool that needs a model says what its first run downloads, next to the button', async ({ page, request, context }) => {
+    const pack = await manifest(request);
+    const note = page.locator('.model-download-note');
+    await page.goto('/image/remove-background');
+    await page.getByLabel('Select files', { exact: true }).setInputFiles(fixture('photo.webp'));
+    await expect(note).toHaveText(`One-time download: ${megabytes(pack.groups.background_removal.bytes)}Pressing Remove Background first downloads the background removal model, then keeps it on this device. Later runs need no download and work offline. Your file is never uploaded.`);
+    expect(await note.evaluate(element => element.nextElementSibling?.textContent)).toContain('Remove Background');
+    // Offline, the same note says why the tool cannot start yet.
+    await context.setOffline(true);
+    await expect(note).toHaveText(`Needs a ${megabytes(pack.groups.background_removal.bytes)} download firstYou are offline, and the background removal model is not on this device yet. Go online once to download it.`);
+    await context.setOffline(false);
+
+    // OCR loads the worker, one engine build and the chosen language, not the whole pack.
+    const ocr = pack.groups.ocr.sizes!;
+    const file = (end: string) => Object.keys(ocr).find(asset => asset.endsWith(end))!;
+    const core = Math.max(...Object.keys(ocr).filter(asset => asset.endsWith('-lstm.wasm.js')).map(asset => ocr[asset]));
+    const first = (language: string) => megabytes(ocr[file('/worker.min.js')] + core + ocr[file(`/${language}.traineddata.gz`)]);
+    await page.goto('/pdf/ocr');
+    await page.getByLabel('Select files', { exact: true }).setInputFiles(fixture('scan.jpg'));
+    await expect(note).toContainText(`One-time download: ${first('eng')}Pressing OCR PDF first downloads the text recognition engine with the data for the chosen language`);
+    await page.locator('.settings').getByLabel('Language').selectOption('spa');
+    await expect(note).toContainText(`One-time download: ${first('spa')}`);
+    expect(first('spa')).not.toBe(first('eng'));
+    // With the engine and English on the device, English needs nothing and French only its own language data.
+    await page.evaluate(async ({ cacheName, assets }) => { await (await caches.open(cacheName)).addAll(assets); }, { cacheName: pack.cacheName, assets: [file('/worker.min.js'), file('-simd-lstm.wasm.js'), file('/eng.traineddata.gz')] });
+    await page.locator('.settings').getByLabel('Language').selectOption('eng');
+    await expect(note).toHaveText('Nothing to download: the text recognition engine with the data for the chosen language is already on this device.');
+    await page.locator('.settings').getByLabel('Language').selectOption('fra');
+    await expect(note).toContainText(`One-time download: ${megabytes(ocr[file('/fra.traineddata.gz')])}`);
+
+    // A tool without a model has no such note.
+    await page.goto('/pdf/merge');
+    await page.getByLabel('Select files', { exact: true }).setInputFiles([fixture('one.pdf'), fixture('two.pdf')]);
+    await expect(page.getByRole('button', { name: 'Merge PDF', exact: true })).toBeVisible();
+    await expect(note).toHaveCount(0);
+  });
+
+  test('tool FAQs describe the model download the way the page behaves', async ({ page }) => {
+    for (const [route, button] of [['/audio/transcribe', 'Transcribe Audio'], ['/image/remove-background', 'Remove Background']]) {
+      await page.goto(route);
+      const answer = page.locator('details', { hasText: 'Is the model downloaded?' });
+      await expect(answer, route).toContainText(`Yes, the first time you press ${button}. The page shows the size of the download next to the button before you start.`);
+      await expect(page.locator('main'), route).not.toContainText('explicitly');
+    }
+  });
+});
+
 test('a tool that needs a model pack is offline-ready only when that pack is cached too', async ({ page }) => {
   (page as unknown as { problems: string[] }).problems.length = 0;
   const cache = (groups: string[]) => page.evaluate(async names => {

@@ -7,7 +7,7 @@
   "tag": "images",
   "tools": ["image-remove-background", "image-convert", "image-compress"],
   "faqs": [
-    ["Is the photo uploaded to remove the background?", "No. A model runs inside your browser on your own device. The only download is the model itself, about 95 MB, the first time you use the tool."],
+    ["Is the photo uploaded to remove the background?", "No. A model runs inside your browser on your own device. The only download is the model itself, 96.3 MB when I checked, the first time you use the tool. The page shows the size next to the button before you start."],
     ["Does it work offline?", "Yes, after the first use. I switched the browser to offline mode after one run and removed a background again without a connection."],
     ["Why is part of my subject see-through?", "The model was unsure whether that area was subject or background, so it made it partly transparent. It happened in my tests where a dark body met a dark background and where the subject ran out of focus. A background with more contrast gives a cleaner cut."],
     ["Can I get a white background instead of a transparent one?", "Yes. Set Background to White, Black or Studio green before you press Remove Background. Transparent is the default. On a solid background the picture has no transparency left, and you can save it as JPG under File format."],
@@ -20,7 +20,7 @@
 
 To remove the background from an image without uploading it, open [Remove Background](/image/remove-background), choose the picture and press "Remove Background".
 A model on your own device finds the main subject and saves it as a PNG with a transparent background.
-The first use downloads the model, about 95 MB, and after that the tool works with no internet connection.
+The first use downloads the model, about 96 MB, and after that the tool works with no internet connection.
 
 It handled a clear subject on a soft background well in my tests, and it failed badly on close-ups with no clear subject.
 Both are shown below, so you know what to expect before you spend the download.
@@ -35,8 +35,11 @@ Both are shown below, so you know what to expect before you spend the download.
    Transparent is selected at first.
    With a solid colour a "File format" setting appears: "PNG (lossless)" or "JPG (smaller file)".
 4. Leave "Edge softening (px)" at 0 for a crisp edge, or raise it, up to 4, to blur the edge slightly.
-5. Press "Remove Background".
-6. The first time, the model is downloaded before the work starts.
+5. Check the note above the button.
+   Before the first run it says "One-time download: 96.3 MB".
+   Once the model is on your device it says "Nothing to download".
+6. Press "Remove Background".
+   The first time, the model is downloaded before the work starts.
    Later runs go straight to work.
 7. When "All done. All yours." appears, press "Download".
 
@@ -51,7 +54,7 @@ Check hair, glass and shadows, and keep your original."
 ## The model download, and working offline
 
 Background removal needs a model that is too big to load with the page.
-The site describes it as about 95 MB.
+So the page tells you the size before you commit to it: the note above the button read "One-time download: 96.3 MB" on my first visit.
 The [Model manager](/models) page listed it as 96.3 MB in 5 files when I checked, and says the tool needs about 1024 MB of memory while it runs.
 
 That memory figure matters on phones.

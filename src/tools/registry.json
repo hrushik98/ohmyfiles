@@ -970,7 +970,7 @@
     "category": "pdf",
     "name": "OCR PDF",
     "shortDescription": "Make text in images searchable.",
-    "longDescription": "Extract text from your document locally and create a searchable PDF. The language model is downloaded to your device once.",
+    "longDescription": "Extract text from your document locally and create a searchable PDF. The first run downloads the text recognition engine and the data for the chosen language, and the page shows the size next to the button before you start.",
     "acceptedMimeTypes": [
       "application/pdf",
       "image/jpeg",
@@ -1511,7 +1511,7 @@
       ],
       [
         "Is the model downloaded?",
-        "Yes, explicitly: about 95 MB the first time you use this tool, then kept on this device for offline use. Your image never leaves the device."
+        "Yes, the first time you press Remove Background. The page shows the size of the download next to the button before you start. The model is then kept on this device, so later runs need no download and work offline. Your image never leaves the device."
       ]
     ]
   },
@@ -1521,7 +1521,7 @@
     "category": "audio",
     "name": "Transcribe Audio",
     "shortDescription": "Convert speech to text.",
-    "longDescription": "Transcribe audio files locally in your browser using an AI model. Includes timestamps for subtitles. Privacy is guaranteed as audio never leaves your device.",
+    "longDescription": "Transcribe speech locally in your browser with a small Whisper model: English best, plus rough drafts in Spanish, German, Italian, Russian and Indonesian. Includes timestamps for subtitles. Your audio never leaves your device.",
     "acceptedMimeTypes": [
       "audio/mpeg",
       "audio/wav",
@@ -1566,17 +1566,21 @@
     "formats": "MP3, WAV, M4A, AAC, FLAC, OGG, Opus, WebM, MP4, MOV, MKV",
     "instructions": [
       "Select an audio or video file.",
-      "Choose a language or auto-detect (detection can be uncertain).",
+      "Leave Language on Auto-detect, or choose the language that is spoken.",
       "Transcribe locally and save TXT, SRT or WebVTT."
     ],
     "faqs": [
       [
         "What are the limits?",
-        "Background noise, overlapping speakers, accents, music, code-switching and low-quality recordings all reduce accuracy. There is no speaker diarization, translation or summarization - transcription only."
+        "Background noise, overlapping speakers, accents, music, switching between languages and low-quality recordings all reduce accuracy. Speakers are not labelled, and nothing is translated or summarized - transcription only."
       ],
       [
         "Is the model downloaded?",
-        "Yes, explicitly: about 55 MB the first time you use this tool, then cached for offline use. Your audio never leaves the device."
+        "Yes, the first time you press Transcribe Audio. The page shows the size of the download next to the button before you start. The model is then kept on this device, so later runs need no download and work offline. Your audio never leaves the device."
+      ],
+      [
+        "Which languages can it transcribe?",
+        "English works best. Spanish, German, Italian, Russian and Indonesian come out as a rough draft with a wrong word in most sentences. Auto-detect picks between them. Other languages are not offered, because the small model that fits in a browser gets them wrong too often, and a recording in one of them is stopped with a message instead of being turned into invented text."
       ]
     ]
   },

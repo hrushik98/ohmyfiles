@@ -83,6 +83,11 @@ function tone(file: string, frequency: number, from: number, length: number) {
   for (let i = 0; i < count; i++) { const sample = raw.readInt16LE(i * 2) / 32768; real += sample * Math.cos(2 * Math.PI * frequency * i / 8000); imaginary += sample * Math.sin(2 * Math.PI * frequency * i / 8000); }
   return count ? 2 * Math.hypot(real, imaginary) / count : 0;
 }
+/** Width and height of the picture as a player shows it, with any rotation flag applied. */
+function shownSize(file: string) {
+  const bmp = execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-frames:v', '1', '-c:v', 'bmp', '-f', 'image2pipe', '-'], { maxBuffer: 64 * 1024 ** 2 });
+  return [bmp.readInt32LE(18), Math.abs(bmp.readInt32LE(22))];
+}
 /** A hash of every decoded picture, to prove that a stream was copied without any change. */
 const pictureHash = (file: string) => execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-map', '0:v:0', '-f', 'md5', '-']).toString().trim();
 const select = (label: string, value: string): Configure => async page => { await page.getByLabel(label).selectOption(value); };
@@ -118,6 +123,34 @@ test.describe('video-compress', () => {
     const out = probe(await save(page));
     expect([out.video!.codec_name, out.video!.width, out.video!.height, out.audio!.codec_name]).toEqual(['h264', 320, 240, 'aac']);
     expect(out.frames).toBe(51);
+  });
+});
+
+test.describe('maximum resolution limits the short side', () => {
+  test('an upright 720x1280 clip at 480p becomes 480x854, not 270x480', async ({ page }) => {
+    await run(page, 'video/compress', [clip('tall-720x1280.mp4')], select('Maximum resolution', '480'));
+    expect(await engine(page)).toContain('browser codecs');
+    expect(shownSize(await save(page))).toEqual([480, 854]);
+  });
+  test('a clip recorded sideways with a rotation flag is treated by the size it is shown at', async ({ page }) => {
+    expect(shownSize(clip('tall-flagged.mp4'))).toEqual([720, 1280]);
+    await run(page, 'video/compress', [clip('tall-flagged.mp4')], select('Maximum resolution', '480'));
+    expect(shownSize(await save(page))).toEqual([480, 854]);
+    // 720p already fits a clip whose short side is 720, so the size is kept.
+    await run(page, 'video/convert', [clip('tall-flagged.mp4')], select('Maximum resolution', '720'));
+    expect(shownSize(await save(page))).toEqual([720, 1280]);
+  });
+  test('the local FFmpeg engine applies the same rule', async ({ page }) => {
+    await run(page, 'video/compress', [clip('tall-540x960.avi')], select('Maximum resolution', '360'));
+    expect(await engine(page)).toContain('FFmpeg WASM');
+    expect(shownSize(await save(page))).toEqual([360, 640]);
+  });
+  test('turning a wide clip upright measures the turned picture, and a crop measures the cropped area', async ({ page }) => {
+    await run(page, 'video/rotate', [clip('wide-1280x720.mp4')], all(select('Rotate', '90'), select('Maximum resolution', '480')));
+    expect(shownSize(await save(page))).toEqual([480, 854]);
+    // The preview selects the whole frame once it has measured the video, so the area is typed after it appears.
+    await run(page, 'video/crop', [clip('wide-1280x720.mp4')], all(async p => { await expect(p.getByTestId('crop-box')).toBeVisible(); }, fill('Crop width', 600), fill('Crop height', 720), select('Maximum resolution', '480')));
+    expect(shownSize(await save(page))).toEqual([480, 576]);
   });
 });
 

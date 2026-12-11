@@ -23,6 +23,8 @@ export interface ModelEntry {
   tools: string[];
   memoryEstimateMB: number;
   description: string;
+  /** What a tool page calls the download, as in "downloads the speech-to-text model". */
+  downloadLabel: string;
 }
 
 export type ModelState = 'cached' | 'partial' | 'missing' | 'unknown';
@@ -62,6 +64,7 @@ export const MODEL_CATALOG: ModelEntry[] = [
     tools: ['audio-transcribe'],
     memoryEstimateMB: 512,
     description: 'Turns speech into text. It is the smallest Whisper model, so it is quick but makes more mistakes than large server models, most of all with noise, accents and names.',
+    downloadLabel: 'the speech-to-text model',
   },
   {
     id: 'imgly-background',
@@ -72,6 +75,7 @@ export const MODEL_CATALOG: ModelEntry[] = [
     tools: ['image-remove-background'],
     memoryEstimateMB: 1024,
     description: 'Finds the main subject of a picture and cuts it out. Hair, glass and shadows are estimates. Large pictures are slow on phones.',
+    downloadLabel: 'the background removal model',
   },
   {
     id: 'tesseract-ocr',
@@ -82,6 +86,7 @@ export const MODEL_CATALOG: ModelEntry[] = [
     tools: ['pdf-ocr'],
     memoryEstimateMB: 256,
     description: 'Reads printed text from scans and photos. Handwriting and faint or skewed scans stay unreliable.',
+    downloadLabel: 'the text recognition engine with the data for the chosen language',
   },
 ];
 
@@ -127,6 +132,44 @@ export async function getStatus(): Promise<ModelStatus[]> {
     });
   }
   return out;
+}
+
+/** The model a tool loads when it runs, or null for the many tools that need none. Never triggers network access. */
+export const modelFor = (toolId: string): ModelEntry | null => MODEL_CATALOG.find((e) => e.tools.includes(toolId)) ?? null;
+
+export interface PendingDownload {
+  entry: ModelEntry;
+  /** Bytes a run of the tool still has to fetch. 0 when everything it needs is on this device. */
+  bytes: number;
+}
+
+/**
+ * What pressing the run button of a tool will download right now, or null for a tool that needs no model.
+ * Sizes come from the build manifest and "already here" from Cache Storage, so the answer cannot drift from
+ * what is really served and stored. Never downloads a model file.
+ */
+export async function pendingDownload(toolId: string, options: { language?: string } = {}): Promise<PendingDownload | null> {
+  const entry = modelFor(toolId);
+  if (!entry) return null;
+  const group = (await getPack()).groups[entry.pack];
+  const sizes = group?.sizes;
+  if (!group?.assets.length || !sizes) throw new Error(`The files for "${entry.name}" are not part of this build.`);
+  const stored = async (asset: string) => {
+    try { return typeof caches !== 'undefined' && !!(await caches.match(asset, { ignoreVary: true })); } catch { return false; }
+  };
+  let needed = group.assets;
+  if (entry.id === 'tesseract-ocr') {
+    // One OCR run loads the worker, the chosen language and a single engine build, which Tesseract picks by the
+    // device's SIMD support. The other languages and builds in the pack are not fetched.
+    const cores = group.assets.filter((asset) => asset.endsWith('-lstm.wasm.js'));
+    const storedCore = (await Promise.all(cores.map(async (asset) => ((await stored(asset)) ? asset : null)))).find((asset) => asset !== null);
+    const core = storedCore ?? [...cores].sort((a, b) => sizes[b] - sizes[a])[0];
+    const language = `/${options.language || 'eng'}.traineddata.gz`;
+    needed = [...group.assets.filter((asset) => asset.endsWith('/worker.min.js') || asset.endsWith(language)), ...(core ? [core] : [])];
+  }
+  let bytes = 0;
+  for (const asset of needed) if (!(await stored(asset))) bytes += sizes[asset] ?? 0;
+  return { entry, bytes };
 }
 
 /**

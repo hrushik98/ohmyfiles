@@ -34,6 +34,13 @@ ffmpeg('-f', 'lavfi', '-i', 'testsrc2=size=240x320:rate=30', '-f', 'lavfi', '-i'
 // A longer 720p clip for compression and frame extraction at long intervals.
 ffmpeg('-f', 'lavfi', '-i', 'testsrc2=size=1280x720:rate=30', '-f', 'lavfi', '-i', 'sine=frequency=330:sample_rate=44100', '-t', '12',
   '-c:v', 'libx264', '-preset', 'veryfast', '-b:v', '3000k', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-ac', '2', `${dir}/long-720p.mp4`);
+// Upright phone clips for the "Maximum resolution" option, which limits the short side. One is stored upright (720x1280),
+// one is stored sideways with a rotation flag the way phones record (1280x720, shown as 720x1280), and one is an AVI
+// (540x960) that only the FFmpeg engine can read.
+ffmpeg('-f', 'lavfi', '-i', 'testsrc2=size=720x1280:rate=25', '-t', '1.2', '-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-an', `${dir}/tall-720x1280.mp4`);
+ffmpeg('-f', 'lavfi', '-i', 'testsrc2=size=1280x720:rate=25', '-t', '1.2', '-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-an', `${dir}/wide-1280x720.mp4`);
+ffmpeg('-display_rotation:v:0', '90', '-i', `${dir}/wide-1280x720.mp4`, '-c', 'copy', `${dir}/tall-flagged.mp4`);
+ffmpeg('-f', 'lavfi', '-i', 'testsrc2=size=540x960:rate=25', '-t', '1', '-c:v', 'mpeg4', '-q:v', '5', '-an', `${dir}/tall-540x960.avi`);
 // An 880 Hz tone to add to a video.
 ffmpeg('-f', 'lavfi', '-i', 'sine=frequency=880:sample_rate=44100', '-t', '2', '-ac', '2', '-c:a', 'libmp3lame', '-b:a', '128k', `${dir}/tone.mp3`);
 // anim.gif: five 100x80 frames of one colour each, 0.2 s per frame.
@@ -54,6 +61,6 @@ await writeFile(`${dir}/not-a-video.mp4`, 'NOT_A_VIDEO_PRIVATE');
 await writeFile(`${dir}/broken.mp4`, Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypisom'), Buffer.from([0, 0, 2, 0]), Buffer.from('isomiso2'), Buffer.alloc(4096, 0x5a)]));
 await writeFile(`${dir}/empty.mp4`, '');
 
-const expected = ['quad.mp4', 'видео 影片.mp4', 'rotated.mp4', 'clip.mkv', 'clip.avi', 'silent.mov', 'portrait.webm', 'long-720p.mp4', 'tone.mp3', 'anim.gif', 'still-1.png', 'still-2.jpg', 'still-3.webp', 'not-a-video.mp4', 'broken.mp4'];
+const expected = ['quad.mp4', 'видео 影片.mp4', 'rotated.mp4', 'clip.mkv', 'clip.avi', 'silent.mov', 'portrait.webm', 'long-720p.mp4', 'tall-720x1280.mp4', 'wide-1280x720.mp4', 'tall-flagged.mp4', 'tall-540x960.avi', 'tone.mp3', 'anim.gif', 'still-1.png', 'still-2.jpg', 'still-3.webp', 'not-a-video.mp4', 'broken.mp4'];
 for (const name of expected) if (!(await stat(`${dir}/${name}`)).size) throw new Error(`Fixture video/${name} was generated empty.`);
 console.log(`Generated ${expected.length + 1} video-test fixtures.`);
