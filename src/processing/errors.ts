@@ -29,7 +29,7 @@ export function normalizeError(error: unknown): AppError {
   
   if (msg.includes('PASSWORD_REQUIRED') || msg.toLowerCase().includes('password protected')) return new AppError(ERROR_CODES.PASSWORD_REQUIRED, 'This document is password protected. Unlock it before processing.');
   if (msg.includes('INCORRECT_PASSWORD') || msg.toLowerCase().includes('invalid password')) return new AppError(ERROR_CODES.INCORRECT_PASSWORD, 'The provided password was incorrect.');
-  if (msg.includes('INSUFFICIENT_MEMORY') || msg.toLowerCase().includes('exceeds')) return new AppError(ERROR_CODES.INSUFFICIENT_MEMORY, 'The file is too large to process on this device. Try a smaller file or a different browser.');
+  if (msg.includes('INSUFFICIENT_MEMORY') || /out of memory|allocation failed|exceeds (the )?(maximum|max) (size|length|canvas|supported)|memory access out of bounds/i.test(msg)) return new AppError(ERROR_CODES.INSUFFICIENT_MEMORY, 'The file is too large to process on this device. Try a smaller file or a different browser.');
   if (msg.includes('INSUFFICIENT_STORAGE')) return new AppError(ERROR_CODES.INSUFFICIENT_STORAGE, 'Free some browser storage to process this file.');
   if (msg.includes('CODEC_UNAVAILABLE') || msg.toLowerCase().includes('cannot decode')) return new AppError(ERROR_CODES.DECODER_UNAVAILABLE, 'We couldn\'t decode this file in this browser. It may use an unsupported format.');
   if (msg.includes('ENCODER_UNAVAILABLE')) return new AppError(ERROR_CODES.ENCODER_UNAVAILABLE, 'We couldn\'t encode the output format in this browser.');

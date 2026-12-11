@@ -15,7 +15,7 @@ self.onmessage=async({data}:MessageEvent<WorkerRequest>)=>{
    progress(null,'Loading local compatibility engine (about 32 MB)');
    file=await compatibilityProcess(job,progress);engine='FFmpeg WASM';
   }
-  self.postMessage({type:'result',jobId:job.id,result:{files:[file],inputBytes:job.inputs[0].size,outputBytes:file.blob.size,processingTimeMs:performance.now()-started,engineUsed:engine}});
+  self.postMessage({type:'result',jobId:job.id,result:{files:[file],inputBytes:job.inputs.reduce((sum,f)=>sum+f.size,0),outputBytes:file.blob.size,processingTimeMs:performance.now()-started,engineUsed:engine}});
  }catch(error){self.postMessage({type:'error',jobId:job.id,error:'PROCESSING_FAILED: '+(error instanceof Error?error.message:'The local codec could not process this file.')});}
 };
 async function nativeProcess(job:FileJob,progress:(n:number|null,s:string)=>void):Promise<OutputFile>{ if(isAudioTool(job.toolId))return nativeAudio(job,progress); if(job.toolId==='media-create-gif' || job.toolId==='media-gif-extract') throw new Error('Requires FFmpeg');
