@@ -1,10 +1,14 @@
 # OhMyFiles
 
-Privacy-first, browser-local PDF, image, audio and video utilities.
-The initial milestone contains thirteen working tools.
+Privacy-first, browser-local PDF, image, audio, video, document, archive, text and developer utilities.
+92 tools run entirely on your device.
 No file-processing API, accounts or analytics are present.
 
 Live at https://ohmyfiles.com
+
+<video src="https://github.com/hrushik98/ohmyfiles/raw/main/docs/media/ohmyfiles-launch-film.mp4" controls width="100%"></video>
+
+[Watch the launch film](docs/media/ohmyfiles-launch-film.mp4)
 
 ## Run
 
