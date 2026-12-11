@@ -3,12 +3,13 @@
   "title": "Resize Image to 20 KB, 50 KB or 100 KB (Free, No Upload)",
   "description": "Shrink a phone photo under 20 KB, 50 KB or 100 KB for a form, in your browser. Real results, and what really decides a JPEG's size: pixels, quality and detail.",
   "date": "2026-12-11",
+  "updated": "2026-12-11",
   "tag": "forms",
   "tools": ["image-form-size", "image-compress"],
   "faqs": [
     ["Why did my photo get so small in pixels at 20 KB?", "A detailed phone photo needs many bytes per pixel to look clean. To fit 20 KB without turning blocky, the tool keeps the quality up and removes pixels instead. In my test a 4128×2322 street photo came out at 427×240. A plain picture such as a signature keeps far more pixels at the same size."],
     ["The form says 20-50 KB. Which page should I use?", "If the form also gives a pixel size, use Photo and Signature for Forms, enter both and set Minimum size (KB) to 20. If it only gives the KB range, the Photo under 50 KB page fits under the top of the range, and you can raise the minimum in the settings."],
-    ["Will the result be a JPG?", "Yes. The Photo under 20, 50, 100 and 200 KB pages always save a JPG. Compress Image saves WebP unless you change Output format to JPG or Same as input, so check that setting if your form only accepts JPG."],
+    ["Will the result be a JPG?", "Yes. The Photo under 20, 50, 100 and 200 KB pages always save a JPG. Compress Image keeps the format of the file you add unless you change Output format, so a PNG or WebP photo stays PNG or WebP. Set Output format to JPG if your form only accepts JPG."],
     ["Can I resize a PNG or WebP to 20 KB?", "Yes. JPG, PNG, WebP, AVIF and BMP are read, and the result is a JPG. Transparent parts of a PNG become white."],
     ["Is my photo uploaded?", "No. The photo is resized in your browser and saved straight to your device. In my test runs the page made no request that carried the file."]
   ],
@@ -117,11 +118,11 @@ Both make JPGs smaller, but they answer different questions.
 | --- | --- | --- |
 | You choose | A size limit in KB | Quality and maximum width |
 | Result size | Always under the limit | Whatever those settings produce |
-| Output format | Always JPG | WebP unless you choose JPG or Same as input |
+| Output format | Always JPG | Same as the file you add, unless you choose JPG, PNG or WebP |
 | Best for | Forms with a KB limit | Making photos lighter for sharing or a website |
 
 For a form, use the Photo under pages, because they hit the number for you.
-If you do use Compress Image for a form, set **Output format** to **JPG**: with the default WebP the same street photo came out as a .webp file, which a form that asks for JPG will refuse.
+If you do use Compress Image for a form, check **Output format**: it starts on "Same as input", so a JPG stays a JPG, but a PNG or WebP photo stays in that format, which a form that asks for JPG will refuse. Set it to **JPG** for those.
 
 ## Tips for a better result
 

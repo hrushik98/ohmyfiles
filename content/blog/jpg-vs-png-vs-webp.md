@@ -3,13 +3,14 @@
   "title": "JPG vs PNG vs WebP: Which Image Format Should You Use?",
   "description": "JPG for photos that open anywhere, PNG for exact pixels, WebP for the smallest file. Compared with sizes measured on a real photo and screenshot.",
   "date": "2026-12-11",
+  "updated": "2026-12-11",
   "tag": "images",
   "tools": ["image-convert", "image-compress"],
   "faqs": [
     ["Is WebP always smaller than JPG?", "At quality settings of 60%, 82% and 95% it was smaller in every test I ran. At 82% the gap was about 30% on a photo and about 46% on a screenshot. The gap changes from image to image, so convert your own file and compare."],
     ["Does converting a JPG to PNG improve its quality?", "No. The detail that JPG removed is gone. Converting to PNG only stores the same damaged pixels in a much larger file."],
     ["Which format keeps a transparent background?", "PNG and WebP both keep transparency. JPG cannot. When I converted a transparent logo to JPG the clear areas became white."],
-    ["Why did my PNG get bigger after converting or compressing it?", "PNG is lossless, so the quality slider has nothing to remove, and the browser's PNG writer is not the most compact one. In my tests a PNG saved again as PNG grew every time. Convert to WebP or JPG to make it smaller."],
+    ["Can a PNG be made smaller without losing quality?", "A little. PNG is lossless, so the quality slider has nothing to remove, but the tool stores the same pixels more tightly. In my tests a photo shrank by 4.5% and a simple logo by 59%. With Same as input, Compress Image never returns a bigger file: if it cannot beat the original it gives the original back and says so. For a large saving, convert to WebP or JPG."],
     ["Which format should I use for an online form?", "Use what the form asks for, which is usually JPG. Many upload forms still reject WebP. Check the notice for the exact format and size before you upload."],
     ["Are my images uploaded when I convert them?", "No. The conversion runs in your browser on your device. The result page for each run shows No uploads."]
   ],
@@ -30,8 +31,8 @@ The rest of this page explains why, with file sizes I measured by converting a r
 | Best for | Photos | Screenshots, logos, line art, editing | Photos and graphics on the web |
 | Weak at | Text, sharp edges, repeated saving | Photos (huge files) | Old software and strict upload forms |
 | Opens everywhere | Yes | Yes | In current browsers and most current apps |
-| Photo test, 512 x 512 | 56.0 KB | 587.7 KB | 39.0 KB |
-| Screenshot test, 1280 x 800 | 74.6 KB | 167.8 KB | 40.1 KB |
+| Photo test, 512 x 512 | 56.0 KB | 449.5 KB | 39.0 KB |
+| Screenshot test, 1280 x 800 | 74.6 KB | 115.4 KB | 40.1 KB |
 
 The JPG and WebP sizes are at the converter's default quality of 82%.
 The details of both tests are below.
@@ -69,7 +70,7 @@ The photo was a 512 x 512 close-up of a zebra against blurred grass, saved as a 
 
 | Output | Quality | Size |
 | --- | --- | --- |
-| PNG | lossless | 587.7 KB |
+| PNG | lossless | 449.5 KB |
 | JPG | 95% | 108.6 KB |
 | JPG | 82% | 56.0 KB |
 | JPG | 60% | 36.1 KB |
@@ -78,12 +79,12 @@ The photo was a 512 x 512 close-up of a zebra against blurred grass, saved as a 
 | WebP | 60% | 24.9 KB |
 | WebP | 100% | 354.3 KB |
 
-At 82% the JPG was less than a tenth of the PNG, and the WebP was about 30% smaller than the JPG.
+At 82% the JPG was about an eighth of the PNG, and the WebP was about 30% smaller than the JPG.
 A similarity score against the original (SSIM, where 1 is identical) put the two almost level at that setting: 0.957 for JPG and 0.958 for WebP.
 So WebP gave the same measured fidelity in a smaller file.
 
 For a photo, PNG is the wrong choice unless you are going to edit it further.
-It was ten times the size of a JPG that looks the same at normal viewing size.
+It was eight times the size of a JPG that looks the same at normal viewing size.
 
 ### A real flat graphic
 
@@ -92,7 +93,7 @@ The browser saved it as a 118.8 KB PNG.
 
 | Output | Quality | Size |
 | --- | --- | --- |
-| PNG | lossless | 167.8 KB |
+| PNG | lossless | 115.4 KB |
 | JPG | 95% | 117.9 KB |
 | JPG | 82% | 74.6 KB |
 | JPG | 60% | 52.6 KB |
@@ -120,14 +121,14 @@ Converted to WebP it was 2.4 KB and stayed transparent.
 
 **WebP at 100% is lossless.**
 In both tests the WebP made at quality 100 matched the source pixel for pixel.
-It was smaller than the tool's PNG for the photo and slightly larger for the screenshot.
+It was smaller than the tool's PNG for the photo and larger for the screenshot.
 
-**Saving a PNG as PNG made it bigger.**
-The photo went from 470.6 KB to 587.7 KB, the screenshot from 118.8 KB to 167.8 KB, and the logo from 5.1 KB to 12.6 KB.
+**Saving a PNG as PNG made it a little smaller, never bigger.**
+The photo went from 470.6 KB to 449.5 KB, the screenshot from 118.8 KB to 115.4 KB, and the logo from 5.1 KB to 2.1 KB.
 The pixels were identical each time.
-The PNG writer in the browser simply packs less tightly than the programs that made the originals.
-If you have a PNG and want a smaller file, do not convert it to PNG.
-Convert it to WebP, or to JPG if it is a photo.
+The tool stores only what the picture needs: a short colour list for a logo with few colours, and no transparency channel for a picture that has none.
+On a photo or a busy screenshot that gains only a few percent, because PNG is lossless.
+If you have a PNG and want a much smaller file, convert it to WebP, or to JPG if it is a photo.
 
 ## When each format wins
 
@@ -182,14 +183,17 @@ An animated GIF is converted to a single still frame, and re-encoding removes th
 Sometimes you already have the right format and only need fewer kilobytes.
 [Compress Image](/image/compress) has an "Output format" setting with "Same as input" as a choice, a "Quality" slider that starts at 82%, and a "Maximum width (px)" box that starts at 1920.
 
-On the live page "Output format" was set to WebP when I opened it, so choose "Same as input" if the format must not change.
+"Output format" starts on "Same as input", so a JPG stays a JPG and a PNG stays a PNG unless you choose otherwise.
 
 I ran the photo saved as a 95% JPG, 108.6 KB, through it with "Same as input".
 It came out as a 57.6 KB JPG, a reduction of 47.0%.
 
-The same step does nothing useful for a PNG, for the reason given above.
-My screenshot grew from 118.8 KB to 167.8 KB when compressed as PNG.
+The same step saves much less on a PNG, for the reason given above.
+My screenshot went from 118.8 KB to 115.4 KB when compressed as PNG.
 Switching the output to WebP took it to 40.1 KB instead.
+
+With "Same as input" the result is never bigger than what you put in.
+If the tool cannot make the file smaller, it gives you the original back and the result line reads "Already compact, original kept".
 
 If the image is much larger than it will ever be shown, shrinking its dimensions with [Resize Image](/image/resize) saves more than any quality setting.
 

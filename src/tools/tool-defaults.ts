@@ -57,6 +57,7 @@ export const TOOL_DEFAULTS: Record<string, Record<string, string | number | bool
   'audio-reverse': { sampleRate: 0, channels: 0 },
   'video-extract-audio': { sampleRate: 0, channels: 0 },
   'audio-transcribe': { outputFormat: 'txt', language: 'en' },
+  'image-compress': { format: 'original' },
   'image-resize': { format: 'original', quality: 92 },
   'image-metadata': { format: 'original', quality: 95 },
   'image-batch': { resizeMode: 'none' },

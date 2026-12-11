@@ -3,12 +3,13 @@
   "title": "Remove Location Data From Photos (EXIF GPS)",
   "description": "Photos can carry the exact GPS position where they were taken. See what a photo reveals, remove the location and other EXIF data, and confirm it is gone.",
   "date": "2026-12-11",
+  "updated": "2026-12-11",
   "tag": "privacy",
   "tools": ["image-metadata", "image-exif"],
   "faqs": [
     ["Does a screenshot contain GPS location?", "A screenshot is made by the device, not by the camera, so it normally has no GPS tags. It can still show a location in what is on the screen, such as a map or an address."],
-    ["Does removing EXIF data reduce photo quality?", "The clean copy is re-encoded. With JPG output that means a small loss you are unlikely to see. Choose PNG as the output format if you want the pixels kept exactly."],
-    ["Will the photo still be the right way up?", "Yes. The rotation is applied to the pixels before the tag is dropped. A test photo stored as 400 by 300 with a 'rotate' tag came out as an upright 300 by 400 picture with no tag."],
+    ["Does removing EXIF data reduce photo quality?", "Not for a JPG, PNG or WebP with Output format left on Same as input. Only the metadata is taken out and the picture data is copied byte for byte. Choosing a different output format, or adding an AVIF, BMP or GIF, re-encodes the picture."],
+    ["Will the photo still be the right way up?", "Yes. A photo stored sideways keeps its rotation tag, and that tag is the only metadata left. A test photo stored as 400 by 300 with a 'rotate' tag still displayed as an upright 300 by 400 picture."],
     ["Can I remove only the location and keep the date and camera?", "Not with this tool. It removes all embedded metadata together. Use a desktop photo editor if you need to edit single tags."],
     ["Do messaging apps and social networks remove location for me?", "Some do when they recompress a photo, and some do not, especially when a photo is sent as a file. Send one to yourself and check it before you rely on it."],
     ["Can I stop my phone saving location in photos?", "Yes. Turn off location access for the camera app in your phone's privacy settings. Photos you took before that still have their location."]
@@ -77,7 +78,7 @@ That is everything a stranger would get from the file: where, when, and with whi
 
 1. Open [Remove Image Metadata](/image/remove-metadata).
 2. Add one or more photos. JPG, PNG, WebP, AVIF, BMP and GIF are accepted.
-3. Leave "Output format" on "Same as input", or pick "WebP", "JPG" or "PNG".
+3. Leave "Output format" on "Same as input" to keep the picture exactly as it is, or pick "WebP", "JPG" or "PNG" to convert it as well.
 4. Press "Remove Image Metadata".
 5. When you see "All done. All yours.", press "Download" or "Save As".
 
@@ -85,22 +86,30 @@ The clean copy gets a new name ending in `-metadata`, for example `photo-exif-me
 Your original file is not changed, so delete it yourself or keep it somewhere private.
 Share the clean copy, not the original.
 
-### How it works, and why the file size changes
+### How it works, and what happens to the file size
 
-The tool does not edit tags one by one.
-It decodes the picture to plain pixels and saves those pixels as a new file.
-The new file never had the old notes, so there is nothing left to forget.
+A JPG, PNG or WebP file is a list of labelled blocks.
+Some hold the picture, and others hold notes about it.
+With "Same as input" the tool copies the picture blocks byte for byte and leaves the notes out: EXIF, GPS, XMP, IPTC, comments, embedded thumbnails and anything stored after the end of the picture.
+The picture is not decoded and saved again, so its quality cannot change and the file cannot grow.
 
-Because the picture is saved again, the size can go up or down.
-My 934.0 KB test JPG, 1600 by 1200 pixels, came out as a 1.1 MB JPG, which is 155.0 KB larger.
-The pixel size stayed at 1600 by 1200.
-If size matters, run the clean copy through Compress Image afterwards, which is offered under "Keep going with this file".
+Two things are kept on purpose.
+The colour profile stays, so colours look the same.
+A photo stored sideways keeps its rotation tag and nothing else, so it still displays upright.
+
+My 934.0 KB test JPG, 1600 by 1200 pixels, came out as a 933.7 KB JPG, 282 bytes smaller.
+The result line read "Picture data untouched".
+If you want a smaller file, run the clean copy through Compress Image afterwards, which is offered under "Keep going with this file".
+
+If you pick a different output format, or add an AVIF, BMP or GIF, the tool decodes the picture and saves the pixels as a new file.
+That also removes the metadata, but the picture is re-encoded and the size can go up or down.
 
 ### Confirm it is gone
 
 Do not take the tool's word for it.
 Open the clean copy in [View Image EXIF](/image/exif) and press the button again.
 For my test file the report was one line: "No EXIF, GPS, IPTC or XMP metadata was found in this image."
+A photo that was stored sideways shows one remaining line, its Orientation, which is kept so the picture stays upright.
 
 ## Which ways of sharing remove location, and which do not
 
@@ -131,9 +140,9 @@ That is quick for one photo, but easy to forget.
 
 ## Limits you should know
 
-- It removes everything, not just GPS. The capture date, camera model and any copyright or caption text embedded in the file go too.
+- It removes everything, not just GPS. The capture date, camera model and any copyright or caption text embedded in the file go too. The only tag that can stay is the rotation of a photo stored sideways.
 - iPhone HEIC files are not accepted. Export the photo as JPG first, or change the camera format setting.
-- JPG output is re-encoded, so the copy is not bit for bit the same picture. Pick PNG when you need exact pixels, and expect a larger file.
+- Choosing a different output format re-encodes the picture, so the copy is no longer the same picture bit for bit. Leave "Same as input" when that matters.
 - Animated GIFs are not a good fit, because the output formats are still images.
 - It does nothing about what is in the picture. A house number, a street sign, a school badge or a recognisable view can locate a photo with no metadata at all.
 - It cleans the file you give it. Copies already sent, posted or backed up keep their data.

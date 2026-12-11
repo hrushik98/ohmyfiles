@@ -222,7 +222,7 @@
       ],
       [
         "Will every image get smaller?",
-        "Some formats or already-compressed images can grow. The result size is shown before download."
+        "With \"Same as input\" the result is never bigger: an image that is already compact comes back unchanged, marked \"Already compact, original kept\". If you pick a different format, the new file can be larger, for example a photo saved as PNG."
       ]
     ]
   },
@@ -404,7 +404,7 @@
     "category": "image",
     "name": "Remove Image Metadata",
     "shortDescription": "Create a clean copy without embedded image details.",
-    "longDescription": "Re-encode your image in the browser to remove embedded EXIF metadata such as camera settings and location tags.",
+    "longDescription": "Remove embedded EXIF metadata such as camera settings and location tags. JPG, PNG and WebP files keep their picture data byte for byte, so quality does not change and the file does not grow.",
     "acceptedMimeTypes": [
       "image/jpeg",
       "image/png",
@@ -443,13 +443,17 @@
     "formats": "JPG, PNG, WebP, AVIF, BMP or GIF in. JPG, PNG or WebP out.",
     "instructions": [
       "Choose one or more images.",
-      "The clean copy is re-encoded without the original metadata.",
+      "The metadata is taken out. With \"Same as input\" the picture itself is not re-encoded.",
       "Download the new files. Your originals are untouched."
     ],
     "faqs": [
       [
         "Does this edit my original image?",
         "No. The cleaned image is a new download, and your original stays unchanged."
+      ],
+      [
+        "Does removing metadata reduce the quality?",
+        "Not with \"Same as input\". For JPG, PNG and WebP only the metadata blocks are removed and the picture data is copied as it is. The colour profile stays so colours look the same, and a photo stored sideways keeps its rotation tag and nothing else. Other formats, or choosing a different output format, re-encode the picture."
       ]
     ]
   },
