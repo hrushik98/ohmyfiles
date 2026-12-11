@@ -158,10 +158,14 @@ const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
 /** Exact pixel size and a KB range for exam and government forms. Always JPEG on a white background. */
 async function formSize(file: File, job: FileJob): Promise<OutputFile> {
   const o = job.options;
-  const maxBytes = Math.round((Number(o.maxKb) || 0) * 1024);
-  const minBytes = Math.round(Math.max(0, Number(o.minKb) || 0) * 1024);
-  if (!maxBytes) throw new Error('Enter the largest file size the form accepts, in KB.');
-  if (minBytes > maxBytes) throw new Error('The minimum size must be smaller than the maximum size.');
+  const maxKb = Number(o.maxKb) || 0, minKb = Math.max(0, Number(o.minKb) || 0);
+  if (!(maxKb > 0)) throw new Error('Enter the largest file size the form accepts, in KB.');
+  if (minKb > maxKb) throw new Error('The minimum size must be smaller than the maximum size.');
+  // Portals count a KB as 1000 or as 1024 bytes, so the result must pass under either count:
+  // at most maxKb × 1000 bytes and, where the range allows it, at least minKb × 1024 bytes.
+  const maxBytes = Math.floor(maxKb * 1000);
+  const minBytes = Math.min(maxBytes, Math.ceil(minKb * 1024));
+  const limit = `${maxKb} KB`;
   const bitmap = await createImageBitmap(file);
   const reqW = Math.max(0, Math.round(Number(o.formWidth) || 0));
   const reqH = Math.max(0, Math.round(Number(o.formHeight) || 0));
@@ -206,7 +210,7 @@ async function formSize(file: File, job: FileJob): Promise<OutputFile> {
       best = await fit(canvas, 0.05);
       if (!best) {
         const lowest = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.05 });
-        throw new Error(`At ${w}×${h} pixels this image is still ${kb(lowest.size)} at the lowest quality. Use smaller dimensions to get under ${kb(maxBytes)}.`);
+        throw new Error(`At ${w}×${h} pixels this image is still ${kb(lowest.size)} at the lowest quality. Use smaller dimensions to get under ${limit}.`);
       }
     } else {
       // Free dimensions: a smaller photo at decent quality looks far better than a blocky full-size one.
@@ -219,7 +223,7 @@ async function formSize(file: File, job: FileJob): Promise<OutputFile> {
         w = nextW; h = nextH; canvas = draw(w, h);
         best = await fit(canvas, attempt >= 6 ? 0.05 : 0.5);
       }
-      if (!best) throw new Error(`This image cannot get under ${kb(maxBytes)} at a usable size. Try a larger limit.`);
+      if (!best) throw new Error(`This image cannot get under ${limit} at a usable size. Try a larger limit.`);
     }
   } finally {
     bitmap.close();

@@ -3,12 +3,13 @@
   "title": "Merge PDF Files Without Uploading Them Anywhere",
   "description": "Combine PDF files into one in your browser, with no upload and no account. Set the order, fix single pages, split them apart again, and know the limits.",
   "date": "2026-12-11",
+  "updated": "2026-12-11",
   "tag": "pdf",
   "tools": ["pdf-merge", "pdf-organize", "pdf-split"],
   "faqs": [
     ["Does merging make the PDF smaller or lower its quality?", "Neither. Pages are copied as they are, so quality is unchanged and the merged file is about the size of the files added together."],
     ["Can I put one page from the second file between pages of the first?", "Not in Merge PDF itself, which keeps each file's pages together. Merge first, then move single pages in Organize PDF."],
-    ["What happens to fillable forms when I merge?", "The answers already typed stay visible, but the boxes are no longer fillable in the merged file. Fill in the form first, then merge."],
+    ["What happens to fillable forms when I merge?", "They stay fillable, with the answers already typed. If two files have a field with the same name, the second one gets a number, such as name (2), so the two boxes stay separate."],
     ["Can I merge a password-protected PDF?", "Not directly. The tool stops and asks you to unlock it first. Remove the password with Unlock PDF, then merge."],
     ["Does it work offline?", "Yes. Download the PDF tools from Offline ready once, and merging works with no connection."]
   ],
@@ -85,8 +86,8 @@ A common use is a form that asks for each document separately: merge everything 
 
 ## Limits worth knowing
 
-- **Fillable forms lose their boxes.** When I merged a form with three fields, the merged file still showed the typed answers, but none of the boxes could be filled in any more. Fill in and finish the form first, then merge.
-- **Password-protected files are refused.** The tool stops with "This PDF is password protected. Unlock it before using this tool." Remove the password with [Unlock PDF](/pdf/unlock), merge, and protect the result again if you need to.
+- **Fillable forms stay fillable.** A form with three fields merged into a file whose three boxes could still be filled, with the typed answers kept. If two of the files use the same field name, the second box is renamed with a number, such as name (2), so typing in one does not change the other.
+- **Password-protected files are refused.** The tool names the file and stops, for example "locked.pdf is password protected or has editing restrictions. Remove them with Unlock PDF first (no password is needed for restrictions only)." Remove the password with [Unlock PDF](/pdf/unlock), merge, and protect the result again if you need to.
 - **Damaged files may not open.** If a PDF will not merge because it is broken, try [Repair PDF](/pdf/repair) on it first.
 - **Very large jobs depend on your device.** Everything happens in your browser's memory. A phone handles less than a laptop, so merge a few hundred pages at a time if a big job struggles.
 

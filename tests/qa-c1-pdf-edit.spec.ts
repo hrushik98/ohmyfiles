@@ -48,8 +48,8 @@ async function run(page: Page, button: string) {
   await page.getByRole('button', { name: button, exact: true }).click();
   await expect(page.getByRole('heading', { name: 'All done. All yours.' })).toBeVisible({ timeout: 90_000 });
 }
+// An expected outcome reaches the page as a coded message, so it is never logged as an error.
 async function fails(page: Page, button: string, message: string) {
-  expected.push(message);
   await page.getByRole('button', { name: button, exact: true }).click();
   await expect(page.getByRole('alert')).toContainText(message, { timeout: 60_000 });
   await expect(page.getByRole('button', { name: button, exact: true })).toBeEnabled();
@@ -139,8 +139,7 @@ test('merge asks for a second file, and reports a password-protected PDF clearly
   await run(page, 'Protect PDF');
   const locked = await only(page);
   await open(page, 'pdf/merge', ['one.pdf', { name: 'locked.pdf', mimeType: 'application/pdf', buffer: locked.bytes }]);
-  // pdf-lib warns while it parses the encrypted objects, then refuses the file.
-  expected.push('is encrypted', 'Trying to parse invalid object', 'Invalid object ref');
+  // Recognised before pdf-lib parses it, so no parser warnings reach the console.
   await fails(page, 'Merge PDF', 'password protected');
 });
 
@@ -217,7 +216,7 @@ test('compress to size: common size chips, already small files and the no-images
   await open(page, 'pdf/compress-to-size', ['scan-lossless.pdf']);
   await page.getByLabel('Target size (KB)').fill('300');
   await run(page, 'Compress PDF to Size');
-  await expect(page.getByText('Pages converted to images, text is no longer selectable')).toBeVisible();
+  await expect(page.getByText('Pages converted to images. The PDF had no selectable text, so none was lost.')).toBeVisible();
   const rasterized = await only(page);
   expect(rasterized.bytes.length).toBeLessThanOrEqual(300 * 1024);
   expect(rasterized.bytes.length).toBeGreaterThan(0.85 * 300 * 1024);
@@ -578,4 +577,110 @@ test('a 120 page document: headers on every page, and a clear limit when pages m
   await open(page, 'pdf/compress-to-size', ['long.pdf']);
   await page.getByLabel('Target size (KB)').fill('10');
   await fails(page, 'Compress PDF to Size', 'This PDF has 120 pages. Converting pages to images works up to 100 pages, so split it first.');
+});
+
+test('merge keeps fillable form fields, their values and their pages, and keeps two copies apart', async ({ page }) => {
+  await open(page, 'pdf/merge', ['two.pdf', 'form.pdf']);
+  await run(page, 'Merge PDF');
+  const merged = await only(page);
+  const doc = await PDFDocument.load(merged.bytes);
+  const form = doc.getForm();
+  expect(form.getFields().map(f => f.getName())).toEqual(['name', 'agree', 'city']);
+  expect(form.getTextField('name').getText()).toBe('Filled by hand');
+  expect(form.getCheckBox('agree').isChecked()).toBe(true);
+  expect(form.getDropdown('city').getSelected()).toEqual(['Pune']);
+  // Each widget points at the page it sits on, which is the fourth page of the merged file.
+  const formPage = doc.getPages()[3];
+  for (const field of form.getFields()) for (const widget of field.acroField.getWidgets()) expect(widget.P()).toBe(formPage.ref);
+  // A viewer sees fillable fields, and filling one works.
+  form.getTextField('name').setText('Typed after merging');
+  expect((await PDFDocument.load(await doc.save())).getForm().getTextField('name').getText()).toBe('Typed after merging');
+  // A viewer finds the three widgets, with their values, on the form page.
+  const task = getDocument({ data: new Uint8Array(merged.bytes), standardFontDataUrl });
+  const widgets = (await (await (await task.promise).getPage(4)).getAnnotations()) as { fieldName: string; fieldValue: unknown }[];
+  expect(widgets.map(w => [w.fieldName, w.fieldValue])).toEqual([['name', 'Filled by hand'], ['agree', 'Yes'], ['city', ['Pune']]]);
+  await task.destroy();
+
+  await open(page, 'pdf/merge', ['form.pdf', 'form.pdf']);
+  await run(page, 'Merge PDF');
+  const twice = (await PDFDocument.load((await only(page)).bytes)).getForm();
+  expect(twice.getFields().map(f => f.getName())).toEqual(['name', 'agree', 'city', 'name (2)', 'agree (2)', 'city (2)']);
+  expect(twice.getTextField('name (2)').getText()).toBe('Filled by hand');
+});
+
+test('flatten draws sticky notes and highlights that have no appearance of their own', async ({ page }) => {
+  await open(page, 'pdf/flatten', ['sticky-note.pdf']);
+  await run(page, 'Flatten PDF');
+  await expect(page.getByText('1 sticky note is now an icon on the page. Its comment text is not part of the page.')).toBeVisible();
+  const note = await only(page);
+  expect((await PDFDocument.load(note.bytes)).getPage(0).node.Annots()?.size() ?? 0).toBe(0);
+  // The note icon is drawn in the note's own colour where the note was (Rect 400,700 - 420,720 on an 842 pt page).
+  expect(near((await render(note.bytes, 1, 2)).pixel(403, 842 - 717), [255, 217, 51])).toBe(true);
+
+  await open(page, 'pdf/flatten', ['highlight-no-appearance.pdf']);
+  await run(page, 'Flatten PDF');
+  const highlight = await only(page);
+  expect((await PDFDocument.load(highlight.bytes)).getPage(0).node.Annots()?.size() ?? 0).toBe(0);
+  // Yellow above the letters, and the letters still show through it.
+  expect(near((await render(highlight.bytes, 1, 2)).pixel(100, 842 - 719.5), [255, 255, 0])).toBe(true);
+  expect((await seen(highlight.bytes))[0].text).toBe('REVIEWED PAGE');
+});
+
+test('compress to size says what happened: unchanged, text kept, or pages turned into images', async ({ page }) => {
+  await page.goto('/pdf/compress-to-200kb');
+  await expect(page.getByText('only if you allow it')).toHaveCount(0);
+  await expect(page.getByText('This is on by default').first()).toBeVisible();
+
+  await open(page, 'pdf/compress-to-size', ['one.pdf']);
+  await run(page, 'Compress PDF to Size');
+  await expect(page.getByText('Already under 200 KB, returned unchanged')).toBeVisible();
+
+  // A scan has no text to lose, so the result does not claim any was lost.
+  await open(page, 'pdf/compress-to-size', ['scan-lossless.pdf']);
+  await page.getByLabel('Target size (KB)').fill('300');
+  await run(page, 'Compress PDF to Size');
+  await expect(page.getByText('Pages converted to images. The PDF had no selectable text, so none was lost.')).toBeVisible();
+
+  // An OCR text layer is lost when pages become images, and the result says so.
+  await open(page, 'pdf/compress-to-size', ['ocr-layer.pdf']);
+  await page.getByLabel('Target size (KB)').fill('300');
+  await run(page, 'Compress PDF to Size');
+  await expect(page.getByText('Pages converted to images. The text layer was removed, so text is no longer selectable or searchable.')).toBeVisible();
+  expect((await seen((await only(page)).bytes))[0].text).toBe('');
+});
+
+test('compress to size handles password-protected PDFs without parser noise', async ({ page }) => {
+  await open(page, 'pdf/compress-to-size', ['protected.pdf']);
+  await run(page, 'Compress PDF to Size');
+  await expect(page.getByText('It is still password protected', { exact: false })).toBeVisible();
+  expect((await only(page)).bytes.equals(await readFile(fixture('protected.pdf')))).toBe(true);
+
+  await open(page, 'pdf/protect', ['scan.pdf']);
+  await page.getByRole('textbox', { name: 'Password', exact: true }).fill('secret-123');
+  await page.getByRole('textbox', { name: 'Confirm password', exact: true }).fill('secret-123');
+  await run(page, 'Protect PDF');
+  const locked = await only(page);
+  await open(page, 'pdf/compress-to-size', [{ name: 'locked-scan.pdf', mimeType: 'application/pdf', buffer: locked.bytes }]);
+  await fails(page, 'Compress PDF to Size', 'Remove them with Unlock PDF first');
+});
+
+test('form photo presets stay under the maximum whether a portal counts 1000 or 1024 bytes per KB', async ({ page }) => {
+  // The noisy scan fills any byte budget, so every result lands near the top of its range.
+  for (const [slug, max, min] of [['image/photo-under-50kb', 50, 0], ['image/photo-under-20kb', 20, 0], ['image/ibps-declaration', 100, 50]] as const) {
+    await open(page, slug, ['scan.jpg']);
+    await run(page, 'Photo and Signature for Forms');
+    const photo = await only(page);
+    expect(photo.bytes.length, slug).toBeLessThanOrEqual(max * 1000);
+    expect(photo.bytes.length, slug).toBeGreaterThanOrEqual(min * 1024);
+    // Close under the limit, so the quality is not thrown away.
+    expect(photo.bytes.length, slug).toBeGreaterThan(0.85 * max * 1000);
+  }
+});
+
+test('the SSC photo page and its preset use the same name', async ({ page }) => {
+  await open(page, 'image/ssc-photo', ['scan.jpg']);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('SSC Photo Resizer');
+  await expect(page.getByRole('combobox', { name: 'Form preset' }).locator('option:checked')).toHaveText('SSC photo: 3.5×4.5 cm, 20-50 KB');
+  await page.goto('/image/form-photo');
+  await expect(page.getByRole('combobox', { name: 'Form preset' }).locator('option', { hasText: 'SSC GD' })).toHaveCount(0);
 });

@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
 import { fail } from './qpdf-tools';
+import { assertNotEncrypted } from './pdf-errors';
 
 type Options = Record<string, string | number | boolean>;
 
@@ -36,9 +37,7 @@ function measure(font: PDFFont, text: string, size: number, what: string) {
 }
 
 async function open(input: Uint8Array) {
-  // pdf-lib cannot edit encrypted files and logs parse warnings while finding that out, so check the trailer first (at the end, or near the start in linearized files).
-  const ends = new TextDecoder('latin1').decode(input.subarray(0, 65536)) + new TextDecoder('latin1').decode(input.subarray(Math.max(0, input.length - 65536)));
-  if (/\/Encrypt\s*\d+\s+\d+\s+R/.test(ends)) fail('PASSWORD_REQUIRED', 'This PDF is password protected or has editing restrictions. Remove them with Unlock PDF first (no password is needed for restrictions only).');
+  assertNotEncrypted(input);
   const doc = await PDFDocument.load(input);
   return { doc, font: await doc.embedFont(StandardFonts.Helvetica) };
 }

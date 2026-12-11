@@ -1,9 +1,15 @@
 // Shrinks a PDF until it fits a byte budget. Runs inside the PDF worker.
 // Steps, gentlest first: lossless re-save, recompress embedded JPEG images, then (optionally) render pages to images.
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFRef, type PDFObject } from 'pdf-lib';
+import { fail } from './pdf-errors';
 
-export type FitMethod = 'lossless' | 'images' | 'rasterized';
-export interface FitResult { bytes: Uint8Array; method: FitMethod; }
+export type FitMethod = 'unchanged' | 'lossless' | 'images' | 'rasterized';
+export interface FitResult {
+  bytes: Uint8Array;
+  method: FitMethod;
+  /** Set when pages became images: whether the PDF had text (typed or an OCR layer) that is no longer selectable. */
+  textRemoved?: boolean;
+}
 export interface FitOptions {
   allowRasterize: boolean;
   progress: (value: number | null, stage: string) => void;
@@ -13,6 +19,7 @@ export interface FitOptions {
 export interface RenderablePage {
   getViewport(options: { scale: number }): { width: number; height: number };
   render(options: object): { promise: Promise<void> };
+  getTextContent(): Promise<{ items: object[] }>;
   cleanup(): void;
 }
 
@@ -120,6 +127,17 @@ async function rasterize(renderer: Awaited<ReturnType<FitOptions['loadRenderer']
   return save(out);
 }
 
+/** Whether any page has text a reader could select or search, including an invisible OCR layer. */
+async function hasText(renderer: Awaited<ReturnType<FitOptions['loadRenderer']>>): Promise<boolean> {
+  for (let n = 1; n <= renderer.numPages; n++) {
+    const page = await renderer.getPage(n);
+    const { items } = await page.getTextContent();
+    page.cleanup();
+    if (items.some(item => 'str' in item && typeof item.str === 'string' && item.str.trim())) return true;
+  }
+  return false;
+}
+
 /** Blends two ladder steps: t = 0 gives a, t = 1 gives b. */
 const mix = <T extends Record<string, number>>(a: T, b: T, t: number) => Object.fromEntries(Object.keys(a).map(key => [key, a[key] + (b[key] - a[key]) * t])) as T;
 const REFINE_STEPS = 4;
@@ -154,7 +172,7 @@ async function searchLadder<T extends Record<string, number>>(ladder: T[], targe
 export async function fitPdfToSize(original: Uint8Array, target: number, options: FitOptions): Promise<FitResult> {
   let smallest = original.length;
   const record = (bytes: Uint8Array) => { smallest = Math.min(smallest, bytes.length); };
-  if (original.length <= target) return { bytes: original, method: 'lossless' };
+  if (original.length <= target) return { bytes: original, method: 'unchanged' };
 
   options.progress(null, 'Trying lossless compression');
   const lossless = await save(await PDFDocument.load(original, { updateMetadata: false }));
@@ -172,14 +190,14 @@ export async function fitPdfToSize(original: Uint8Array, target: number, options
     options.progress(null, 'Loading PDF renderer');
     const renderer = await options.loadRenderer();
     try {
-      if (renderer.numPages > MAX_RASTER_PAGES) throw new Error(`This PDF has ${renderer.numPages} pages. Converting pages to images works up to ${MAX_RASTER_PAGES} pages, so split it first.`);
+      if (renderer.numPages > MAX_RASTER_PAGES) fail('LIMIT_EXCEEDED', `This PDF has ${renderer.numPages} pages. Converting pages to images works up to ${MAX_RASTER_PAGES} pages, so split it first.`);
       const fitted = await searchLadder(RASTER_LADDER, target, step => rasterize(renderer, step, options.progress), record);
-      if (fitted) return { bytes: fitted, method: 'rasterized' };
+      if (fitted) return { bytes: fitted, method: 'rasterized', textRemoved: await hasText(renderer) };
     } finally { await renderer.destroy(); }
   }
 
   const hint = options.allowRasterize
     ? 'Split it into smaller parts or remove pages you do not need.'
     : 'Allow converting pages to images, or split it into smaller parts.';
-  throw new Error(`The smallest we could make this PDF is ${kb(smallest)}, which is still above ${kb(target)}. ${hint}`);
+  fail('LIMIT_EXCEEDED', `The smallest we could make this PDF is ${kb(smallest)}, which is still above ${kb(target)}. ${hint}`);
 }

@@ -64,7 +64,7 @@ test('a PDF already under the target is returned unchanged in size', async ({ pa
   await page.goto('/pdf/compress-to-size');
   await page.getByLabel('Select files', { exact: true }).setInputFiles(fixture('one.pdf'));
   await run(page, 'Compress PDF to Size');
-  await expect(page.getByText(/Lossless compression/)).toBeVisible();
+  await expect(page.getByText('Already under 200 KB, returned unchanged')).toBeVisible();
   const bytes = await download(page);
   expect(bytes.length).toBeLessThanOrEqual(200 * 1024);
 });

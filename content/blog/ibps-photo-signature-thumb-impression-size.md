@@ -3,6 +3,7 @@
   "title": "IBPS Photo, Signature, Thumb and Declaration Size Guide",
   "description": "Resize your IBPS photo, signature, left thumb impression and handwritten declaration to the exact pixels and KB in your browser, with real test results.",
   "date": "2026-12-11",
+  "updated": "2026-12-11",
   "tag": "forms",
   "tools": ["image-form-size", "image-crop"],
   "faqs": [
@@ -62,10 +63,10 @@ The input was a 4032×3024 test photo with the impression in the middle of the f
 
 | Input | Result at 240×240 | File size |
 | --- | --- | --- |
-| Whole photo | Impression is a small oval in the middle of a lot of paper | 49.7 KB |
+| Whole photo | Impression is a small oval in the middle of a lot of paper | 21 KB |
 | Cropped to 1300×1300 around the impression | Impression fills the square, ridges clearly visible | 21 KB |
 
-The uncropped version only just fitted under 50 KB, and most of its pixels showed paper.
+Both fit the 20 to 50 KB range, so the file size tells you nothing here: most of the uncropped version's pixels showed paper.
 The cropped version is what a verifier wants to see.
 
 ## How to resize each document
@@ -121,7 +122,8 @@ That does not happen with the four bank presets and normal phone photos, because
 - **Wrong pixel size.** The form checks width and height.
   The presets make them exact.
 - **File too large or too small.** The presets land inside the range.
-- **KB counted differently.** OhMyFiles counts 1024 bytes as 1 KB. A file shown as 49.7 KB is 50,878 bytes, which is 50.9 KB to a portal that counts 1000 bytes per KB. If a result near the top of a range is refused, lower **Maximum size (KB)** by one or two and run it again.
+- **KB counted differently.** Some portals count 1000 bytes as 1 KB and others 1024.
+  OhMyFiles keeps results under the maximum in both counts, so a 50 KB limit gives at most 50,000 bytes.
 - **Unreadable content.** A faint thumb impression or a blurred declaration stays faint or blurred.
   Retake the photo with more light.
 - **Wrong file type.** HEIC photos from iPhones are not read by the tool.
