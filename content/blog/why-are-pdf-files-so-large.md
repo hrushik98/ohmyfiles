@@ -124,7 +124,8 @@ The 8.7 MB report came out at 183.3 KB in 1.8 seconds with the 200 KB target, wi
 With the 1 MB target it came out at 1012.4 KB, and the photos kept 2938 by 2203 pixels.
 
 Below the target box is the option "If needed, turn pages into images to reach the size (text will no longer be selectable)", and it is ticked when the page opens.
-It is only used when recompressing the pictures is not enough, and the result then says "Pages converted to images, text is no longer selectable".
+It is only used when recompressing the pictures is not enough.
+The result then says "Pages converted to images", and whether a text layer was removed.
 If you need the text, untick it before you start.
 The tool then stops and tells you the smallest size it could reach, for example "The smallest we could make this PDF is 52 KB, which is still above 30 KB."
 

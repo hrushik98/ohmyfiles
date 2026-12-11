@@ -3,10 +3,11 @@
   "title": "SSC Photo and Signature Size: Resize Both Without Uploading",
   "description": "Make your SSC photo 20-50 KB and your signature 10-20 KB at the right shape, in your browser. Exact steps, real results and why uploads get rejected.",
   "date": "2026-12-11",
+  "updated": "2026-12-11",
   "tag": "forms",
   "tools": ["image-form-size", "image-crop"],
   "faqs": [
-    ["Why is my photo rejected even though it shows under 50 KB?", "Portals can count a kilobyte as 1000 or 1024 bytes, and some also check the pixel size or the file type. OhMyFiles counts 1024 bytes per KB. If a result close to the limit is refused, set Maximum size (KB) a little lower, such as 48, and run it again."],
+    ["Why is my photo rejected even though it shows under 50 KB?", "Portals can count a kilobyte as 1000 or 1024 bytes, and some also check the pixel size or the file type. OhMyFiles keeps every result under the maximum in both counts, so a 50 KB limit means at most 50,000 bytes. If a result is still refused, check the pixel size and file type the notice asks for."],
     ["What does 3.5×4.5 cm mean for a digital photo?", "A file has pixels, not centimetres. The size in cm describes the shape of the photo and how big it prints. The SSC photo preset makes 350×450 pixels, which has the same shape as 3.5×4.5 cm."],
     ["My signature came out at exactly 11 KB. Is something wrong?", "No. A plain signature at 300×100 pixels is smaller than the 10 KB minimum even at high quality, so the tool adds padding inside the JPG to reach it. The picture itself is not changed, and image viewers ignore the padding."],
     ["Can I resize the photo and the signature in one go?", "Not in one run, because they need different presets. Do the photo on the SSC photo page and the signature on the SSC signature page. Each takes under a second."],
@@ -31,7 +32,7 @@ SSC has changed its rules before and different exams can ask for different thing
 | File size | 20 to 50 KB | 10 to 20 KB |
 | File type | JPG | JPG |
 
-The photo preset is labelled **SSC GD photo** in the settings.
+The photo preset is labelled **SSC photo** in the settings.
 If your notice gives a different pixel size or KB range, type the numbers in yourself, as shown in the steps below.
 
 Some SSC applications now take a live photo with your camera during the form instead of asking for an upload.
@@ -43,7 +44,7 @@ The steps here are for forms that ask you to upload a file.
 2. Pick your photo.
    JPG, PNG, WebP, AVIF and BMP files work.
 3. Check the settings under **Make it yours**.
-   The **Form preset** box shows **SSC GD photo: 3.5×4.5 cm, 20-50 KB**, with **Width (px)** 350, **Height (px)** 450, **Minimum size (KB)** 20 and **Maximum size (KB)** 50.
+   The **Form preset** box shows **SSC photo: 3.5×4.5 cm, 20-50 KB**, with **Width (px)** 350, **Height (px)** 450, **Minimum size (KB)** 20 and **Maximum size (KB)** 50.
 4. If your notice asks for something else, change those four numbers.
    The preset switches to **Custom size** and your numbers are used.
 5. Tap **Photo and Signature for Forms**.
@@ -116,7 +117,8 @@ Most rejections come from one of these.
   The padding step handles this.
 - **The pixel size is wrong.** Some portals check width and height as well as KB. The preset makes the exact pixel size.
 - **The file type is wrong.** Forms usually want JPG. The result is always a JPG, whatever you started with.
-- **The KB count differs.** OhMyFiles counts 1024 bytes as 1 KB. In one of my tests a result shown as 49.7 KB was 50,878 bytes, which is 50.9 KB to a portal that counts 1000 bytes per KB. If a result near the top of the range is refused, lower **Maximum size (KB)** a little and try again.
+- **The KB count differs.** Some portals count 1000 bytes as 1 KB and others 1024.
+  OhMyFiles keeps the result under the maximum in both counts, so a 50 KB limit gives at most 50,000 bytes, and above the minimum in both counts where the range allows it.
 - **The photo itself is not acceptable.** A dark, blurred or tilted photo stays dark, blurred or tilted.
   Check the photo rules in your notice and retake the photo if needed.
 

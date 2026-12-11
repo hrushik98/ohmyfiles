@@ -913,7 +913,7 @@
     "category": "pdf",
     "name": "Compress PDF to Size",
     "shortDescription": "Shrink a PDF under 100 KB, 200 KB, 1 MB or any limit.",
-    "longDescription": "Make a PDF fit an upload limit. OhMyFiles tries lossless compression first, then recompresses the photos inside the PDF while keeping text selectable, and only turns pages into images as a last resort if you allow it. It all happens in your browser.",
+    "longDescription": "Make a PDF fit an upload limit. OhMyFiles tries lossless compression first, then recompresses the photos inside the PDF while keeping text selectable, and only turns pages into images as a last resort. That step is on by default and can be turned off. It all happens in your browser.",
     "acceptedMimeTypes": [
       "application/pdf"
     ],
@@ -948,7 +948,7 @@
       ],
       [
         "Will my text still be selectable?",
-        "Usually yes. Text stays as text unless the PDF can only fit by turning pages into images, and that only happens if you allow it."
+        "Usually yes. Text stays as text unless the PDF can only fit by turning pages into images. That step is on by default, so untick it if your text must stay selectable. The result says whether any text was removed."
       ],
       [
         "Why can a scanned PDF get so much smaller?",

@@ -1,6 +1,6 @@
 import { createCanvas } from '@napi-rs/canvas';
 import { zipSync, strToU8, unzipSync } from 'fflate';
-import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFRawStream, PDFString, StandardFonts, degrees } from 'pdf-lib';
+import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFRawStream, PDFString, StandardFonts, TextRenderingMode, degrees, popGraphicsState, pushGraphicsState, setTextRenderingMode } from 'pdf-lib';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -133,6 +133,18 @@ execFileSync('ffmpeg', [
   const scan = await pdf.embedPng(await readFile(`${dir}/scan-lossless.png`));
   pdf.addPage([595.28, 841.89]).drawImage(scan, { x: 0, y: 0, width: 595.28, height: 841.89 });
   await writeFile(`${dir}/scan-lossless.pdf`, await pdf.save());
+}
+// The same scan with an invisible OCR text layer, the way OCR tools leave it.
+{
+  const pdf = await PDFDocument.create();
+  const scan = await pdf.embedPng(await readFile(`${dir}/scan-lossless.png`));
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const page = pdf.addPage([595.28, 841.89]);
+  page.drawImage(scan, { x: 0, y: 0, width: 595.28, height: 841.89 });
+  page.pushOperators(pushGraphicsState(), setTextRenderingMode(TextRenderingMode.Invisible));
+  page.drawText('OCR LAYER TEXT', { x: 60, y: 700, size: 24, font });
+  page.pushOperators(popGraphicsState());
+  await writeFile(`${dir}/ocr-layer.pdf`, await pdf.save());
 }
 
 // c3-pdf-read fixtures: OCR scans, a PDF holding several kinds of embedded image, mixed page shapes, a compare pair and an encrypted PDF.
@@ -313,6 +325,18 @@ execFileSync('ffmpeg', [
   notePage.node.set(PDFName.of('Annots'), pdf.context.obj(annots.map(a => pdf.context.register(a))));
   await writeFile(`${dir}/form.pdf`, await pdf.save());
 }
+// Annotations a viewer draws itself because they carry no appearance stream: a sticky note, and a highlight.
+for (const [file, annot] of [
+  ['sticky-note.pdf', { Type: 'Annot', Subtype: 'Text', Rect: [400, 700, 420, 720], C: [1, 0.85, 0.2], Contents: PDFString.of('Please sign here'), Name: 'Comment', F: 4 }],
+  ['highlight-no-appearance.pdf', { Type: 'Annot', Subtype: 'Highlight', Rect: [48, 696, 220, 720], C: [1, 1, 0], QuadPoints: [48, 720, 220, 720, 48, 696, 220, 696], F: 4 }],
+]) {
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const page = pdf.addPage([595.28, 841.89]);
+  page.drawText('REVIEWED PAGE', { x: 50, y: 700, size: 24, font });
+  page.node.set(PDFName.of('Annots'), pdf.context.obj([pdf.context.register(pdf.context.obj(annot))]));
+  await writeFile(`${dir}/${file}`, await pdf.save());
+}
 {
   const pdf = await PDFDocument.create();
   const font = await pdf.embedFont(StandardFonts.Helvetica);
@@ -400,7 +424,7 @@ const expected = [
   'ai-doc.txt', 'ai-mask.png', 'ai-src.png', 'corrupted.pdf', 'empty.pdf', 'evil.zip',
   'one.pdf', 'private-audio.wav', 'private-video.mp4', 'sample.csv', 'sample.docx',
   'sample.txt', 'sample.xlsx', 'sample.zip', 'scan-lossless.pdf', 'scan-lossless.png', 'scan.jpg', 'scan.pdf', 'two.pdf', '私密-image.png',
-  'form.pdf', 'rotated.pdf', 'long.pdf', 'photo-exif6.jpg', 'transparent.png', 'photo.webp', 'photo.avif', 'signature.png',
+  'form.pdf', 'rotated.pdf', 'long.pdf', 'ocr-layer.pdf', 'sticky-note.pdf', 'highlight-no-appearance.pdf', 'photo-exif6.jpg', 'transparent.png', 'photo.webp', 'photo.avif', 'signature.png',
   'audio-bad.wav', 'audio-chirp.wav', 'audio-stereo-quiet.wav', 'audio-tone.flac', 'audio-tone.m4a', 'audio-tone.mp3', 'audio-tone.ogg', 'speech-adpcm.wav', 'speech-video.mp4', 'speech.wav', 'video-opus.webm', 'video-silent.mp4', '音频-é.wav',
 ];
 expected.push(...await (await import('./fixtures-qpdf.mjs')).writeQpdfFixtures(dir));

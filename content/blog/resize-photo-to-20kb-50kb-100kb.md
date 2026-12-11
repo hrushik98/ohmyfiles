@@ -3,10 +3,11 @@
   "title": "Resize Image to 20 KB, 50 KB or 100 KB (Free, No Upload)",
   "description": "Shrink a phone photo under 20 KB, 50 KB or 100 KB for a form, in your browser. Real results, and what really decides a JPEG's size: pixels, quality and detail.",
   "date": "2026-12-11",
+  "updated": "2026-12-11",
   "tag": "forms",
   "tools": ["image-form-size", "image-compress"],
   "faqs": [
-    ["Why did my photo get so small in pixels at 20 KB?", "A detailed phone photo needs many bytes per pixel to look clean. To fit 20 KB without turning blocky, the tool keeps the quality up and removes pixels instead. In my test a 4128×2322 street photo came out at 427×240. A plain picture such as a signature keeps far more pixels at the same size."],
+    ["Why did my photo get so small in pixels at 20 KB?", "A detailed phone photo needs many bytes per pixel to look clean. To fit 20 KB without turning blocky, the tool keeps the quality up and removes pixels instead. In my test a 4128×2322 street photo came out at 424×238. A plain picture such as a signature keeps far more pixels at the same size."],
     ["The form says 20-50 KB. Which page should I use?", "If the form also gives a pixel size, use Photo and Signature for Forms, enter both and set Minimum size (KB) to 20. If it only gives the KB range, the Photo under 50 KB page fits under the top of the range, and you can raise the minimum in the settings."],
     ["Will the result be a JPG?", "Yes. The Photo under 20, 50, 100 and 200 KB pages always save a JPG. Compress Image saves WebP unless you change Output format to JPG or Same as input, so check that setting if your form only accepts JPG."],
     ["Can I resize a PNG or WebP to 20 KB?", "Yes. JPG, PNG, WebP, AVIF and BMP are read, and the result is a JPG. Transparent parts of a PNG become white."],
@@ -32,7 +33,7 @@ Everything happens in your browser, so the photo is never uploaded.
 5. Tap **Photo and Signature for Forms**.
 6. When **All done. All yours.** appears, tap **Download**, or **Save As** to choose the folder.
 
-The new file name includes its pixel size, such as `phone-photo-693x390.jpg`.
+The new file name includes its pixel size, such as `phone-photo-685x385.jpg`.
 
 If your form gives an exact pixel size as well as a KB limit, use [Photo and Signature for Forms](/image/form-photo) instead and type both.
 With a width and height set, the photo is cropped to that shape rather than keeping its own.
@@ -44,16 +45,16 @@ The main input was a 4128×2322 street photo of a house, 3.9 MB, which is the ki
 
 | Page | Result | File size |
 | --- | --- | --- |
-| [Photo under 20 KB](/image/photo-under-20kb) | 427×240 | 20 KB |
-| [Photo under 50 KB](/image/photo-under-50kb) | 693×390 | 49.1 KB |
-| [Photo under 100 KB](/image/photo-under-100kb) | 993×558 | 98.9 KB |
-| [Photo under 200 KB](/image/photo-under-200kb) | 1417×797 | 197.1 KB |
+| [Photo under 20 KB](/image/photo-under-20kb) | 424×238 | 19.5 KB |
+| [Photo under 50 KB](/image/photo-under-50kb) | 685×385 | 48.2 KB |
+| [Photo under 100 KB](/image/photo-under-100kb) | 981×552 | 96.3 KB |
+| [Photo under 200 KB](/image/photo-under-200kb) | 1401×789 | 193.1 KB |
 
 Each run took under a second and a half.
 Every result was inside its limit and sharp at its own size: none of them had the blocky look of a heavily compressed JPEG.
 
 Look at the pixel sizes, though.
-At 20 KB this photo kept only 427×240 pixels.
+At 20 KB this photo kept only 424×238 pixels.
 That is fine for a form that shows the photo in a small box, and too small for anything you want to print.
 
 ## What actually decides a JPEG's file size
@@ -100,7 +101,7 @@ The same effect showed up on the Photo under 20 KB page:
 
 | Picture under 20 KB | Pixels kept |
 | --- | --- |
-| Street photo | 427×240 |
+| Street photo | 424×238 |
 | Portrait photo | 380×474 |
 | Handwritten-style declaration | 787×591 |
 | Signature on paper | 852×639 |
@@ -129,7 +130,9 @@ If you do use Compress Image for a form, set **Output format** to **JPG**: with 
   Every pixel you remove leaves more bytes for the part that matters.
 - **Use good light.** Less grain means more pixels survive at the same size.
 - **Start from the original.** A photo that has already been squeezed through a chat app has lost detail you cannot get back.
-- **Watch how KB is counted.** OhMyFiles counts 1024 bytes as 1 KB. If a portal counts 1000 bytes per KB and refuses a result close to the limit, set **Maximum size (KB)** one or two lower.
+- **KB is counted two ways.** Some portals count 1000 bytes as 1 KB and others 1024.
+  The form presets keep the result under the limit in both counts, so 50 KB means at most 50,000 bytes.
+  The page itself shows sizes with 1024 bytes per KB, so a 50 KB result can show as 48.8 KB.
 
 ## Limits
 

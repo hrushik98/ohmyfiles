@@ -7,7 +7,7 @@
   "tag": "forms",
   "tools": ["pdf-compress-size", "pdf-compress", "pdf-from-images", "pdf-split"],
   "faqs": [
-    ["Will the text in my PDF still be selectable?", "Yes, as long as the result line says Lossless compression or Images recompressed, text kept. Only when it says Pages converted to images is the text turned into a picture. Untick the box about turning pages into images if you need selectable text, and the tool will tell you if the size cannot be reached without it."],
+    ["Will the text in my PDF still be selectable?", "Yes, unless the result line says the text layer was removed. Lossless compression and Images recompressed, text kept both leave text as text. When pages are converted to images, the result line says whether the PDF had any text to lose. Untick the box about turning pages into images if you need selectable text, and the tool will tell you if the size cannot be reached without it."],
     ["Why can't my PDF reach 50 KB?", "Every page needs some pixels to stay readable. A two-page scan in my test could not go below 64 KB, and the page said so. Remove pages you do not need, or split the PDF and upload the parts separately if the form allows it."],
     ["Is 200 KB counted as 200,000 or 204,800 bytes?", "OhMyFiles counts 1024 bytes per KB, so a 200 KB target means at most 204,800 bytes. If a portal counts 1000 bytes per KB, type a slightly lower target such as 195."],
     ["Can Compress PDF make my scan smaller?", "Yes, on its Strong level. It scales photos and scans down to 2400 pixels on the long side and saves them again as JPEG: my 7.0 MB certificate scan became 1.4 MB. Light and Balanced are lossless and returned it unchanged. Strong does not aim for a number, so for a form limit use Compress PDF to Size."],
@@ -46,12 +46,12 @@ I ran the live tool in a desktop browser on three PDFs.
 | Input | Target | Result | Method shown | Time |
 | --- | --- | --- | --- | --- |
 | Certificate scan, 7.0 MB | 200 KB | 196.9 KB | Images recompressed, text kept | 1.2 s |
-| Certificate scan, 7.0 MB | 100 KB | 99.3 KB | Pages converted to images | 1.3 s |
+| Certificate scan, 7.0 MB | 100 KB | 99.3 KB | Pages converted to images, no text lost | 1.3 s |
 | Certificate scan, 7.0 MB | 50 KB | Not possible, smallest was 64 KB | - | under 1 s |
 | Catalogue scan, 2.4 MB | 500 KB | 484.8 KB | Images recompressed, text kept | 1.1 s |
 | Catalogue scan, 2.4 MB | 200 KB | 197.1 KB | Images recompressed, text kept | 1.0 s |
 | Catalogue scan, 2.4 MB | 100 KB | 97.8 KB | Images recompressed, text kept | 0.9 s |
-| Typed letter, 24.5 KB | 200 KB | 24.5 KB, unchanged | Lossless compression | under 1 s |
+| Typed letter, 24.5 KB | 200 KB | 24.5 KB, unchanged | Already under 200 KB, returned unchanged | under 1 s |
 
 Each result lands just under its target instead of far below it.
 That matters, because every kilobyte you are allowed to use goes into sharper pages.
@@ -90,7 +90,13 @@ That is why the tool works in three steps, from gentlest to strongest:
    This reaches small targets, but text in a PDF that had real text is no longer selectable or searchable.
 
 For a scan, step 3 loses nothing you had, because the pages were already pictures.
-For a PDF with real text, untick the box and the tool will stop after step 2.
+The result line says so: "Pages converted to images. The PDF had no selectable text, so none was lost."
+For a PDF with real text, or a scan with an OCR text layer, it says "The text layer was removed, so text is no longer selectable or searchable."
+Untick the box before you start and the tool will stop after step 2.
+
+A password-protected PDF cannot be rewritten without its password.
+If it is already under the target, it comes back unchanged with a note that it is still protected, because some portals refuse protected files.
+If it is over the target, the tool asks you to remove the protection with [Unlock PDF](/pdf/unlock) first.
 
 ## Compress PDF or Compress PDF to Size?
 

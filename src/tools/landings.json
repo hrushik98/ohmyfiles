@@ -287,7 +287,7 @@
     "description": "Shrink a PDF under 100 KB for a portal or email, right on your device.",
     "intro": [
       "Portals and email often cap PDFs at 100 KB. Drop your PDF and get one that fits, made in your browser with no upload.",
-      "Lossless compression is tried first, then photos inside the PDF are recompressed with text kept selectable. Pages only become images as a last resort, and only if you allow it."
+      "Lossless compression is tried first, then photos inside the PDF are recompressed with text kept selectable. Pages become images only as a last resort, which removes selectable text. This is on by default, and you can turn it off."
     ],
     "options": {
       "targetKb": 100
@@ -295,7 +295,7 @@
     "faqs": [
       [
         "Will the text in my PDF still be selectable under 100 KB?",
-        "Yes, unless the only way to reach the size is to turn pages into images. The result shows which method was used, and you can turn that last step off."
+        "Yes, unless the only way to reach the size is to turn pages into images. That step is on by default, so untick it to keep text selectable. The result says which method was used and whether any text was removed."
       ],
       [
         "Can every PDF get under 100 KB?",
@@ -315,7 +315,7 @@
     "description": "Shrink a PDF under 200 KB for a portal or email, right on your device.",
     "intro": [
       "Portals and email often cap PDFs at 200 KB. Drop your PDF and get one that fits, made in your browser with no upload.",
-      "Lossless compression is tried first, then photos inside the PDF are recompressed with text kept selectable. Pages only become images as a last resort, and only if you allow it."
+      "Lossless compression is tried first, then photos inside the PDF are recompressed with text kept selectable. Pages become images only as a last resort, which removes selectable text. This is on by default, and you can turn it off."
     ],
     "options": {
       "targetKb": 200
@@ -323,7 +323,7 @@
     "faqs": [
       [
         "Will the text in my PDF still be selectable under 200 KB?",
-        "Yes, unless the only way to reach the size is to turn pages into images. The result shows which method was used, and you can turn that last step off."
+        "Yes, unless the only way to reach the size is to turn pages into images. That step is on by default, so untick it to keep text selectable. The result says which method was used and whether any text was removed."
       ],
       [
         "What usually needs 200 KB?",
@@ -343,7 +343,7 @@
     "description": "Shrink a PDF under 300 KB for a portal or email, right on your device.",
     "intro": [
       "Portals and email often cap PDFs at 300 KB. Drop your PDF and get one that fits, made in your browser with no upload.",
-      "Lossless compression is tried first, then photos inside the PDF are recompressed with text kept selectable. Pages only become images as a last resort, and only if you allow it."
+      "Lossless compression is tried first, then photos inside the PDF are recompressed with text kept selectable. Pages become images only as a last resort, which removes selectable text. This is on by default, and you can turn it off."
     ],
     "options": {
       "targetKb": 300
@@ -351,7 +351,7 @@
     "faqs": [
       [
         "Will the text in my PDF still be selectable under 300 KB?",
-        "Yes, unless the only way to reach the size is to turn pages into images. The result shows which method was used, and you can turn that last step off."
+        "Yes, unless the only way to reach the size is to turn pages into images. That step is on by default, so untick it to keep text selectable. The result says which method was used and whether any text was removed."
       ],
       [
         "Why did my PDF get smaller than 300 KB?",
@@ -371,7 +371,7 @@
     "description": "Shrink a PDF under 500 KB for a portal or email, right on your device.",
     "intro": [
       "Portals and email often cap PDFs at 500 KB. Drop your PDF and get one that fits, made in your browser with no upload.",
-      "Lossless compression is tried first, then photos inside the PDF are recompressed with text kept selectable. Pages only become images as a last resort, and only if you allow it."
+      "Lossless compression is tried first, then photos inside the PDF are recompressed with text kept selectable. Pages become images only as a last resort, which removes selectable text. This is on by default, and you can turn it off."
     ],
     "options": {
       "targetKb": 500
@@ -379,7 +379,7 @@
     "faqs": [
       [
         "Will the text in my PDF still be selectable under 500 KB?",
-        "Yes, unless the only way to reach the size is to turn pages into images. The result shows which method was used, and you can turn that last step off."
+        "Yes, unless the only way to reach the size is to turn pages into images. That step is on by default, so untick it to keep text selectable. The result says which method was used and whether any text was removed."
       ],
       [
         "Can I choose a different size?",
@@ -399,7 +399,7 @@
     "description": "Shrink a PDF under 1 MB for a portal or email, right on your device.",
     "intro": [
       "Portals and email often cap PDFs at 1 MB. Drop your PDF and get one that fits, made in your browser with no upload.",
-      "Lossless compression is tried first, then photos inside the PDF are recompressed with text kept selectable. Pages only become images as a last resort, and only if you allow it."
+      "Lossless compression is tried first, then photos inside the PDF are recompressed with text kept selectable. Pages become images only as a last resort, which removes selectable text. This is on by default, and you can turn it off."
     ],
     "options": {
       "targetKb": 1024
@@ -407,7 +407,7 @@
     "faqs": [
       [
         "Will the text in my PDF still be selectable under 1 MB?",
-        "Yes, unless the only way to reach the size is to turn pages into images. The result shows which method was used, and you can turn that last step off."
+        "Yes, unless the only way to reach the size is to turn pages into images. That step is on by default, so untick it to keep text selectable. The result says which method was used and whether any text was removed."
       ],
       [
         "Is 1 MB the same as 1000 KB?",
@@ -427,7 +427,7 @@
     "description": "Shrink a PDF under 2 MB for a portal or email, right on your device.",
     "intro": [
       "Portals and email often cap PDFs at 2 MB. Drop your PDF and get one that fits, made in your browser with no upload.",
-      "Lossless compression is tried first, then photos inside the PDF are recompressed with text kept selectable. Pages only become images as a last resort, and only if you allow it."
+      "Lossless compression is tried first, then photos inside the PDF are recompressed with text kept selectable. Pages become images only as a last resort, which removes selectable text. This is on by default, and you can turn it off."
     ],
     "options": {
       "targetKb": 2048
@@ -435,7 +435,7 @@
     "faqs": [
       [
         "Will the text in my PDF still be selectable under 2 MB?",
-        "Yes, unless the only way to reach the size is to turn pages into images. The result shows which method was used, and you can turn that last step off."
+        "Yes, unless the only way to reach the size is to turn pages into images. That step is on by default, so untick it to keep text selectable. The result says which method was used and whether any text was removed."
       ],
       [
         "My PDF is already under 2 MB. What happens?",
