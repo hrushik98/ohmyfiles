@@ -9,6 +9,7 @@ import '@fontsource/manrope/latin-700.css';
 import '@fontsource/noto-sans-telugu/telugu-400.css';
 import '@fontsource/noto-sans-telugu/telugu-500.css';
 import { ModelManagerPage } from './ui/model-manager-page';
+import { ModelDownloadNote, PackSize } from './ui/pack-sizes';
 import { MaskEditor } from './ui/mask-editor';
 import { toolDefaults } from './tools/tool-defaults';
 import { TRANSCRIBE_LANGUAGES } from './tools/transcribe';
@@ -148,12 +149,13 @@ function PrivacyInspector() {
           <p><strong>At no point is the original file, its metadata, or the result sent over any network.</strong> If you submit a natural-language tool request, only that instruction is sent to Jev so it can suggest a tool.</p>
 
           <h2 style={{ marginTop: '2rem' }}>2. Engines & Cached Assets</h2>
-          <p>OhMyFiles downloads necessary engines and models once and caches them for offline use:</p>
+          <p>OhMyFiles downloads necessary engines and models once and caches them for offline use. Each tool that needs a model shows the download size next to its button before the first run:</p>
           <ul>
-            <li><strong>PDF.js & qpdf</strong> (approx. 5MB) - For PDF rendering and manipulation.</li>
-            <li><strong>Mediabunny & FFmpeg WASM</strong> (approx. 32MB) - Used as a fallback for advanced media processing when native browser codecs fall short.</li>
-            <li><strong>Whisper (Xenova)</strong> (approx. 150MB) - A speech-to-text AI model downloaded only when you use the Transcribe tool.</li>
-            <li><strong>Background Removal (imgly)</strong> (approx. 50MB) - An ONNX model downloaded only when you use the Background Removal tool.</li>
+            <li><strong>PDF.js & qpdf</strong> (<PackSize group="pdf"/>) - For PDF rendering and manipulation.</li>
+            <li><strong>Mediabunny & FFmpeg WASM</strong> (<PackSize group="compatibility"/> for its two builds, of which a device loads one) - Used as a fallback for advanced media processing when native browser codecs fall short.</li>
+            <li><strong>Whisper tiny (Transformers.js)</strong> (<PackSize group="transcription"/>) - A speech-to-text model, downloaded the first time you run Transcribe Audio.</li>
+            <li><strong>Background removal (ISNet)</strong> (<PackSize group="background_removal"/>) - An ONNX model, downloaded the first time you run Remove Background.</li>
+            <li><strong>Tesseract OCR</strong> (<PackSize group="ocr"/> for all languages, of which a run loads one) - Text recognition, downloaded the first time you run OCR PDF.</li>
           </ul>
           <p>These assets are served directly from our static host and do not contain any tracking pixels or telemetry.</p>
           
@@ -309,6 +311,7 @@ return <><section className="tool-heading">{landing?<div className="breadcrumb">
        <p className="small">Preview: {fillNameTemplate(String(options.nameTemplate), {inputName: files[0].name, outputExt: previewExt(tool, files[0], options), toolSlug: toolSlugName(tool), index: 0})}</p>
     )}
   </details>
+  <ModelDownloadNote toolId={tool.id} toolName={tool.name} language={tool.id==='pdf-ocr'?String(options.language||'eng'):undefined} online={online}/>
   <button className="primary process-button"
  disabled={!valid||!files.length||!!problem||(tool.id==='pdf-organize'&&!options.pages)||(tool.id==='custom-recipe'&&!recipeSteps.length)} onClick={()=>void run()}>{tool.name} <Icon name="arrow" size={19}/></button></>}
 {busy&&<div className="processing-state" aria-live="polite"><h2>{progress.stage||'Validating files'}</h2>{progress.progress===null?<div className="indeterminate" aria-label="Processing, progress unavailable"/>:<><progress max={1} value={progress.progress} aria-label="Processing progress"/><span>{Math.round(progress.progress*100)}%</span></>}<p>{elapsed.toFixed(0)} seconds · Running on your device</p><button className="secondary" onClick={()=>void cancel()}>Cancel processing</button></div>}
@@ -644,6 +647,6 @@ function FeedbackPage() {
 }
 
 function GuidePage() {
-  return <><div className="category-heading"><a href="/">Home <span>/</span></a><h1>User guide<span style={{color:'#597d3c'}}>.</span></h1><p>Local processing, offline packs, limits and honest distinctions. The full guide lives in docs/USER_GUIDE.md.</p></div><div className="tool-list"><div style={{background:'#fff',padding:'2rem',borderRadius:'12px',maxWidth:'800px',margin:'0 auto',textAlign:'left'}}><h2>How OhMyFiles works</h2><ul><li>Files are read into browser memory and processed in a dedicated Web Worker. Nothing is uploaded.</li><li>Download engine packs once from Offline Status, then work without a connection.</li><li>Models (transcription, background removal) download explicitly when you first use the tool.</li><li>Cancel any job safely - your originals are untouched and partial state is cleaned up.</li><li>History is opt-in and stored locally; clear it any time.</li></ul><h2 style={{marginTop:'1.5rem'}}>Honest distinctions</h2><ul><li>Crop hides; redaction (rasterized) removes. Use Redact for sanitization.</li><li>A visual signature is not a cryptographic signature.</li><li>Stream copy is instant but limited; transcode is slower and universal.</li><li>Text extraction reads embedded text; OCR reads pixels. They are different tools.</li><li>Metadata stripping covers standard tags - verify sensitive files before sharing.</li><li>Upscaling infers pixels; object fill reconstructs. Neither recovers the original.</li></ul><h2 style={{marginTop:'1.5rem'}}>Limits</h2><ul><li>Images 256 MB, PDFs 150 MB, documents/archives/text/dev 100 MB, media 1024 MB per job.</li><li>Archives: 1000 entries, 500 MB total, 100x ratio cap; traversal paths refused; 7z/RAR unsupported.</li><li>Files over 128 MB need native codecs; large jobs are faster on desktop.</li></ul></div></div></>;
+  return <><div className="category-heading"><a href="/">Home <span>/</span></a><h1>User guide<span style={{color:'#597d3c'}}>.</span></h1><p>Local processing, offline packs, limits and honest distinctions. The full guide lives in docs/USER_GUIDE.md.</p></div><div className="tool-list"><div style={{background:'#fff',padding:'2rem',borderRadius:'12px',maxWidth:'800px',margin:'0 auto',textAlign:'left'}}><h2>How OhMyFiles works</h2><ul><li>Files are read into browser memory and processed in a dedicated Web Worker. Nothing is uploaded.</li><li>Download engine packs once from Offline Status, then work without a connection.</li><li>Transcribe Audio, Remove Background and OCR PDF download a model the first time you press their button. The page shows the size next to the button before you start.</li><li>Cancel any job safely - your originals are untouched and partial state is cleaned up.</li><li>History is opt-in and stored locally; clear it any time.</li></ul><h2 style={{marginTop:'1.5rem'}}>Honest distinctions</h2><ul><li>Crop hides; redaction (rasterized) removes. Use Redact for sanitization.</li><li>A visual signature is not a cryptographic signature.</li><li>Stream copy is instant but limited; transcode is slower and universal.</li><li>Text extraction reads embedded text; OCR reads pixels. They are different tools.</li><li>Metadata stripping covers standard tags - verify sensitive files before sharing.</li><li>Upscaling infers pixels; object fill reconstructs. Neither recovers the original.</li></ul><h2 style={{marginTop:'1.5rem'}}>Limits</h2><ul><li>Images 256 MB, PDFs 150 MB, documents/archives/text/dev 100 MB, media 1024 MB per job.</li><li>Archives: 1000 entries, 500 MB total, 100x ratio cap; traversal paths refused; 7z/RAR unsupported.</li><li>Files over 128 MB need native codecs; large jobs are faster on desktop.</li></ul></div></div></>;
 }
 createRoot(document.getElementById('root')!).render(<App/>);

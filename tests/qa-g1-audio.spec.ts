@@ -479,6 +479,24 @@ test('transcribe: a phrase the model repeats in a loop is kept once', () => {
   for (const text of ['It was very very good.', 'A banana na na split.', 'Row your boat, row your boat, gently down the stream.']) expect(collapseLoops(text)).toBe(text);
 });
 
+test('transcribe: the page says what the first run downloads, and that later runs download nothing', async ({ page }) => {
+  test.skip(process.platform !== 'darwin', 'needs the macOS speech fixture');
+  await page.goto('/audio/transcribe');
+  // Wait until the service worker answers for this page, as it does for a visitor a moment after the first load.
+  const pack = await page.evaluate(async () => { await navigator.serviceWorker.ready; return (await fetch('/offline-pack.json')).json(); });
+  await page.reload();
+  await page.getByLabel('Select files', { exact: true }).setInputFiles(fixture('speech.wav'));
+  const megabytes = `${(pack.groups.transcription.bytes / 1024 ** 2).toFixed(1)} MB`;
+  const note = page.locator('.model-download-note');
+  await expect(note).toHaveText(`One-time download: ${megabytes}Pressing Transcribe Audio first downloads the speech-to-text model, then keeps it on this device. Later runs need no download and work offline. Your file is never uploaded.`);
+  // The note sits directly above the button it describes.
+  expect(await note.evaluate(element => element.nextElementSibling?.textContent)).toContain('Transcribe Audio');
+  await run(page, 'Transcribe Audio');
+  await page.reload();
+  await page.getByLabel('Select files', { exact: true }).setInputFiles(fixture('speech.wav'));
+  await expect(note).toHaveText('Nothing to download: the speech-to-text model is already on this device.');
+});
+
 test('transcribe: works offline once the Transcription Model pack is cached', async ({ page, context }) => {
   // The speech fixture comes from the macOS voice. The espeak-ng voice used elsewhere is too synthetic for the small model to read.
   test.skip(process.platform !== 'darwin', 'needs the macOS speech fixture');

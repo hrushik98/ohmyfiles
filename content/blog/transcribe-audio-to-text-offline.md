@@ -3,22 +3,23 @@
   "title": "Transcribe Audio to Text Free and Offline in Your Browser",
   "description": "Turn a recording into text, SRT or VTT subtitles on your own device with a small Whisper model. Honest accuracy numbers from real test runs.",
   "date": "2026-12-11",
+  "updated": "2026-12-11",
   "tag": "audio-video",
   "tools": ["audio-transcribe"],
   "faqs": [
-    ["Is the transcription really offline?", "After the first use, yes. The first run downloads the speech model, about 55 MB, and stores it on your device. I then cut the network connection and transcribed the same file again without a problem."],
-    ["How accurate is it?", "On clear English speech my test had 1 wrong word in 112. With loud background noise that rose to 14 in 112. Spanish had about 1 word in 10 wrong and Hindi was not usable. It uses the smallest Whisper model, so expect to proofread."],
+    ["Is the transcription really offline?", "After the first use, yes. The first run downloads the speech model, 52.3 MB when I checked, and stores it on your device. The page shows the size next to the button before you start. I then cut the network connection and transcribed the same file again without a problem."],
+    ["How accurate is it?", "On clear English speech my test had 1 wrong word in 112. With loud background noise that rose to 14 in 112. Spanish had about 1 word in 10 wrong, and German, Italian and Russian about 1 in 5. It uses the smallest Whisper model, so expect to proofread."],
     ["What is the difference between SRT and VTT?", "Both are subtitle files with numbered, timed lines. SRT writes times with a comma, like 00:00:03,000, and is the common choice for video players and editors. VTT starts with the line WEBVTT, uses a dot, and is the format for web video."],
     ["Can it tell speakers apart?", "No. There is no speaker labelling, translation or summary. You get the words in order, and timestamps if you choose a subtitle format."],
     ["Can I transcribe a video file directly?", "Yes. MP4, MOV, MKV and WebM videos are accepted along with the usual audio formats. The sound is read from the video on your device."],
-    ["Should I use Auto-detect for the language?", "Choose the language yourself when you know it. In my tests Auto-detect worked on English but returned no speech for Spanish and Hindi recordings that worked, or at least ran, with the language set by hand."]
+    ["Which languages does it support?", "English, Spanish, German, Italian, Russian and Indonesian. Auto-detect, the default, picked the right one for every recording I tried. Other languages such as Hindi or French are not offered: the tool names the language it hears and stops instead of writing text that was never said."]
   ],
   "related": ["extract-audio-from-video-to-mp3"]
 }
 ---
 
 You can transcribe audio to text for free without sending the recording anywhere.
-Open [Transcribe Audio](/audio/transcribe), choose the file, pick the language and press "Transcribe Audio".
+Open [Transcribe Audio](/audio/transcribe), choose the file and press "Transcribe Audio".
 A small Whisper speech model runs inside your browser, and after its first download it works with no internet connection at all.
 
 It is quick and private, and on clear English it is accurate.
@@ -30,21 +31,24 @@ It is not as good as the large models that run on servers, and this article show
 2. Choose an audio or video file.
    MP3, WAV, M4A, AAC, FLAC, OGG, Opus, WebM, MP4, MOV and MKV are accepted.
 3. Under "Make it yours", set "Export format" to "Plain Text (.txt)", "Subtitles (.srt)" or "WebVTT (.vtt)".
-4. Set "Language".
-   The choices are English, Spanish, French, German, Hindi, Telugu and "Auto-detect (may be uncertain)".
-5. Press "Transcribe Audio".
-6. The first time, the page loads the speech model before it starts.
+4. Leave "Language" on "Auto-detect", or choose the language that is spoken.
+   The choices are English, Spanish, German, Italian, Russian and Indonesian.
+5. Check the note above the button.
+   Before the first run it says "One-time download: 52.3 MB".
+   Once the model is on your device it says "Nothing to download".
+6. Press "Transcribe Audio".
+   The first time, the page loads the speech model before it starts.
    Later runs skip this.
 7. When "All done. All yours." appears, open "Preview" to read the text on the page, or press "Download".
    The file is named after your recording with "-transcript" added.
 
-The line under the result shows the time taken, then "Whisper tiny (on this device)" and "No uploads".
-My 34-second test recording took between 4.1 and 4.7 seconds on an Apple M4 laptop in Chrome.
+The line under the result shows the time taken, then the model and the language, for example "Whisper tiny (on this device, English detected)", and "No uploads".
+My 34-second test recording took about 4 to 5 seconds on an Apple M4 laptop in Chrome.
 
 ## The model download, and working offline
 
 The speech model is too large to load with the page, so it is fetched the first time you transcribe.
-The site describes it as about 55 MB.
+The page tells you the size before you commit to it: the note above the button read "One-time download: 52.3 MB" on my first visit.
 The [Model manager](/models) page listed it as 52.3 MB in 9 files when I checked, and says the tool needs about 512 MB of memory while it runs.
 
 After the first run the same page showed "Downloaded (52.3 MB).
@@ -74,7 +78,6 @@ Treat the numbers as a best case and as a way to compare conditions.
 | US English voice, loud background noise | English | 14 of 112 | 12.5% |
 | Indian English voice, clean | English | 6 of 112 | 5.4% |
 | Spanish voice, clean (58-word script) | Spanish | 6 of 58 | 10.3% |
-| Hindi voice, clean | Hindi | not usable | - |
 
 The mild hiss was about 15 dB quieter than the voice.
 The loud noise was only about 5 dB quieter than the voice, like talking next to a running machine.
@@ -93,9 +96,27 @@ The Indian English voice produced "the new book in page" for "the new booking pa
 
 The Spanish transcript was readable and mostly right, but it ran every sentence together with commas and garbled one phrase completely.
 
-Hindi did not work in my test.
-With "Language" set to Hindi, the output was a mix of English words and romanised fragments, not Hindi text.
-I would not rely on this tool for Hindi, and I did not test Telugu, French or German.
+### The other languages
+
+The tool offers six languages, and English is far ahead of the rest.
+To compare the others I used a second, shorter passage of 40 to 50 words about a trip to the market, translated and read by one computer voice per language, with "Language" on "Auto-detect".
+
+| Language | Wrong words | Error rate |
+| --- | --- | --- |
+| English | 0 of 47 | 0% |
+| Spanish | 5 of 47 | 11% |
+| Indonesian | 6 of 44 | 14% |
+| Italian | 10 of 50 | 20% |
+| Russian | 8 of 40 | 20% |
+| German | 11 of 50 | 22% |
+
+One word in five is a rough draft.
+You can follow what was said, and you will correct something in most sentences.
+The page says the same above the button: "English works best", and the others "come out as a rough draft, with a wrong word in most sentences".
+
+Hindi, Telugu, French, Portuguese, Dutch, Japanese and many more are not offered.
+An earlier version of the tool listed Hindi and French, and my Hindi test came out as English words and romanised fragments, not Hindi text.
+The small model simply cannot do them well enough, so they were removed.
 
 ### Names and brands
 
@@ -104,17 +125,20 @@ The sentences came through well despite the music.
 The product name did not: "OhMyFiles" was written as "Oh My Files" in one place and "OmyFiles.com" in another.
 Expect to fix names, brands, acronyms and unusual terms by hand every time.
 
-### Set the language yourself
+### Auto-detect, and what happens with the wrong language
 
-Two things went wrong when the language setting did not match the speech.
+"Auto-detect" is the default.
+The tool listens to the start of the recording, decides which language it hears, and shows the answer under the result.
+It named the right language for all six recordings in the language table above.
 
-With the Spanish recording and "Language" left on English, the tool produced fluent English that was partly a loose translation and partly invented.
-It ended with "Please, subscribe to the channel and share the video", which nobody said.
+A speech model that is told the wrong language does not fail, it invents.
+In an earlier version, a Spanish recording with "Language" left on English gave fluent English that ended with "Please, subscribe to the channel and share the video", which nobody said.
+The tool now checks first.
+With the same Spanish recording and "Language" set to English, it stopped with "This recording sounds like Spanish, but Language is set to English. Choose Spanish or Auto-detect and run it again."
 
-With "Auto-detect (may be uncertain)", English was detected and transcribed.
-The Spanish and Hindi recordings both failed with "No speech was recognised in this file."
-
-So choose the language by hand whenever you know it.
+A recording in a language that is not offered is stopped the same way.
+A Hindi test recording gave "This recording sounds like Hindi", followed by the list of languages that do work, and no transcript.
+That is less than you hoped for, and better than a page of confident nonsense.
 
 ## TXT, SRT or VTT: which to export
 
@@ -178,7 +202,7 @@ If you want the audio as its own file anyway, see how to [extract audio from a v
 
 ## What it cannot do, and when to use something else
 
-The page states its own limits plainly: "No diarization, translation or summarization."
+The page states its own limits plainly: "Speakers are not labelled and nothing is translated."
 
 - It does not label who is speaking.
 - It does not translate.
@@ -190,7 +214,7 @@ The page states its own limits plainly: "No diarization, translation or summariz
 
 Use something else when the stakes are high or the audio is hard.
 Legal, medical and published transcripts need a person to check them against the recording, whatever tool made the first draft.
-Heavily accented speech, several speakers, phone-line quality or languages other than English will be handled better by a larger model, and you will have to decide whether sending that recording to a service is acceptable.
+Heavily accented speech, several speakers, phone-line quality or any language outside the six will be handled better by a larger model, and you will have to decide whether sending that recording to a service is acceptable.
 
 Where this tool fits well is the everyday case.
 A clear voice memo, a lecture you recorded from the front row, a draft set of captions for your own video, or an interview you promised would stay private.

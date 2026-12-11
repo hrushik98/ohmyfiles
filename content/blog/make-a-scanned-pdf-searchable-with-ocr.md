@@ -3,6 +3,7 @@
   "title": "Make a Scanned PDF Searchable With OCR, Even Offline",
   "description": "Turn a scanned PDF or a photo of a page into a PDF you can search and copy from. What OCR adds, how accurate it is, and how to run it without uploading.",
   "date": "2026-12-11",
+  "updated": "2026-12-11",
   "tag": "pdf",
   "tools": ["pdf-ocr", "pdf-extract-text"],
   "faqs": [
@@ -31,6 +32,7 @@ Everything runs in your browser, so the document is never uploaded.
 
 The first time you use OCR, the browser downloads the language data it needs.
 For English that is about 10 MB, plus about 3.7 MB for the OCR engine itself.
+The page says so before you start: a note above the button read "One-time download: 14.2 MB" for English on my first visit.
 After that, the files are cached and later runs start straight away.
 
 In my tests, a one-page letter scanned at 150 DPI took 1.9 seconds on the first run, including that download.

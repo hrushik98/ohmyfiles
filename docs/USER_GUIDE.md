@@ -32,11 +32,14 @@ Groups are `core`, `pdf`, `image`, `media`, `compatibility`, `ocr`, `transcripti
 The pack manifest is `/offline-pack.json` with a content-derived `version` and `cacheName` of the form `ohmyfiles-runtime-<hash>`.
 The service worker uses matching `shell-<version>` and `runtime-<version>` cache names.
 
-Approximate one-time downloads are shown in the app.
-PDF engines are about 5 MB.
-Media compatibility engines are about 32 MB.
-Transcription models are about 55 MB and download only when you use Transcribe.
-The background removal model and its runtime are about 95 MB and download only when you use that tool.
+The exact one-time download sizes are shown in the app, which reads them from `/offline-pack.json`.
+The figures below are rounded and were correct in December 2026.
+PDF engines are about 8 MB.
+Media compatibility engines are about 32 MB for each of the two builds, and a device loads one of them.
+The transcription model and its runtime are about 52 MB.
+The background removal model and its runtime are about 96 MB.
+Transcribe Audio, Remove Background and OCR PDF download their model the first time you press their button.
+Before that first run, the page shows what will be downloaded and how big it is, next to the button.
 Each pack row shows either `Cached on this device` or the download size.
 Download requires being online.
 After caching, the matching tools show `Offline - ready`.

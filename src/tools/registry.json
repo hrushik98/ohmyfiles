@@ -966,7 +966,7 @@
     "category": "pdf",
     "name": "OCR PDF",
     "shortDescription": "Make text in images searchable.",
-    "longDescription": "Extract text from your document locally and create a searchable PDF. The language model is downloaded to your device once.",
+    "longDescription": "Extract text from your document locally and create a searchable PDF. The first run downloads the text recognition engine and the data for the chosen language, and the page shows the size next to the button before you start.",
     "acceptedMimeTypes": [
       "application/pdf",
       "image/jpeg",
@@ -1505,7 +1505,7 @@
       ],
       [
         "Is the model downloaded?",
-        "Yes, explicitly: about 95 MB the first time you use this tool, then kept on this device for offline use. Your image never leaves the device."
+        "Yes, the first time you press Remove Background. The page shows the size of the download next to the button before you start. The model is then kept on this device, so later runs need no download and work offline. Your image never leaves the device."
       ]
     ]
   },
@@ -1570,7 +1570,7 @@
       ],
       [
         "Is the model downloaded?",
-        "Yes, explicitly: about 55 MB the first time you use this tool, then cached for offline use. Your audio never leaves the device."
+        "Yes, the first time you press Transcribe Audio. The page shows the size of the download next to the button before you start. The model is then kept on this device, so later runs need no download and work offline. Your audio never leaves the device."
       ],
       [
         "Which languages can it transcribe?",
