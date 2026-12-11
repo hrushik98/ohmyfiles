@@ -1,0 +1,47 @@
+.post-filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px}
+.post-filters button{font:inherit;font-size:12px;padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:#3d4338;cursor:pointer}
+.post-filters button[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+.post-list{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin:0 0 60px}
+.post-card{display:flex;flex-direction:column;gap:10px;padding:22px;border:1px solid var(--line);border-radius:10px;background:var(--surface);min-width:0}
+.post-card h2{font-family:var(--display);font-size:17px;line-height:1.35;letter-spacing:-.3px;font-weight:700;margin:0}
+.post-card p{font-size:13px;line-height:1.6;color:var(--muted);margin:0;flex:1}
+.post-card small,.post-header small{font-size:11px;color:#737b6b}
+.post-card:hover h2{color:#537738}
+.post-tag{align-self:flex-start;font-size:10px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:#506d3b;background:#e9efdf;border-radius:4px;padding:4px 8px}
+.post-empty{color:var(--muted);margin-bottom:60px}
+.post{max-width:860px;margin:0 auto 70px}
+.post-header{padding:45px 0 26px;display:flex;flex-direction:column;align-items:flex-start;gap:14px}
+.post-header .breadcrumb{margin-bottom:4px;gap:10px}
+.post-header h1{font-family:var(--display);font-size:40px;line-height:1.15;letter-spacing:-1.4px;font-weight:600;margin:0;overflow-wrap:anywhere;text-wrap:balance}
+.post-lede{font-size:17px;line-height:1.6;color:var(--muted);margin:0}
+.post-contents{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:18px 22px;margin:0 0 30px}
+.post-contents h2{font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:#737b6b;margin:0 0 10px;font-weight:600}
+.post-contents ol{margin:0;padding-left:20px;font-size:14px;line-height:1.9}
+.post-contents a,.post-body a,.tool-guides a{color:#3f6a2a;text-decoration:underline;text-underline-offset:3px}
+.post-body{font-size:16px;line-height:1.75;color:#2f332c}
+.post-body h2{font-family:var(--display);font-size:25px;line-height:1.3;letter-spacing:-.6px;font-weight:600;margin:44px 0 14px;scroll-margin-top:20px}
+.post-body h3{font-family:var(--display);font-size:18px;font-weight:700;margin:30px 0 10px;scroll-margin-top:20px}
+.post-body p{margin:0 0 18px}
+.post-body ul,.post-body ol{margin:0 0 18px;padding-left:24px}
+.post-body li{margin-bottom:8px}
+.post-body code{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:#eef1e8;border-radius:4px;padding:2px 5px;overflow-wrap:anywhere}
+.post-body pre{background:#eef1e8;border-radius:8px;padding:14px 16px;overflow:auto;margin:0 0 18px}
+.post-body pre code{background:none;padding:0}
+.post-body blockquote{margin:0 0 18px;padding:4px 18px;border-left:3px solid #9db58a;color:#4b5146}
+.post-body img{max-width:100%;height:auto;border-radius:8px}
+.table-scroll{overflow-x:auto;margin:0 0 22px}
+.post-body table{border-collapse:collapse;font-size:14px;line-height:1.5;min-width:100%}
+.post-body th,.post-body td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+.post-body th{font-weight:600;background:#f1f4ec;white-space:nowrap}
+.post-loading{color:var(--muted);min-height:50vh}
+.post-tools,.post-faqs,.post-more{margin:50px 0 0}
+.post-tools>h2,.post-faqs>h2,.post-more>h2,.tool-guides>h2{font-family:var(--display);font-size:21px;font-weight:600;letter-spacing:-.4px;margin:0 0 16px}
+.post-faqs summary{font-weight:600;cursor:pointer}
+.post-faqs details p{color:var(--muted);line-height:1.7;margin-top:10px}
+.post-more .post-list{margin-bottom:0}.post-tools .tool-list{grid-template-columns:1fr 1fr}
+.tool-guides{margin:45px 0 0}
+.tool-guides ul{list-style:none;margin:0;padding:0}
+.tool-guides li{display:flex;justify-content:space-between;gap:20px;align-items:baseline;padding:13px 0;border-bottom:1px solid var(--line);font-size:14px}
+.tool-guides li span{font-size:11px;color:#737b6b;white-space:nowrap}
+@media(max-width:1000px){.post-list{grid-template-columns:1fr 1fr}}
+@media(max-width:650px){.post-tools .tool-list{grid-template-columns:1fr}.post{margin-bottom:45px}.post-list{grid-template-columns:1fr;gap:16px}.post-header{padding-top:30px}.post-header h1{font-size:30px;letter-spacing:-1px}.post-lede{font-size:15px}.post-body{font-size:15px}.post-body h2{font-size:22px;margin-top:36px}.tool-guides li{flex-direction:column;gap:4px}}
