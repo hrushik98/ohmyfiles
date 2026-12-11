@@ -252,6 +252,23 @@ test.describe('download sizes come from the build manifest', () => {
     return release;
   }
 
+  test('the offline panel shows a loading state until the sizes are known, never 0 B', async ({ page, request }) => {
+    const pack = await manifest(request);
+    const release = await holdManifest(page);
+    await page.goto('/');
+    await page.getByRole('button', { name: /Offline/ }).first().click();
+    const panel = page.getByRole('dialog');
+    await expect(panel.locator('.pack-total')).toContainText('Full offline pack: checking size.');
+    await expect(panel.locator('.pack-row small')).toHaveText(Array(8).fill('Checking size'));
+    await expect(panel).not.toContainText('0 B');
+    await expect(panel).not.toContainText('Not downloaded');
+    release();
+    const total = Object.values(pack.groups).reduce((sum, group) => sum + group.bytes, 0);
+    await expect(panel.locator('.pack-total')).toContainText(`Full offline pack: ${megabytes(total)}.`);
+    await expect(panel.locator('.pack-row', { hasText: 'Transcription Model' }).locator('small')).toHaveText(`${megabytes(pack.groups.transcription.bytes)} download`);
+    await expect(panel.locator('.pack-row', { hasText: 'Background Removal Model' }).locator('small')).toHaveText(`${megabytes(pack.groups.background_removal.bytes)} download`);
+  });
+
   test('the privacy page states the real size of each engine and model', async ({ page, request }) => {
     const pack = await manifest(request);
     const release = await holdManifest(page);
