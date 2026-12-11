@@ -259,7 +259,7 @@ const env = { ...process.env, COPYFILE_DISABLE: '1', LC_ALL: 'en_US.UTF-8' };
 const names = ['readme.txt', 'docs', 'données', 'తెలుగు', 'bin', 'empty.txt', 'a-very-long-directory-name-that-keeps-going', 'scripts', 'empty-folder'];
 execFileSync('zip', ['-q', '-r', path.resolve(dir, 'tree-system.zip'), ...names], { cwd: treeDir, env });
 execFileSync('tar', ['--format', 'pax', '-cf', path.resolve(dir, 'tree.tar'), ...names], { cwd: treeDir, env });
-execFileSync('tar', ['--format', 'gnutar', '-cf', path.resolve(dir, 'tree-gnu.tar'), ...names], { cwd: treeDir, env });
+execFileSync('tar', ['--format', process.platform === 'darwin' ? 'gnutar' : 'gnu', '-cf', path.resolve(dir, 'tree-gnu.tar'), ...names], { cwd: treeDir, env });
 execFileSync('tar', ['--format', 'ustar', '-cf', path.resolve(dir, 'tree-ustar.tar'), 'readme.txt', 'docs', 'bin', 'empty.txt', 'a-very-long-directory-name-that-keeps-going'], { cwd: treeDir, env });
 execFileSync('tar', ['--format', 'pax', '-czf', path.resolve(dir, 'tree.tgz'), ...names], { cwd: treeDir, env });
 await cp(path.join(dir, 'tree.tgz'), path.join(dir, 'tree.tar.gz'));
