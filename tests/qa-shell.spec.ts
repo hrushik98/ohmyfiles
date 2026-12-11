@@ -276,6 +276,9 @@ test.describe('download sizes come from the build manifest', () => {
     await expect(page.locator('.pack-size[data-group="transcription"]')).toHaveText('checking the size');
     release();
     for (const group of ['pdf', 'compatibility', 'transcription', 'background_removal', 'ocr']) await expect(page.locator(`.pack-size[data-group="${group}"]`)).toHaveText(megabytes(pack.groups[group].bytes));
+    // The card used to be squeezed into the first of three grid columns.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    expect((await page.locator('.privacy-inspector .tool-list > div').boundingBox())!.width).toBe(800);
     // The page used to say 150 MB for transcription and 50 MB for background removal.
     await expect(page.locator('.privacy-inspector')).not.toContainText(/150 ?MB|approx/);
     await expect(page.locator('li', { hasText: 'Whisper tiny' })).toContainText(`(${megabytes(pack.groups.transcription.bytes)}) - A speech-to-text model, downloaded the first time you run Transcribe Audio.`);
