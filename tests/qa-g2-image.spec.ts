@@ -410,6 +410,9 @@ test.describe('image-exif', () => {
     for (const line of ['Location: 17.385000, 78.486667 (this image reveals where it was taken)', 'Make: OhMyCam', 'Model: QA-1000', 'Orientation: Horizontal (normal)', 'Software: FixtureWriter 1.0', 'DateTimeOriginal: 2024-03-15 10:20:30', 'ISO: 200', 'GPSLatitude: 17, 23, 6', 'GPSLongitudeRef: E']) expect(lines).toContain(line);
     // No colour-profile byte dumps.
     expect(file.bytes.toString('utf8')).not.toMatch(/ProfileDescription|RedMatrixColumn|\{"0":/);
+    // A metadata report is the end of the road: no spreadsheet or document tools are offered for it.
+    await expect(page.locator('.output-file')).toHaveCount(1);
+    await expect(page.locator('.continue-with')).toHaveCount(0);
     await again(page, g2('rotated-exif.jpg'));
     expect((await output(page, 'View Image EXIF')).bytes.toString('utf8')).toContain('Orientation: Rotate 90 CW');
   });
