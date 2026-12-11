@@ -3,12 +3,13 @@
   "title": "Compress Video for WhatsApp and Email Without Uploading",
   "description": "Make a video small enough to send on WhatsApp or by email. What decides video size, settings that work, and real output sizes from a 43.5 MB test clip.",
   "date": "2026-12-11",
+  "updated": "2026-12-11",
   "tag": "audio-video",
   "tools": ["video-compress", "video-trim"],
   "faqs": [
     ["What is the size limit for video on WhatsApp or email?", "It depends on the app, the provider and sometimes the account, and these limits change. Check the current help page of the service you are sending through, then aim a little under that number."],
     ["Is my video uploaded to a server to be compressed?", "No. The video is re-encoded by your own browser on your own device. Nothing is sent to OhMyFiles."],
-    ["Why did 720p make my portrait video so narrow?", "The Maximum resolution setting limits the height of the frame. A portrait 1080 x 1920 clip set to 720p came out 406 x 720 in my test. For portrait video choose 1080p or Original and lower the bitrate instead."],
+    ["What does 720p mean for a portrait video?", "The Maximum resolution setting limits the short side of the picture. A portrait 1080 x 1920 clip set to 720p came out 720 x 1280 in my test, the upright version of the usual 1280 x 720. Clips that are already smaller are not enlarged."],
     ["Will the compressed video play on any phone?", "Choose MP4 (H.264) as the output format. It is the most widely supported choice for phones, messaging apps and email previews. WebM is not as widely supported in messaging apps."],
     ["Can I compress a long 4K video on my phone?", "It may run out of memory or take a long time. Long or 4K videos are better done in a desktop browser. Trimming the clip first also helps a lot."],
     ["Does compressing reduce quality?", "Yes, always a little, because detail is thrown away to save space. Play the result before you send it and keep the original file."]
@@ -122,9 +123,10 @@ A phone or an older laptop will be slower.
 Because size follows length, you can scale these rows.
 A one-minute clip at the default settings will be about twice the 7.3 MB above.
 
-I also ran a real 35-second vertical promo video, 1080 x 1920, that was already only 5.2 MB.
-The defaults took it to 2.2 MB.
-Files that are already low in bitrate shrink less, and there is a point where compressing again only costs quality.
+Files that are already low in bitrate do not shrink this way.
+I ran a 30-second vertical clip, 1080 x 1920, that was already only 5.2 MB.
+With the defaults it came out at 7.4 MB, and the result page said "Size change +2.2 MB", because 2000 kbps was more than the clip had to begin with.
+If the output is not smaller, set "Video bitrate (kbps)" below the bitrate of the original, or keep the original.
 
 ## Settings to start from
 
@@ -140,19 +142,20 @@ Play the result and adjust.
 - **Screen recording with text:** keep 720p or 1080p so the text stays readable, and lower the bitrate instead.
   Text falls apart quickly at 360p.
 
-## Portrait videos need a different setting
+## Portrait videos use the same settings
 
-Most phone videos are taller than they are wide, and this is where I found a catch.
-"Maximum resolution" limits the height of the frame.
+Most phone videos are taller than they are wide.
+"Maximum resolution" limits the short side of the picture, so the names mean what you expect whichever way the phone was held.
 For a landscape clip, 720p gives the familiar 1280 x 720.
-For a portrait clip, the height is the long side.
+For a portrait clip, 720p gives 720 x 1280.
 
-I tested a 1080 x 1920 portrait clip.
-At 720p the output was 406 x 720, which is much smaller than most people expect from "720p".
-At 1080p the output was 608 x 1080.
-The same happened with a clip stored sideways and marked as rotated, which is how many phones save portrait video.
+I tested a 30-second 1080 x 1920 portrait clip of 44.3 MB.
+At the default 720p and 2000 kbps the output was 720 x 1280 and 7.4 MB, close to the landscape result in the table.
+At 480p the output was 480 x 854.
+A clip stored sideways and marked as rotated, which is how many phones save portrait video, also came out 720 x 1280 at 720p.
 
-So for portrait video, choose 1080p or "Original" and bring the size down with "Video bitrate (kbps)" instead.
+A video is never enlarged.
+If the short side is already at or under the setting, the size stays as it is and only the bitrate changes.
 
 ## Trim first: the cheapest megabytes
 
