@@ -738,8 +738,9 @@ test.describe('image-remove-background', () => {
 
   test('cuts the subject out with real transparency', async ({ page }) => {
     await open(page, 'image/remove-background', g2('subject.png'));
-    // The result is always PNG: no format or quality controls.
+    // A transparent result is always PNG: no format or quality controls.
     await expect(page.getByLabel('Output format')).toHaveCount(0);
+    await expect(page.getByLabel('File format')).toHaveCount(0);
     await expect(page.getByLabel(/^Quality/)).toHaveCount(0);
     expect(await options(page, 'Background')).toEqual(['transparent', 'white', 'black', 'green']);
     await expect(page.getByLabel('Background')).toHaveValue('transparent');
@@ -773,15 +774,38 @@ test.describe('image-remove-background', () => {
       await page.getByLabel('Background').selectOption(background);
       const file = await output(page, 'Remove Background', 180_000);
       expect(file.name).toBe('subject-foreground.png');
+      // On a solid background the PNG is opaque: colour type 2 (RGB), with no alpha channel and no transparency chunk.
+      expect(file.bytes[25]).toBe(2);
+      expect(file.bytes.includes('tRNS')).toBe(false);
       const image = await decode(page, file.bytes, points);
       expect(image.colours[0][0]).toBeGreaterThan(150); // the ball is still there
       for (const corner of image.colours.slice(1)) near(corner, colour, 6);
       await again(page, g2('subject.jpg'));
     }
+    // A solid background can also be saved as JPG, which is smaller. The choice is not offered for a transparent result.
+    await page.getByLabel('Background').selectOption('white');
+    expect(await options(page, 'File format')).toEqual(['png', 'jpg']);
+    await expect(page.getByLabel('File format')).toHaveValue('png');
+    const png = await output(page, 'Remove Background', 180_000);
+    await again(page, g2('subject.jpg'));
+    await page.getByLabel('File format').selectOption('jpg');
+    const jpg = await output(page, 'Remove Background', 180_000);
+    expect(jpg.name).toBe('subject-foreground.jpg');
+    expect(kind(jpg.bytes)).toBe('jpg');
+    expect(jpg.bytes.length).toBeLessThan(png.bytes.length);
+    const flat = await decode(page, jpg.bytes, points);
+    expect(flat).toMatchObject({ width: 512, height: 512 });
+    expect(flat.colours[0][0]).toBeGreaterThan(150);
+    for (const corner of flat.colours.slice(1)) near(corner, [255, 255, 255, 255], 6);
+    await again(page, g2('subject.jpg'));
     // Softening blurs the edge of the mask: a pixel just outside the ball becomes partly transparent.
     const edge: [number, number][] = [[256, 256], [8, 8], [256, 103]];
     await page.getByLabel('Background').selectOption('transparent');
-    const hard = await decode(page, (await output(page, 'Remove Background', 180_000)).bytes, edge);
+    await expect(page.getByLabel('File format')).toHaveCount(0);
+    const cut = await output(page, 'Remove Background', 180_000);
+    // The JPG choice made for the white background does not leak into a transparent result.
+    expect(cut.name).toBe('subject-nobg.png');
+    const hard = await decode(page, cut.bytes, edge);
     await again(page, g2('subject.jpg'));
     await page.getByLabel('Edge softening (px)').fill('4');
     const soft = await decode(page, (await output(page, 'Remove Background', 180_000)).bytes, edge);
@@ -980,7 +1004,7 @@ test.describe('pages', () => {
     for (const slug of ['image/compress', 'image/resize', 'image/convert', 'image/remove-metadata', 'image/batch']) expect(await html(slug), slug).toContain('JPG, PNG, WebP, AVIF, BMP or GIF in. JPG, PNG or WebP out.');
     expect(await html('image/crop')).toContain('JPG, PNG or WebP in. JPG, PNG or WebP out.');
     expect(await html('image/exif')).toContain('JPG, PNG, WebP or AVIF in. Text report out.');
-    expect(await html('image/remove-background')).toContain('JPG, PNG, WebP or AVIF in. PNG out.');
+    expect(await html('image/remove-background')).toContain('JPG, PNG, WebP or AVIF in. PNG out, or JPG on a solid background.');
     expect(await html('image/form-photo')).toContain('JPG, PNG, WebP, AVIF or BMP in. JPG out, as most forms require.');
     expect(await html('workspace/recipe')).toContain('JPG, PNG, WebP or AVIF in. JPG, PNG or WebP out.');
   });

@@ -606,6 +606,7 @@ return <fieldset className="settings"><legend>Make it yours</legend><div classNa
 {(tool.id==='hash-file')&&<p className="small">SHA for integrity, CRC32 for accidents, base64/hex for representation.</p>}
 {tool.id==='image-remove-background'&&<>
   {select('background','Background',[['transparent','Transparent'],['white','White'],['black','Black'],['green','Studio green']])}
+  {o.background!=='transparent'&&select('saveAs','File format',[['png','PNG (lossless)'],['jpg','JPG (smaller file)']])}
   {number('feather','Edge softening (px)',0,4)}
   <p className="small">The cutout is an estimate. Check hair, glass and shadows, and keep your original.</p>
 </>}

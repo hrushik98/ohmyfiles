@@ -1466,7 +1466,7 @@
     "category": "image",
     "name": "Remove Background",
     "shortDescription": "Automatically remove image backgrounds.",
-    "longDescription": "Remove the background of an image with a locally executed ONNX model. Review the result: fine hair, semi-transparent edges, low contrast, multiple subjects and small objects are all hard cases. Choose a transparent or solid background and optional edge softening. The cutout is an estimate, never a perfect mask.",
+    "longDescription": "Remove the background of an image with a locally executed ONNX model. Review the result: fine hair, semi-transparent edges, low contrast, multiple subjects and small objects are all hard cases. Choose a transparent or solid background and optional edge softening. A solid background gives an opaque picture, as PNG or JPG. The cutout is an estimate, never a perfect mask.",
     "acceptedMimeTypes": [
       "image/jpeg",
       "image/png",
@@ -1482,10 +1482,12 @@
     ],
     "supportsMultipleFiles": false,
     "outputMimeTypes": [
-      "image/png"
+      "image/png",
+      "image/jpeg"
     ],
     "outputExtensions": [
-      ".png"
+      ".png",
+      ".jpg"
     ],
     "engine": "imgly",
     "workerRequired": true,
@@ -1496,10 +1498,10 @@
       "ai-upscale",
       "ai-object-remove"
     ],
-    "formats": "JPG, PNG, WebP or AVIF in. PNG out.",
+    "formats": "JPG, PNG, WebP or AVIF in. PNG out, or JPG on a solid background.",
     "instructions": [
       "Select an image file.",
-      "Choose a transparent or solid background and edge softening.",
+      "Choose a transparent or solid background and edge softening. On a solid background you can save as JPG.",
       "Remove and save the foreground to your device."
     ],
     "faqs": [
